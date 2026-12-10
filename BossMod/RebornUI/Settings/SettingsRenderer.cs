@@ -125,7 +125,7 @@ internal static class SettingsRenderer
             return;
         }
 
-        title ??= last > 0 ? "General" : null;
+        title ??= last > 0 ? "一般" : null;
         var shown = 0;
         for (var i = 0; i <= last; ++i)
         {
@@ -245,7 +245,7 @@ internal static class SettingsRenderer
                 groups.Add(group);
             }
 
-            var rest = new NodeView.Group(sections.Length > 0 ? "Other settings" : null, FontAwesomeIcon.EllipsisH);
+            var rest = new NodeView.Group(sections.Length > 0 ? "其他設定" : null, FontAwesomeIcon.EllipsisH);
             for (var i = 0; i < len; ++i)
             {
                 if (!assigned.Contains(i) && parents[i] < 0)
@@ -386,7 +386,8 @@ internal static class SettingsRenderer
         }
         else
         {
-            var row = new RowText(field.Label, field.Meta.Name, transient ? TransientTooltip(field.Tooltip) : field.Tooltip, enabled, transient ? M3.Scheme.Tertiary : null);
+            var tooltip = TraditionalChineseUi.Translate(field.Tooltip);
+            var row = new RowText(TraditionalChineseUi.Translate(field.Label), field.Meta.Name, transient ? TransientTooltip(tooltip) : tooltip, enabled, transient ? M3.Scheme.Tertiary : null);
             modified = DrawProperty(row, node, field, value, root, ws);
         }
 
@@ -449,10 +450,10 @@ internal static class SettingsRenderer
         return _defaults.TryGetValue(node.GetType(), out var defaults) ? field.Getter(defaults) : null;
     }
 
-    public static void DrawPrePullHintSetting(BossModuleRegistry.Info info, string label = "Show pre-fight hint popup for this encounter")
+    public static void DrawPrePullHintSetting(BossModuleRegistry.Info info, string label = "顯示此副本的開戰前提示")
     {
         var show = BossModuleManager.Config.ShowPrePullHintsFor(info.PrimaryActorOID);
-        var supporting = BossModuleManager.Config.ShowPrePullHints ? null : "Pre-fight hint popups are turned off for every encounter in Radar and hints.";
+        var supporting = BossModuleManager.Config.ShowPrePullHints ? null : "你已在「雷達與提示」關閉所有副本的開戰前提示。";
         if (M3Widgets.RowSwitch($"{label}###PrePullHints{info.PrimaryActorOID:X8}", ref show, supporting))
         {
             BossModuleManager.Config.SetShowPrePullHintsFor(info.PrimaryActorOID, show);
@@ -681,14 +682,14 @@ internal static class SettingsRenderer
         var controls = new Vector2(button * (hasPresets ? 2 : 1) + (hasPresets ? M3.Space1 : 0), button);
 
         var valid = v.Validate();
-        var text = valid ? row : row with { LabelColor = M3.Scheme.Error, Supporting = row.Supporting.Length > 0 ? $"{row.Supporting}\nEvery role needs a valid, unique group." : "Every role needs a valid, unique group." };
+        var text = valid ? row : row with { LabelColor = M3.Scheme.Error, Supporting = row.Supporting.Length > 0 ? $"{row.Supporting}\nEvery role needs a valid, unique group." : "每個角色位置都必須分配至有效且不重複的組別。" };
         var info = BeginRow(text, controls);
 
         var modified = false;
         if (hasPresets)
         {
             var popup = $"##{row.Id}presets";
-            if (M3Widgets.IconButton($"##{row.Id}preset", FontAwesomeIcon.ListUl, "Apply a preset", enabled: row.Enabled))
+            if (M3Widgets.IconButton($"##{row.Id}preset", FontAwesomeIcon.ListUl, "套用預設", enabled: row.Enabled))
             {
                 M3Menu.Open(popup);
             }
@@ -715,7 +716,7 @@ internal static class SettingsRenderer
             ImGui.SameLine(0f, M3.Space1);
         }
 
-        if (M3Widgets.IconButton($"##{row.Id}expand", expanded ? FontAwesomeIcon.ChevronUp : FontAwesomeIcon.ChevronDown, expanded ? "Hide assignments" : "Edit assignments"))
+        if (M3Widgets.IconButton($"##{row.Id}expand", expanded ? FontAwesomeIcon.ChevronUp : FontAwesomeIcon.ChevronDown, expanded ? "隱藏分配" : "編輯分配"))
         {
             _expandedGroups[key] = expanded = !expanded;
         }
@@ -753,8 +754,8 @@ internal static class SettingsRenderer
         {
             ImGui.TableSetupColumn(names[i], ImGuiTableColumnFlags.WidthFixed, MathF.Max(radioWidth, ImGui.CalcTextSize(names[i]).X));
         }
-        ImGui.TableSetupColumn("None", ImGuiTableColumnFlags.WidthFixed, MathF.Max(radioWidth, ImGui.CalcTextSize("None").X));
-        ImGui.TableSetupColumn("Role");
+        ImGui.TableSetupColumn("無", ImGuiTableColumnFlags.WidthFixed, MathF.Max(radioWidth, ImGui.CalcTextSize("無").X));
+        ImGui.TableSetupColumn("角色位置");
         ImGui.TableHeadersRow();
 
         var assignments = root.Get<PartyRolesConfig>().SlotsPerAssignment(ws.Party);
@@ -853,7 +854,7 @@ internal static class SettingsRenderer
         if (canReset)
         {
             ImGui.SetCursorScreenPos(origin + new Vector2(swatch + M3.Space1, (size.Y - reset) * 0.5f));
-            if (M3Widgets.IconButton($"##{row.Id}reset", FontAwesomeIcon.Undo, "Reset to default", diameter: reset, enabled: row.Enabled))
+            if (M3Widgets.IconButton($"##{row.Id}reset", FontAwesomeIcon.Undo, "恢復預設", diameter: reset, enabled: row.Enabled))
             {
                 color = fallback!.Value;
                 changed = true;
@@ -892,7 +893,7 @@ internal static class SettingsRenderer
         labels = new string[values.Length];
         for (var i = 0; i < labels.Length; ++i)
         {
-            labels[i] = GeneratedEnumMetadata.DisplayName(type, (Enum)values.GetValue(i)!);
+            labels[i] = TraditionalChineseUi.Translate(GeneratedEnumMetadata.DisplayName(type, (Enum)values.GetValue(i)!));
         }
         return _enumLabels[type] = labels;
     }

@@ -84,7 +84,7 @@ public sealed partial class ModuleViewer
     {
         M3Widgets.SearchField("##search", "Search fights, e.g. \"Ultimate\"", ref _searchText, ImGui.GetContentRegionAvail().X, 100);
 
-        M3Widgets.SectionLabel("Expansions");
+        M3Widgets.SectionLabel("資料片");
         for (var e = BossModuleInfo.Expansion.RealmReborn; e < BossModuleInfo.Expansion.Count; ++e)
         {
             ref var expansion = ref Expansions[(int)e];
@@ -105,7 +105,7 @@ public sealed partial class ModuleViewer
             }
         }
 
-        M3Widgets.SectionLabel("Content types");
+        M3Widgets.SectionLabel("副本類型");
         for (var c = BossModuleInfo.Category.Uncategorized; c < BossModuleInfo.Category.Count; ++c)
         {
             ref var category = ref Categories[(int)c];
@@ -207,8 +207,8 @@ public sealed partial class ModuleViewer
 
         if (!anyShown)
         {
-            M3Widgets.EmptyState("##nofights", "No fights to show",
-                _searchText.Length > 0 ? $"Nothing matches \"{_searchText}\" with the current filters." : "Every expansion or content type is hidden by the filters.", FontAwesomeIcon.Filter);
+            M3Widgets.EmptyState("##nofights", "沒有可顯示的副本",
+                _searchText.Length > 0 ? $"Nothing matches \"{_searchText}\" with the current filters." : "所有資料片或副本類型都被篩選條件隱藏。", FontAwesomeIcon.Filter);
         }
     }
 
@@ -279,7 +279,7 @@ public sealed partial class ModuleViewer
         var x = start.X + hit + M3.Space1;
         ImGui.SetCursorScreenPos(new(x, start.Y));
         var hasConfig = mod.Info.ConfigType != null || mod.Info.HasPrePullHints;
-        if (M3Widgets.IconButton(mod.ConfigID, FontAwesomeIcon.Cog, hasConfig ? "Encounter settings" : "This module has no settings", diameter: height, enabled: hasConfig))
+        if (M3Widgets.IconButton(mod.ConfigID, FontAwesomeIcon.Cog, hasConfig ? "副本設定" : "此模組沒有可調整的設定", diameter: height, enabled: hasConfig))
         {
             _ = new EncounterSettingsWindow(mod.Info, ws);
         }
@@ -287,7 +287,7 @@ public sealed partial class ModuleViewer
         x += height;
         ImGui.SetCursorScreenPos(new(x, start.Y));
         var hasPlans = mod.Info.PlanLevel > 0 && _planDB != null;
-        if (M3Widgets.IconButton(mod.PlansID, FontAwesomeIcon.ClipboardList, hasPlans ? "Cooldown plans" : "This module doesn't support cooldown planning", diameter: height, enabled: hasPlans))
+        if (M3Widgets.IconButton(mod.PlansID, FontAwesomeIcon.ClipboardList, hasPlans ? "冷卻規劃" : "此模組不支援冷卻規劃", diameter: height, enabled: hasPlans))
         {
             ImGui.OpenPopup(mod.PopupID);
         }
@@ -345,10 +345,10 @@ public sealed partial class ModuleViewer
 
     private static string? MaterialMaturityBadge(BossModuleInfo.Maturity maturity) => maturity switch
     {
-        BossModuleInfo.Maturity.WIP => "WIP",
-        BossModuleInfo.Maturity.Verified => "Verified",
-        BossModuleInfo.Maturity.AISupport => "AI support",
-        BossModuleInfo.Maturity.Dummy => "Dummy",
+        BossModuleInfo.Maturity.WIP => "開發中",
+        BossModuleInfo.Maturity.Verified => "已驗證",
+        BossModuleInfo.Maturity.AISupport => "支援 AI",
+        BossModuleInfo.Maturity.Dummy => "測試用",
         _ => null
     };
 }
