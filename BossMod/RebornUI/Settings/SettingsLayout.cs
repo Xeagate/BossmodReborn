@@ -36,13 +36,13 @@ internal static class SettingsLayout
 
     private static readonly M3ColorChoice[] _accentChoices =
     [
-        new("Reborn teal (default)", M3ColorMath.FromRgb(0x5BA7B7)),
-        new("Ocean", M3ColorMath.FromRgb(0x2F6DB5)),
-        new("Teal", M3ColorMath.FromRgb(0x00897B)),
-        new("Forest", M3ColorMath.FromRgb(0x3E8E41)),
-        new("Amber", M3ColorMath.FromRgb(0xC98A00)),
-        new("Violet", M3ColorMath.FromRgb(0x7E57C2)),
-        new("Crimson", M3.DefaultSeed),
+        new("Reborn 青綠（預設）", M3ColorMath.FromRgb(0x5BA7B7)),
+        new("海藍", M3ColorMath.FromRgb(0x2F6DB5)),
+        new("藍綠", M3ColorMath.FromRgb(0x00897B)),
+        new("森林綠", M3ColorMath.FromRgb(0x3E8E41)),
+        new("琥珀", M3ColorMath.FromRgb(0xC98A00)),
+        new("紫羅蘭", M3ColorMath.FromRgb(0x7E57C2)),
+        new("深紅", M3.DefaultSeed),
     ];
 
     private const string ThemeSection = "主題";
@@ -76,7 +76,7 @@ internal static class SettingsLayout
         [typeof(InterfaceConfig)] = new()
         {
             Icon = FontAwesomeIcon.PaintBrush,
-            Description = "Accent color, sizes, spacing, animations and layout of the BossMod Reborn windows",
+            Description = "調整 BMR 視窗的強調色、文字及控制項大小、間距與動畫。",
             Sections =
             [
                 new(ThemeSection, FontAwesomeIcon.Palette,
@@ -106,7 +106,7 @@ internal static class SettingsLayout
         {
             Name = "雷達與提示",
             Icon = FontAwesomeIcon.Bullseye,
-            Description = "The radar window, the hints shown with it, and what boss modules are allowed to do",
+            Description = "調整雷達視窗、提示與首領模組允許執行的功能。",
             Tags = ["boss modules and radar", "radar", "hints", "arena", "3d"],
             Sections =
             [
@@ -179,16 +179,16 @@ internal static class SettingsLayout
         {
             Name = "副本設定",
             Icon = FontAwesomeIcon.SlidersH,
-            Description = "Strategies, assignments and hints for individual fights",
+            Description = "調整各副本的攻略、分工及提示。",
             Tags = ["encounter-specific settings", "strategy"],
-            Notice = (M3Severity.Info, FontAwesomeIcon.InfoCircle, "Strategies and hints for individual encounters. The same settings open from the cog button next to each fight in Supported fights."),
+            Notice = (M3Severity.Info, FontAwesomeIcon.InfoCircle, "設定各副本的攻略與提示。也可以從「支援的副本」中點選齒輪開啟。"),
         },
 
         [typeof(PartyRolesConfig)] = new()
         {
             Name = "隊伍分工",
             Icon = FontAwesomeIcon.Users,
-            Description = "Which party member plays which role, for encounter strategies that need it",
+            Description = "為需要分工的副本指定每位隊員的位置。",
             Tags = ["party roles assignment", "mt", "ot", "h1", "h2"],
             Custom = static (node, _, ws) => PartyRolesPanel.Draw((PartyRolesConfig)node, ws),
         },
@@ -197,7 +197,7 @@ internal static class SettingsLayout
         {
             Name = "配色",
             Icon = FontAwesomeIcon.Palette,
-            Description = "Colors used on the radar, in the cooldown planner and in debug views. Every color can be reset to its default",
+            Description = "設定雷達、冷卻規劃及偵錯畫面的配色。每個顏色都可單獨恢復預設值。",
             Tags = ["color scheme", "colour"],
             Sections =
             [
@@ -327,7 +327,7 @@ internal static class SettingsLayout
                 }
                 else if (section == AIFollowingSection && !FullMovement(Service.Config.Get<AIConfig>()))
                 {
-                    M3Widgets.Banner("##ai_following_off", "Following is off while Movement is set to Positional only.", M3Severity.Info, FontAwesomeIcon.InfoCircle);
+                    M3Widgets.Banner("##ai_following_off", "走位模式設為「僅身位」時，不會跟隨隊員。", M3Severity.Info, FontAwesomeIcon.InfoCircle);
                     ImGui.Dummy(new(0f, M3.Space1));
                 }
                 else if (section == AIPresetSection)
@@ -341,9 +341,9 @@ internal static class SettingsLayout
         {
             Name = "自動循環",
             Icon = FontAwesomeIcon.Bolt,
-            Description = "When BossMod's own autorotation runs and stops. Unsupported by Combat Reborn",
+            Description = "設定 BMR 內建的自動循環何時執行或停止。Combat Reborn 不提供此功能的支援。",
             Tags = ["unsupported", "rotation"],
-            Notice = (M3Severity.Warning, FontAwesomeIcon.ExclamationTriangle, "BossMod's own autorotation is not supported by Combat Reborn. Please don't ask for help with it on the Combat Reborn Discord."),
+            Notice = (M3Severity.Warning, FontAwesomeIcon.ExclamationTriangle, "Combat Reborn 不提供 BMR 內建自動循環的支援，請勿在其 Discord 詢問相關問題。"),
             Sections =
             [
                 new("介面", FontAwesomeIcon.Desktop,
@@ -365,7 +365,7 @@ internal static class SettingsLayout
         {
             Name = "副本自動化",
             Icon = FontAwesomeIcon.Route,
-            Description = "Zone modules that can play through quest battles and solo duties",
+            Description = "可協助進行任務戰鬥與單人副本的區域模組。",
             Tags = ["full duty automation", "zone", "quest"],
             Sections =
             [
@@ -378,7 +378,7 @@ internal static class SettingsLayout
         [typeof(ReplayManagementConfig)] = new()
         {
             Icon = FontAwesomeIcon.Film,
-            Description = "Recording fights for bug reports, module development and cooldown planning",
+            Description = "錄製戰鬥以回報問題、開發模組或規劃冷卻。",
             Tags = ["record", "log"],
             Sections =
             [
@@ -405,7 +405,7 @@ internal static class SettingsLayout
         {
             Name = "開發者",
             Icon = FontAwesomeIcon.Code,
-            Description = "Settings for people working on BossMod Reborn itself",
+            Description = "供 BossMod Reborn 開發及測試使用的設定。",
             Tags = ["developer settings", "obstacle"],
             Fields = new() { [nameof(DeveloperConfig.MapSourcePath)] = new(Depends: nameof(DeveloperConfig.MapLoadFromSource)) },
         },

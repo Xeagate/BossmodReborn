@@ -399,7 +399,7 @@ internal static class SettingsRenderer
 
     private static string TransientTooltip(string tooltip)
     {
-        const string note = "Temporarily changed by another plugin (e.g. AutoDuty). Your own value is kept in the config file and restored when that plugin is done; changing it here keeps your new value.";
+        const string note = "此設定暫時由其他插件（例如 AutoDuty）變更。原設定保留在設定檔，對方結束後會還原；若你在此修改，則保留新值。";
         return tooltip.Length > 0 ? $"{tooltip}\n{note}" : note;
     }
 
@@ -682,7 +682,7 @@ internal static class SettingsRenderer
         var controls = new Vector2(button * (hasPresets ? 2 : 1) + (hasPresets ? M3.Space1 : 0), button);
 
         var valid = v.Validate();
-        var text = valid ? row : row with { LabelColor = M3.Scheme.Error, Supporting = row.Supporting.Length > 0 ? $"{row.Supporting}\nEvery role needs a valid, unique group." : "每個角色位置都必須分配至有效且不重複的組別。" };
+        var text = valid ? row : row with { LabelColor = M3.Scheme.Error, Supporting = row.Supporting.Length > 0 ? $"{row.Supporting}\n每個角色位置都必須分配至有效且不重複的組別。" : "每個角色位置都必須分配至有效且不重複的組別。" };
         var info = BeginRow(text, controls);
 
         var modified = false;

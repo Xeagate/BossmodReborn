@@ -40,10 +40,13 @@ public sealed class InterfaceConfig : ConfigNode, IM3Settings
         set => AccentColor = Color.FromFloat4(value);
     }
 
+    // Raise the display baseline without replacing the saved user multiplier.
+    private const float ReadableTextBaseline = 1.15f;
+
     float IM3Settings.UiTextScale
     {
-        get => TextScale;
-        set => TextScale = value;
+        get => TextScale * ReadableTextBaseline;
+        set => TextScale = value / ReadableTextBaseline;
     }
 
     float IM3Settings.UiElementScale

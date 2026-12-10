@@ -671,7 +671,7 @@ internal sealed partial class SettingsWindow : RebornFoldWindow
     {
         if (_searchResults.Count == 0)
         {
-            M3Widgets.EmptyState("##bmr_search_empty", "找不到設定", $"Nothing matches \"{_searchText}\". Try a shorter or different word.", FontAwesomeIcon.Search);
+            M3Widgets.EmptyState("##bmr_search_empty", "找不到設定", $"找不到「{_searchText}」。試試較短或不同的關鍵字。", FontAwesomeIcon.Search);
             return;
         }
 
