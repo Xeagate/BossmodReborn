@@ -236,7 +236,7 @@ internal static class SettingsLayout
         [typeof(ActionTweaksConfig)] = new()
         {
             Icon = FontAwesomeIcon.Wrench,
-            Description = "Changes to how actions are queued, targeted and executed, for manual play and autorotation alike",
+            Description = "調整技能佇列、目標選擇和施放方式，適用於手動操作與自動循環。",
             Sections =
             [
                 new("技能", FontAwesomeIcon.Bolt,
@@ -281,7 +281,7 @@ internal static class SettingsLayout
         [typeof(AIConfig)] = new()
         {
             Icon = FontAwesomeIcon.Robot,
-            Description = "The AI that follows a party member, moves to the safe spots the boss modules find, or only handles positionals",
+            Description = "設定 AI 跟隨隊員、移動到模組判定的安全區，或只調整身位。",
             Tags = ["ai", "follow", "positional", "movement"],
             Sections =
             [
@@ -414,8 +414,8 @@ internal static class SettingsLayout
     private static void SmartTargetingRow(ActionTweaksConfig config)
     {
         var rsrEnabled = ActionTweaksConfig.IsRSREnabled();
-        const string supporting = "If the usual (mouseover/primary) target is not valid for an action, select the next best target automatically (e.g. co-tank for Shirk).";
-        var row = M3SettingRow.Begin("Smart ability targeting", rsrEnabled ? $"{supporting}\nDo not use with Rotation Solver Reborn, which is currently loaded." : $"{supporting}\nDo not use with Rotation Solver Reborn.",
+        const string supporting = "滑鼠指向或目前選取的目標無效時，自動改選合適的目標，例如以另一名坦克作為退避的目標。";
+        var row = M3SettingRow.Begin("智慧技能目標選擇", rsrEnabled ? $"{supporting}\n目前已載入 Rotation Solver Reborn，請勿同時使用。" : $"{supporting}\n請勿與 Rotation Solver Reborn 同時使用。",
             M3Widgets.SwitchSize(), rsrEnabled ? M3.Scheme.Error : null);
         ImGui.SetCursorScreenPos(row.ControlPosition);
         if (M3Widgets.Switch("##SmartTargeting", ref config.SmartTargeting))
