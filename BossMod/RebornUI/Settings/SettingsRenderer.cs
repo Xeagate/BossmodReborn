@@ -267,11 +267,11 @@ internal static class SettingsRenderer
                 {
                     if (groups[^1].Roots.Count == 0 && groups[^1].Label == null)
                     {
-                        groups[^1] = new(section.Label, FontAwesomeIcon.None);
+                        groups[^1] = new(TraditionalChineseUi.Translate(section.Label), FontAwesomeIcon.None);
                     }
                     else
                     {
-                        groups.Add(new(section.Label, FontAwesomeIcon.None));
+                        groups.Add(new(TraditionalChineseUi.Translate(section.Label), FontAwesomeIcon.None));
                     }
                 }
 
@@ -387,8 +387,16 @@ internal static class SettingsRenderer
         else
         {
             var tooltip = TraditionalChineseUi.Translate(field.Tooltip);
-            var row = new RowText(TraditionalChineseUi.Translate(field.Label), field.Meta.Name, transient ? TransientTooltip(tooltip) : tooltip, enabled, transient ? M3.Scheme.Tertiary : null);
+            var supporting = transient ? TransientTooltip(tooltip) : tooltip;
+            var inline = supporting.Length != 0 && Service.Config.Get<InterfaceConfig>().InlineDescriptions;
+            var row = new RowText(TraditionalChineseUi.Translate(field.Label), field.Meta.Name, inline ? "" : supporting, enabled, transient ? M3.Scheme.Tertiary : null);
             modified = DrawProperty(row, node, field, value, root, ws);
+            if (inline)
+            {
+                // Use the body font, not the compact LabelSmall used by the shared setting row.
+                using var body = ImRaii.PushFont(M3.Body);
+                M3Text.Draw(supporting, M3TextStyle.Muted, wrap: true);
+            }
         }
 
         if (modified)

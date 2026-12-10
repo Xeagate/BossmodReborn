@@ -438,6 +438,12 @@ internal sealed partial class SettingsWindow : RebornFoldWindow
         }
 
         DrawTopAppBar();
+        if (!Searching && _page.Description is { Length: > 0 } description)
+        {
+            using var body = ImRaii.PushFont(M3.Body);
+            M3Text.Draw(description, M3TextStyle.Muted, wrap: true);
+            ImGui.Dummy(new(0f, M3.Space1));
+        }
         if (!expanded && RailSearchOpen)
         {
             _railSearch = true;
@@ -487,7 +493,7 @@ internal sealed partial class SettingsWindow : RebornFoldWindow
         var title = Searching ? "搜尋結果" : _page.Label;
         var subtitle = Searching
             ? _searchResults.Count == 1 ? "找到 1 組相符的設定" : $"找到 {_searchResults.Count} 組相符的設定"
-            : _page.Description;
+            : null;
 
         var clearSize = M3Widgets.IconButtonSize;
         using var bar = M3TopAppBar.Begin(title, subtitle, _windowActions.Length, Brand, Searching ? clearSize + 4f * Scale : 0f);

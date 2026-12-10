@@ -1,4 +1,5 @@
 using Dalamud.Bindings.ImGui;
+using BossMod.RebornUI;
 
 namespace BossMod;
 
@@ -67,6 +68,7 @@ internal static class UIText
 
     public static void DrawHint(string text, BossModuleConfig config, bool cachePlainText = true)
     {
+        text = TraditionalChineseUi.Translate(text);
         if ((config.BoldHintText || config.HintTextOutline != BossModuleConfig.HintOutline.Off) && text.Length != 0)
         {
             if (cachePlainText)
