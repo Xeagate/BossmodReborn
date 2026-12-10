@@ -3,6 +3,8 @@ on:
   pull_request:
     branches:
       - main
+permissions:
+  contents: read
 jobs:
   Build:
     runs-on: windows-latest
@@ -11,6 +13,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          persist-credentials: false
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
@@ -26,4 +29,20 @@ jobs:
         run: dotnet restore     BossMod/BossModReborn.csproj
 
       - name: Build Plugin
-        run: dotnet build --no-restore -c Release BossMod/BossModReborn.csproj
+        run: >
+          dotnet build --no-restore -c Release BossMod/BossModReborn.csproj
+          -p:AssemblyVersion=0.1.0.1 -p:FileVersion=0.1.0.1
+          -p:PackageVersion=0.1.0.1 -p:InformationalVersion=0.1.0.1
+          --output .\build
+
+      - name: Package and verify BMR test build
+        shell: pwsh
+        run: ./scripts/package-localization-preview.ps1 -BuildDir ./build -OutDir ./preview -Version '0.1.0.1'
+
+      - name: Upload build for isolated testing (not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: BossModReborn-zh-TW-preview-${{ github.run_id }}
+          path: preview/*
+          if-no-files-found: error
+          retention-days: 7
