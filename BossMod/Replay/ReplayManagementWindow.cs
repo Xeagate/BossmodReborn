@@ -95,7 +95,7 @@ public sealed class ReplayManagementWindow : UIWindow
 
     public override void Draw()
     {
-        if (ImGui.Button(!IsRecording() ? "Start recording" : "Stop recording"))
+        if (ImGui.Button(!IsRecording() ? "開始錄製" : "停止錄製"))
         {
             if (!IsRecording())
             {
@@ -107,10 +107,10 @@ public sealed class ReplayManagementWindow : UIWindow
             }
         }
         ImGui.SameLine();
-        if (ImGui.Button("Select replay folder"))
+        if (ImGui.Button("選擇回放資料夾"))
         {
             _folderDialog.OpenFolderDialog(
-                "Select replay folder",
+                "選擇回放資料夾",
                 (success, path) =>
                 {
                     if (success)
@@ -128,7 +128,7 @@ public sealed class ReplayManagementWindow : UIWindow
         {
             ImGui.InputText("###msg", ref _message, 1024);
             ImGui.SameLine();
-            if (ImGui.Button("Add log marker") && _message.Length > 0)
+            if (ImGui.Button("加入紀錄標記") && _message.Length > 0)
             {
                 _ws.Execute(new WorldState.OpUserMarker(_message));
                 _message = "";
@@ -136,7 +136,7 @@ public sealed class ReplayManagementWindow : UIWindow
         }
 
         ImGui.SameLine();
-        if (ImGui.Button("Open replay folder") && _logDir != null)
+        if (ImGui.Button("開啟回放資料夾") && _logDir != null)
         {
             _lastErrorMessage = OpenDirectory(_logDir);
         }
@@ -156,7 +156,7 @@ public sealed class ReplayManagementWindow : UIWindow
 
     public override void OnClose() => SetVisible(false);
 
-    private void UpdateTitle() => WindowName = $"Replay recording: {(_recorder != null ? "in progress..." : "idle")}{_windowID}";
+    private void UpdateTitle() => WindowName = $"回放錄製：{(_recorder != null ? "錄製中…" : "未錄製")}{_windowID}";
 
     public bool ShouldAutoRecord => _config.AutoRecord && (_config.AutoARR || !Service.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.DutyRecorderPlayback]);
 
@@ -169,7 +169,7 @@ public sealed class ReplayManagementWindow : UIWindow
                 if (id == default)
                 {
                     StartRecording("", true);
-                    Service.ChatGui.Print("[BMR] Replay recording started");
+                    Service.ChatGui.Print("[BMR] 已開始錄製回放");
                 }
             });
             _disableAlertLinkPayload ??= Service.ChatGui.AddChatLinkHandler(2u, (id, str) =>
@@ -178,13 +178,13 @@ public sealed class ReplayManagementWindow : UIWindow
                 {
                     _config.ImportantDutyAlert = false;
                     _config.Modified.Fire();
-                    Service.ChatGui.Print("[BMR] Important duty alert disabled");
+                    Service.ChatGui.Print("[BMR] 已停用副本提醒");
                 }
             });
             var alertPayload =
-                new TextPayload("[BMR] This duty does not yet have a complete module. Recording and uploading a replay will help enable module creation. ");
-            var linkTextPayload = new TextPayload("[Start replay recording]");
-            var disableTextPayload = new TextPayload("[Permanently disable these alerts]");
+                new TextPayload("[BMR] 此副本尚無完整模組。錄製並上傳回放有助於開發模組。 ");
+            var linkTextPayload = new TextPayload("[開始錄製回放]");
+            var disableTextPayload = new TextPayload("[永久停用這類警告]");
 
             var seString = new SeStringBuilder()
                 .Add(alertPayload)
@@ -394,13 +394,13 @@ public sealed class ReplayManagementWindow : UIWindow
                             UseShellExecute = true
                         });
                     });
-                    Service.ChatGui.Print($"[BMR] The path to your replay is: {_lastRecordedLogPath}");
+                    Service.ChatGui.Print($"[BMR] 回放儲存路徑：{_lastRecordedLogPath}");
                 }
             });
             var alertPayload =
                 new TextPayload(
-                    "[BMR] You recorded a duty without a complete module. Uploading this replay helps with module development. ");
-            var linkTextPayload = new TextPayload("[Upload the replay]");
+                    "[BMR] 已完成回放錄製。此副本尚無完整模組，上傳這份回放有助於模組開發。 ");
+            var linkTextPayload = new TextPayload("[上傳回放]");
             var seString = new SeStringBuilder().Add(alertPayload).Add(_uploadLinkPayload).Add(linkTextPayload).Add(RawPayload.LinkTerminator).Build();
             Service.ChatGui.Print(seString);
         }
@@ -507,7 +507,7 @@ public sealed class ReplayManagementWindow : UIWindow
     {
         if (!dir.Exists)
         {
-            return $"Directory '{dir}' not found.";
+            return $"找不到資料夾「{dir}」。";
         }
 
         try
@@ -518,7 +518,7 @@ public sealed class ReplayManagementWindow : UIWindow
         catch (Exception e)
         {
             Service.Log($"Error opening directory {dir}: {e}");
-            return $"Failed to open folder '{dir}', open it manually.";
+            return $"無法開啟資料夾「{dir}」，請手動開啟。";
         }
     }
 }
