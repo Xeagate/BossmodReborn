@@ -54,8 +54,8 @@ public sealed class ColumnPlannerTrackStrategy(Timeline timeline, StateMachineTr
         {
             Timeline.AddTooltip([config.Options[DefaultOverride.Option].DisplayName]);
             Timeline.AddTooltip([
-                "This value applies to the whole encounter, but will be overridden by entries.",
-                $"It can be changed by selecting \"{Name}\" at the top of the timeline."
+                "這個設定套用到整場戰鬥，個別節點可覆寫。",
+                $"可在時間軸頂端點選「{Name}」修改。"
             ]);
         }
     }
@@ -115,7 +115,7 @@ public sealed class ColumnPlannerTrackStrategy(Timeline timeline, StateMachineTr
                     ImGui.CloseCurrentPopup();
                 }
                 ImGui.Separator();
-                if (ImGui.Selectable("Hide column"))
+                if (ImGui.Selectable("隱藏欄位###Hide column"))
                 {
                     Width = 0;
                 }
