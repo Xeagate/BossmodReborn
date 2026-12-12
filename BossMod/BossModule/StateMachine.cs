@@ -122,18 +122,18 @@ public sealed class StateMachine(List<StateMachine.Phase> phases)
         var countdownKey = active != null ? DrawCountdownKey(active, TimeSinceTransition) : long.MinValue;
         if (!_drawCacheValid || !ReferenceEquals(_drawCachedState, active))
         {
-            (var activeName, var next) = active != null ? BuildComplexStateNameAndDuration(active, TimeSinceTransition, true) : ("Inactive", null);
-            _drawCurrentLine = $"Cur: {activeName}";
-            var future = BuildStateChain(next, " ---> ");
-            _drawFutureLine = future.Length == 0 ? "" : $"Then: {future}";
+            (var activeName, var next) = active != null ? BuildComplexStateNameAndDuration(active, TimeSinceTransition, true, localize: true) : ("未開始", null);
+            _drawCurrentLine = $"目前：{activeName}";
+            var future = BuildStateChain(next, " → ", 5, localize: true);
+            _drawFutureLine = future.Length == 0 ? "" : $"接下來：{future}";
             _drawCachedState = active;
             _drawCountdownKey = countdownKey;
             _drawCacheValid = true;
         }
         else if (_drawCountdownKey != countdownKey)
         {
-            var activeName = BuildComplexStateNameAndDuration(active!, TimeSinceTransition, true).Item1;
-            _drawCurrentLine = $"Cur: {activeName}";
+            var activeName = BuildComplexStateNameAndDuration(active!, TimeSinceTransition, true, localize: true).Item1;
+            _drawCurrentLine = $"目前：{activeName}";
             _drawCountdownKey = countdownKey;
         }
 
@@ -170,13 +170,16 @@ public sealed class StateMachine(List<StateMachine.Phase> phases)
         static long Key(int owner, float value) => ((long)owner << 32) | (uint)BitConverter.SingleToInt32Bits(MathF.Round(value, 1, MidpointRounding.ToEven));
     }
 
-    public string BuildStateChain(State? start, string sep, int maxCount = 5)
+    public string BuildStateChain(State? start, string sep, int maxCount = 5) =>
+        BuildStateChain(start, sep, maxCount, localize: false);
+
+    private string BuildStateChain(State? start, string sep, int maxCount, bool localize)
     {
         var count = 0;
         var res = new StringBuilder();
         while (start != null && count < maxCount)
         {
-            (var name, var next) = BuildComplexStateNameAndDuration(start, 0, false);
+            (var name, var next) = BuildComplexStateNameAndDuration(start, 0, false, localize);
             if (name.Length > 0)
             {
                 if (res.Length > 0)
@@ -209,13 +212,13 @@ public sealed class StateMachine(List<StateMachine.Phase> phases)
         return DateTime.MaxValue;
     }
 
-    private (string, State?) BuildComplexStateNameAndDuration(State start, float timeActive, bool writeTime)
+    private (string, State?) BuildComplexStateNameAndDuration(State start, float timeActive, bool writeTime, bool localize = false)
     {
-        var res = new StringBuilder(start.Name);
+        var res = new StringBuilder(localize ? RebornUI.TraditionalChineseUi.Translate(start.Name) : start.Name);
         var timeLeft = Math.Max(0f, start.Duration - timeActive);
         if (writeTime && res.Length > 0)
         {
-            res.Append($" in {timeLeft:f1}s");
+            res.Append(localize ? $"（{timeLeft:f1} 秒後）" : $" in {timeLeft:f1}s");
             timeLeft = 0;
         }
 
@@ -230,11 +233,11 @@ public sealed class StateMachine(List<StateMachine.Phase> phases)
                     res.Append(" + ");
                 }
 
-                res.Append(start.Name);
+                res.Append(localize ? RebornUI.TraditionalChineseUi.Translate(start.Name) : start.Name);
 
                 if (writeTime && timeLeft > 0)
                 {
-                    res.Append($" in {timeLeft:f1}s");
+                    res.Append(localize ? $"（{timeLeft:f1} 秒後）" : $" in {timeLeft:f1}s");
                     timeLeft = 0;
                 }
             }
@@ -247,7 +250,7 @@ public sealed class StateMachine(List<StateMachine.Phase> phases)
                 res.Append("???");
             }
 
-            res.Append($" in {timeLeft:f1}s");
+            res.Append(localize ? $"（{timeLeft:f1} 秒後）" : $" in {timeLeft:f1}s");
         }
 
         return (res.ToString(), start.NextStates?.Length == 1 ? start.NextStates[0] : null);

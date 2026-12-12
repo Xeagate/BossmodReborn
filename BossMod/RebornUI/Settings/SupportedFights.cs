@@ -82,14 +82,14 @@ public sealed partial class ModuleViewer
 
     private void DrawMaterialFilters()
     {
-        M3Widgets.SearchField("##search", "Search fights, e.g. \"Ultimate\"", ref _searchText, ImGui.GetContentRegionAvail().X, 100);
+        M3Widgets.SearchField("##search", "搜尋副本，例如「沙斯塔夏」", ref _searchText, ImGui.GetContentRegionAvail().X, 100);
 
-        M3Widgets.SectionLabel("Expansions");
+        M3Widgets.SectionLabel("資料片");
         for (var e = BossModuleInfo.Expansion.RealmReborn; e < BossModuleInfo.Expansion.Count; ++e)
         {
             ref var expansion = ref Expansions[(int)e];
             var (anyEnabled, allEnabled) = _moduleConfig.ExpansionEnabledState(e);
-            var action = DrawMaterialFilterRow(_expansionFilterIds[(int)e], expansion.name, expansion.icon, !_filterExpansions[(int)e], anyEnabled, allEnabled, "expansion");
+            var action = DrawMaterialFilterRow(_expansionFilterIds[(int)e], TraditionalChineseUi.Translate(expansion.name), expansion.icon, !_filterExpansions[(int)e], anyEnabled, allEnabled, "資料片");
             switch (action)
             {
                 case MaterialFilterAction.Toggle:
@@ -105,12 +105,12 @@ public sealed partial class ModuleViewer
             }
         }
 
-        M3Widgets.SectionLabel("Content types");
+        M3Widgets.SectionLabel("副本類型");
         for (var c = BossModuleInfo.Category.Uncategorized; c < BossModuleInfo.Category.Count; ++c)
         {
             ref var category = ref Categories[(int)c];
             var (anyEnabled, allEnabled) = _moduleConfig.CategoryEnabledState(c);
-            var action = DrawMaterialFilterRow(_categoryFilterIds[(int)c], category.name, category.icon, !_filterCategories[(int)c], anyEnabled, allEnabled, "category");
+            var action = DrawMaterialFilterRow(_categoryFilterIds[(int)c], TraditionalChineseUi.Translate(category.name), category.icon, !_filterCategories[(int)c], anyEnabled, allEnabled, "類型");
             switch (action)
             {
                 case MaterialFilterAction.Toggle:
@@ -141,13 +141,13 @@ public sealed partial class ModuleViewer
         {
             action = enabled ? MaterialFilterAction.Enable : MaterialFilterAction.Disable;
         }
-        M3Tooltip.Hovered(anyEnabled != allEnabled ? $"Some modules in this {kind} are disabled. Click to enable all." : allEnabled ? $"Disable all modules in this {kind}." : $"Enable all modules in this {kind}.");
+        M3Tooltip.Hovered(anyEnabled != allEnabled ? $"此{kind}有部分模組未啟用，點一下即可全部啟用。" : allEnabled ? $"停用此{kind}的所有模組。" : $"啟用此{kind}的所有模組。");
 
         ImGui.SetCursorScreenPos(new(start.X + hit + M3.Space1, start.Y));
         var texture = GetIconWrap(icon);
         var room = ImGui.GetContentRegionAvail().X - (M3Widgets.ChipWidth("", texture: texture) + 1f);
         var label = M3Navigation.Truncate(name, MathF.Max(16f * M3.Scale, room));
-        var tooltip = label != name ? $"{name}\nClick to show or hide. Right-click to show only this one." : "Click to show or hide. Right-click to show only this one.";
+        var tooltip = label != name ? $"{name}\n點一下顯示或隱藏；按右鍵只顯示此項。" : "點一下顯示或隱藏；按右鍵只顯示此項。";
         if (M3Widgets.Chip("##filter", label, visible, tooltip: tooltip, texture: texture))
         {
             action = MaterialFilterAction.Toggle;
@@ -194,7 +194,8 @@ public sealed partial class ModuleViewer
                         continue;
                     }
 
-                    if (!_searchText.IsNullOrEmpty() && !group.Info.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                    if (!_searchText.IsNullOrEmpty() && !group.Info.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
+                        && !TraditionalChineseUi.DutyName(group.Info.Name).Contains(_searchText, StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
@@ -207,8 +208,8 @@ public sealed partial class ModuleViewer
 
         if (!anyShown)
         {
-            M3Widgets.EmptyState("##nofights", "No fights to show",
-                _searchText.Length > 0 ? $"Nothing matches \"{_searchText}\" with the current filters." : "Every expansion or content type is hidden by the filters.", FontAwesomeIcon.Filter);
+            M3Widgets.EmptyState("##nofights", "沒有可顯示的副本",
+                _searchText.Length > 0 ? $"依目前的篩選條件，找不到符合「{_searchText}」的副本。" : "所有資料片或副本類型都被篩選條件隱藏。", FontAwesomeIcon.Filter);
         }
     }
 
@@ -238,11 +239,11 @@ public sealed partial class ModuleViewer
         {
             _moduleConfig.SetModulesEnabled(moduleOIDs, enabled);
         }
-        M3Tooltip.Hovered(anyEnabled != allEnabled ? "Some modules in this group are disabled. Click to enable all." : enabled ? "Disable all modules in this group." : "Enable all modules in this group.");
+        M3Tooltip.Hovered(anyEnabled != allEnabled ? "此副本有部分模組未啟用，點一下即可全部啟用。" : enabled ? "停用此副本的所有模組。" : "啟用此副本的所有模組。");
         x += hit + M3.Space1;
 
         ImGui.SetCursorScreenPos(new(x, start.Y));
-        using var node = M3Tree.Node(group.NodeLabel, group.Info.Name, trailing: moduleOIDs.Count > 1 ? moduleOIDs.Count.ToString() : null);
+        using var node = M3Tree.Node(group.NodeLabel, TraditionalChineseUi.DutyName(group.Info.Name), trailing: moduleOIDs.Count > 1 ? moduleOIDs.Count.ToString() : null);
         if (!node.Open)
         {
             return;
@@ -274,12 +275,12 @@ public sealed partial class ModuleViewer
         {
             _moduleConfig.SetModuleEnabled(mod.Info.PrimaryActorOID, moduleEnabled);
         }
-        M3Tooltip.Hovered(moduleEnabled ? "Disable this module." : "Enable this module.");
+        M3Tooltip.Hovered(moduleEnabled ? "停用此模組。" : "啟用此模組。");
 
         var x = start.X + hit + M3.Space1;
         ImGui.SetCursorScreenPos(new(x, start.Y));
         var hasConfig = mod.Info.ConfigType != null || mod.Info.HasPrePullHints;
-        if (M3Widgets.IconButton(mod.ConfigID, FontAwesomeIcon.Cog, hasConfig ? "Encounter settings" : "This module has no settings", diameter: height, enabled: hasConfig))
+        if (M3Widgets.IconButton(mod.ConfigID, FontAwesomeIcon.Cog, hasConfig ? "副本設定" : "此模組沒有可調整的設定", diameter: height, enabled: hasConfig))
         {
             _ = new EncounterSettingsWindow(mod.Info, ws);
         }
@@ -287,7 +288,7 @@ public sealed partial class ModuleViewer
         x += height;
         ImGui.SetCursorScreenPos(new(x, start.Y));
         var hasPlans = mod.Info.PlanLevel > 0 && _planDB != null;
-        if (M3Widgets.IconButton(mod.PlansID, FontAwesomeIcon.ClipboardList, hasPlans ? "Cooldown plans" : "This module doesn't support cooldown planning", diameter: height, enabled: hasPlans))
+        if (M3Widgets.IconButton(mod.PlansID, FontAwesomeIcon.ClipboardList, hasPlans ? "冷卻規劃" : "此模組不支援冷卻規劃", diameter: height, enabled: hasPlans))
         {
             ImGui.OpenPopup(mod.PopupID);
         }
@@ -319,7 +320,7 @@ public sealed partial class ModuleViewer
         if (ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(textPos, hoverMax))
         {
             var description = GeneratedEnumMetadata.For(maturity).Attribute<PropertyDisplayAttribute>()?.Label ?? maturity.ToString();
-            M3Tooltip.Show($"Maturity: {description}\n{mod.HelpText.TrimEnd()}");
+            M3Tooltip.Show($"完成度：{description}\n{mod.HelpText.TrimEnd()}");
         }
 
         ImGui.SetCursorScreenPos(new(start.X, start.Y + height));
@@ -345,10 +346,10 @@ public sealed partial class ModuleViewer
 
     private static string? MaterialMaturityBadge(BossModuleInfo.Maturity maturity) => maturity switch
     {
-        BossModuleInfo.Maturity.WIP => "WIP",
-        BossModuleInfo.Maturity.Verified => "Verified",
-        BossModuleInfo.Maturity.AISupport => "AI support",
-        BossModuleInfo.Maturity.Dummy => "Dummy",
+        BossModuleInfo.Maturity.WIP => "開發中",
+        BossModuleInfo.Maturity.Verified => "已驗證",
+        BossModuleInfo.Maturity.AISupport => "支援 AI",
+        BossModuleInfo.Maturity.Dummy => "測試用",
         _ => null
     };
 }

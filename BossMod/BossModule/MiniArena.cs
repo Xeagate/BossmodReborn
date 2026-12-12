@@ -1591,10 +1591,10 @@ public sealed partial class MiniArena(WPos center, ArenaBounds bounds, Func<Acto
         var offCenterSizeOffset = (_frameScreenHalfSize + _frameScreenMarginSize * 0.5f) * _bounds.ScaleFactor + fontSetting - 17f;
         var offS = RotatedCoords(new(default, offCenterSizeOffset));
         var offE = RotatedCoords(new(offCenterSizeOffset, default));
-        TextScreen(center - offS, "N", Colors.CardinalN, fontSetting);
-        TextScreen(center + offS, "S", Colors.CardinalS, fontSetting);
-        TextScreen(center + offE, "E", Colors.CardinalE, fontSetting);
-        TextScreen(center - offE * 1.02f, "W", Colors.CardinalW, fontSetting); // w is slightly wider, so we are putting it 2% farther away than the E
+        TextScreen(center - offS, "北", Colors.CardinalN, fontSetting);
+        TextScreen(center + offS, "南", Colors.CardinalS, fontSetting);
+        TextScreen(center + offE, "東", Colors.CardinalE, fontSetting);
+        TextScreen(center - offE, "西", Colors.CardinalW, fontSetting);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
