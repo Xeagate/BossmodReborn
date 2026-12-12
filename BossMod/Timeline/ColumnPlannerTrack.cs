@@ -358,7 +358,12 @@ public abstract class ColumnPlannerTrack(Timeline timeline, StateMachineTree tre
 
     protected bool DrawConditionEditor(Element e)
     {
-        var modified = UICombo.Enum("###Condition type", ref e.ConditionType);
+        var modified = UICombo.Enum("###Condition type", ref e.ConditionType, static condition => condition switch
+        {
+            StrategyCondition.None => "無條件",
+            StrategyCondition.AssignedRole => "指定隊伍定位",
+            _ => condition.ToString()
+        });
         ImGui.SameLine();
         ImGui.TextUnformatted("條件類型");
 

@@ -15,6 +15,53 @@ public static class UIStrategyValue
         ("極高", ActionQueue.Priority.VeryHigh),
     ];
 
+    // Presentation only: keep internal names, enum values and priorities unchanged.
+    internal static string OptionText(StrategyConfigTrack cfg, string text)
+    {
+        if (cfg.AssociatedActions.Count == 1)
+        {
+            if (cfg.OptionEnum == typeof(GenericUtility.SimpleOption) && text.StartsWith("Use ", StringComparison.Ordinal))
+                return $"施放 {BossMod.RebornUI.OfficialTraditionalNames.ActionName(cfg.AssociatedActions[0]) ?? text[4..]}";
+            if (cfg.OptionEnum == typeof(RoleTankUtility.ReprisalOption) && (text is "Use Reprisal (10s)" or "Use Reprisal (15s)"))
+            {
+                var name = BossMod.RebornUI.OfficialTraditionalNames.ActionName(cfg.AssociatedActions[0]) ?? "Reprisal";
+                return $"施放 {name}（{(text == "Use Reprisal (10s)" ? 10 : 15)} 秒）";
+            }
+        }
+        return text switch
+        {
+            "Do not use automatically" => "不自動施放",
+            "Do not touch stance" => "不變更坦克姿態",
+            "Use stance if not already active" => "尚未開啟坦克姿態時啟用",
+            "Remove stance if active" => "已開啟坦克姿態時解除",
+            "Use LB3 if available" => "可用時施放 LB3",
+            "Use LB2/3 if available" => "可用時施放 LB2 或 LB3",
+            "Use any LB if available" => "可用時施放任一等級的 LB",
+            "Use LB2 if available, but not LB3" => "只施放 LB2，不施放 LB3",
+            "Use LB1 if available, but not LB2+" => "只施放 LB1，不施放 LB2 以上",
+            "Use LB1/2 if available, but not LB3" => "只施放 LB1 或 LB2，不施放 LB3",
+            "Use player's target" => "使用玩家目前的目標",
+            "Automatically pick best target for all actions" => "自動為所有技能選擇最佳目標",
+            "Automatically pick best target; player target must be hit" => "自動選擇最佳目標，且必須命中玩家的目標",
+            "Automatically pick best target; if player has a target, hit it" => "自動選擇最佳目標；若玩家有目標，須命中該目標",
+            "Use AOE rotation if beneficial" => "範圍攻擊較有利時使用範圍循環",
+            "Use single-target rotation" => "使用單體循環",
+            "Always use AOE rotation, even on one target" => "即使只有一個目標，也使用範圍循環",
+            "Use single-target rotation; do not use ANY actions that can hit multiple targets" => "使用單體循環，禁用所有可命中多個目標的技能",
+            _ => text
+        };
+    }
+
+    private static string Criterion(StrategyEnemySelection value) => value switch
+    {
+        StrategyEnemySelection.Closest => "距離最近",
+        StrategyEnemySelection.LowestCurHP => "目前 HP 最低",
+        StrategyEnemySelection.HighestCurHP => "目前 HP 最高",
+        StrategyEnemySelection.LowestMaxHP => "最大 HP 最低",
+        StrategyEnemySelection.HighestMaxHP => "最大 HP 最高",
+        _ => value.ToString()
+    };
+
     public static List<string> Preview(StrategyValue value, StrategyConfigTrack cfg, BossModuleRegistry.Info? moduleInfo)
     {
         switch (value)
@@ -22,7 +69,7 @@ public static class UIStrategyValue
             case StrategyValueTrack t:
                 var opt = cfg.Options[t.Option];
                 return [
-                    $"選項：{opt.UIName}",
+                    $"選項：{OptionText(cfg, opt.UIName)}",
                     $"備註：{value.Comment}",
                     $"優先度：{(float.IsNaN(t.PriorityOverride) ? $"預設（{opt.DefaultPriority:f}）" : t.PriorityOverride.ToString("f"))}",
                     $"目標：{PreviewTarget(t, moduleInfo)}"
@@ -38,12 +85,12 @@ public static class UIStrategyValue
         {
             StrategyTarget.PartyByAssignment => ((PartyRolesConfig.Assignment)value.TargetParam).ToString(),
             StrategyTarget.PartyWithLowestHP or StrategyTarget.PartyByFilter => PreviewParam((StrategyPartyFiltering)value.TargetParam),
-            StrategyTarget.EnemyWithHighestPriority => $"{(StrategyEnemySelection)value.TargetParam}",
+            StrategyTarget.EnemyWithHighestPriority => Criterion((StrategyEnemySelection)value.TargetParam),
             StrategyTarget.EnemyByOID => $"{(moduleInfo?.ObjectIDType != null ? GeneratedEnumMetadata.ValueByRaw(moduleInfo.ObjectIDType, (uint)value.TargetParam).ToString() : "???")} (0x{value.TargetParam:X})",
             StrategyTarget.PointWaymark => $"{(Waymark)value.TargetParam}",
             _ => ""
         };
-        var offsetDetails = value.Target == StrategyTarget.PointAbsolute ? $" {value.Offset1}x{value.Offset2}" : value.Offset1 != 0 ? $" + R{value.Offset1}, dir={value.Offset2}" : "";
+        var offsetDetails = value.Target == StrategyTarget.PointAbsolute ? $" {value.Offset1}x{value.Offset2}" : value.Offset1 != 0 ? $" + R{value.Offset1}，方向={value.Offset2}" : "";
         var targetLabel = TargetLabel(value.Target);
         return (targetDetails.Length > 0 ? $"{targetLabel}（{targetDetails}）" : targetLabel) + offsetDetails;
     }
@@ -64,7 +111,7 @@ public static class UIStrategyValue
     public static bool DrawEditorTrackOption(StrategyValueTrack value, StrategyConfigTrack cfg, int? level, string label = "Option")
     {
         var modified = false;
-        using (var combo = ImRaii.Combo(label, cfg.Options[value.Option].UIName))
+        using (var combo = ImRaii.Combo(label == "Option" ? "選項###Option" : label, OptionText(cfg, cfg.Options[value.Option].UIName)))
         {
             if (combo)
             {
@@ -74,7 +121,7 @@ public static class UIStrategyValue
                     if (level < opt.MinLevel || level > opt.MaxLevel)
                         continue; // filter out options outside our level
 
-                    if (ImGui.Selectable(cfg.Options[i].UIName, i == value.Option))
+                    if (ImGui.Selectable($"{OptionText(cfg, opt.UIName)}###{opt.UIName}", i == value.Option))
                     {
                         modified = true;
                         value.Option = i;
@@ -169,7 +216,9 @@ public static class UIStrategyValue
         switch (value.Target)
         {
             case StrategyTarget.PartyByAssignment:
-                modified |= DrawEditorTargetParamCombo<PartyRolesConfig.Assignment>(ref value.TargetParam, "Assignment");
+                modified |= DrawEditorTargetParamCombo<PartyRolesConfig.Assignment>(ref value.TargetParam, "###Assignment");
+                ImGui.SameLine();
+                ImGui.TextUnformatted("隊伍定位");
                 break;
             case StrategyTarget.PartyWithLowestHP:
             case StrategyTarget.PartyByFilter:
@@ -184,7 +233,9 @@ public static class UIStrategyValue
                 modified |= DrawEditorTargetParamFlags(ref value.TargetParam, StrategyPartyFiltering.ExcludeNoPredictedDamage, "僅限預計還會受到傷害###Only if more damage is expected", false);
                 break;
             case StrategyTarget.EnemyWithHighestPriority:
-                modified |= DrawEditorTargetParamCombo<StrategyEnemySelection>(ref value.TargetParam, "Criterion");
+                modified |= DrawEditorTargetParamCombo<StrategyEnemySelection>(ref value.TargetParam, "###Criterion", Criterion);
+                ImGui.SameLine();
+                ImGui.TextUnformatted("選擇條件");
                 break;
             case StrategyTarget.EnemyByOID:
                 if (moduleInfo?.ObjectIDType != null)
@@ -254,19 +305,19 @@ public static class UIStrategyValue
 
     private static string PreviewParam(StrategyPartyFiltering pf)
     {
-        string excludeIfSet(StrategyPartyFiltering flag, string value) => (pf & flag) != 0 ? $", exclude {value}" : "";
-        return $"{((pf & StrategyPartyFiltering.IncludeSelf) != 0 ? "include" : "exclude")} self"
-            + excludeIfSet(StrategyPartyFiltering.ExcludeTanks, "tanks")
-            + excludeIfSet(StrategyPartyFiltering.ExcludeHealers, "healers")
-            + excludeIfSet(StrategyPartyFiltering.ExcludeMelee, "melee")
-            + excludeIfSet(StrategyPartyFiltering.ExcludeRanged, "ranged")
-            + excludeIfSet(StrategyPartyFiltering.ExcludeNoPredictedDamage, "players not expecting damage");
+        string excludeIfSet(StrategyPartyFiltering flag, string value) => (pf & flag) != 0 ? $"，排除{value}" : "";
+        return $"{((pf & StrategyPartyFiltering.IncludeSelf) != 0 ? "包含" : "排除")}自己"
+            + excludeIfSet(StrategyPartyFiltering.ExcludeTanks, "坦克")
+            + excludeIfSet(StrategyPartyFiltering.ExcludeHealers, "治療職")
+            + excludeIfSet(StrategyPartyFiltering.ExcludeMelee, "近戰")
+            + excludeIfSet(StrategyPartyFiltering.ExcludeRanged, "遠程")
+            + excludeIfSet(StrategyPartyFiltering.ExcludeNoPredictedDamage, "預計不會受到傷害的玩家");
     }
 
-    private static bool DrawEditorTargetParamCombo<E>(ref int current, string text) where E : struct, Enum
+    private static bool DrawEditorTargetParamCombo<E>(ref int current, string text, Func<E, string>? print = null) where E : struct, Enum
     {
         var value = (E)(object)current;
-        if (!UICombo.Enum(text, ref value))
+        if (!UICombo.Enum(text, ref value, print))
             return false;
         current = (int)(object)value;
         return true;
@@ -331,9 +382,9 @@ public class TrackRenderer : IStrategyRenderer
 
     public virtual bool DrawValue(StrategyContext context, StrategyConfigTrack config, ref StrategyValueTrack value)
     {
-        string print(int ix) => config.Options[ix].DisplayName.Length > 0
+        string print(int ix) => UIStrategyValue.OptionText(config, config.Options[ix].DisplayName.Length > 0
             ? config.Options[ix].DisplayName
-            : UICombo.EnumString(config.OptionEnum, (Enum)GeneratedEnumMetadata.Values(config.OptionEnum).GetValue(ix)!);
+            : UICombo.EnumString(config.OptionEnum, (Enum)GeneratedEnumMetadata.Values(config.OptionEnum).GetValue(ix)!));
         bool filter(int ix) => (config.Options[ix].Context & context) != StrategyContext.None;
 
         return UICombo.EnumIndex(

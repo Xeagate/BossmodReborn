@@ -52,7 +52,7 @@ public sealed class ColumnPlannerTrackStrategy(Timeline timeline, StateMachineTr
 
         if (DefaultOverride != default)
         {
-            Timeline.AddTooltip([config.Options[DefaultOverride.Option].DisplayName]);
+            Timeline.AddTooltip([UIStrategyValue.OptionText(config, config.Options[DefaultOverride.Option].DisplayName)]);
             Timeline.AddTooltip([
                 "這個設定套用到整場戰鬥，個別節點可覆寫。",
                 $"可在時間軸頂端點選「{Name}」修改。"
@@ -108,7 +108,7 @@ public sealed class ColumnPlannerTrackStrategy(Timeline timeline, StateMachineTr
             if (popup)
             {
                 var def = DefaultOverride;
-                if (UIStrategyValue.DrawEditorTrackOption(def, config, level, "Plan default"))
+                if (UIStrategyValue.DrawEditorTrackOption(def, config, level, "整場預設值###Plan default"))
                 {
                     DefaultOverride = def;
                     NotifyModified();

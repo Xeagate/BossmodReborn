@@ -45,20 +45,19 @@ internal static class OfficialTraditionalNames
         return name;
     }
 
-    public static string FormatAction(ActionID id)
+    public static string? ActionName(ActionID id)
     {
         if (id.Type == ActionType.Spell && id.ID != 0 && Service.LuminaGameData is { } data)
         {
             var names = _cache.GetValue(data, static game => new(game));
             var name = names.CheckedActions.GetOrAdd(id.ID, static (row, source) =>
                 NonBlank(source.Actions.Sheet?.GetRowOrDefault(row)?.Name.ToString()) ?? "", names);
-            if (name.Length != 0)
-            {
-                return $"{id.Type} {id.ID} '{name}'";
-            }
+            return NonBlank(name);
         }
-        return id.ToString();
+        return null;
     }
+
+    public static string FormatAction(ActionID id) => ActionName(id) is { } name ? $"{id.Type} {id.ID} '{name}'" : id.ToString();
 
     public static string CoverageReport()
     {
