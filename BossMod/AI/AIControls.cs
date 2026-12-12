@@ -1,4 +1,5 @@
 using BossMod.Autorotation;
+using BossMod.RebornUI;
 using Dalamud.Bindings.ImGui;
 using RebornMaterial;
 
@@ -9,9 +10,9 @@ internal static class AIControls
     private static readonly AIConfig _config = Service.Config.Get<AIConfig>();
     private static readonly ConfigTypeMetadata _metadata = GeneratedConfigMetadata.Get<AIConfig>();
 
-    public static string Label(string field) => _metadata.FieldsByName[field].Display?.Label ?? field;
+    public static string Label(string field) => TraditionalChineseUi.Translate(_metadata.FieldsByName[field].Display?.Label ?? field);
 
-    public static string Tooltip(string field) => _metadata.FieldsByName[field].Display?.Tooltip ?? "";
+    public static string Tooltip(string field) => TraditionalChineseUi.Translate(_metadata.FieldsByName[field].Display?.Tooltip ?? "");
 
     public static (string Text, M3Severity? Severity) Status(AIManager ai)
     {
@@ -114,7 +115,7 @@ internal static class AIControls
     {
         var on = ai.Beh != null;
         var supporting = !showStatus ? null : on ? Status(ai).Text : "Turn on to start following the selected party member. Also /bmrai on, or click the entry in the server info bar.";
-        if (M3Widgets.RowSwitch("Automovement###ai_enabled", ref on, supporting))
+        if (M3Widgets.RowSwitch("自動走位###ai_enabled", ref on, supporting))
         {
             SetEnabled(ai, on);
         }
@@ -123,7 +124,7 @@ internal static class AIControls
     public static void PresetRow(AIManager ai, string? supporting)
     {
         var (names, index) = PresetChoices(ai);
-        if (M3Widgets.RowCombo("AI autorotation preset###ai_preset", ref index, names, supporting, search: names.Count > 12))
+        if (M3Widgets.RowCombo("AI 自動循環預設###ai_preset", ref index, names, supporting, search: names.Count > 12))
         {
             SelectPreset(ai, names, index);
         }
@@ -132,7 +133,7 @@ internal static class AIControls
     public static void ClassicPresetCombo(AIManager ai)
     {
         var (names, index) = PresetChoices(ai);
-        if (ImGui.Combo("AI autorotation preset###ai_preset", ref index, [.. names], names.Count))
+        if (ImGui.Combo("AI 自動循環預設###ai_preset", ref index, [.. names], names.Count))
         {
             SelectPreset(ai, names, index);
         }

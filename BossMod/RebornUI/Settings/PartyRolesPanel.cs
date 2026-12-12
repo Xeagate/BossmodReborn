@@ -11,31 +11,31 @@ internal static class PartyRolesPanel
 
     public static void Draw(PartyRolesConfig config, WorldState ws)
     {
-        if (M3Widgets.RowButton("Auto-assign roles###autoassign", "Auto-assign", "Assigns party roles from each member's job and their order in the party.", M3ButtonStyle.Filled, FontAwesomeIcon.Magic))
+        if (M3Widgets.RowButton("自動分配隊伍角色###autoassign", "自動分配", "依隊員的職業與隊伍順序分配角色。", M3ButtonStyle.Filled, FontAwesomeIcon.Magic))
         {
             config.AutoAssignRoles(ws.Party);
         }
 
-        M3Widgets.SectionLabel("Current party");
+        M3Widgets.SectionLabel("目前的隊伍");
         DrawPartyAssignments(config, ws);
 
-        M3Widgets.SectionLabel("Tank auto-assign priority");
-        M3Text.Draw("Drag to reorder, from highest to lowest priority.", M3TextStyle.Muted, true);
+        M3Widgets.SectionLabel("坦克自動分配順序");
+        M3Text.Draw("拖曳調整，優先度由上而下。", M3TextStyle.Muted, true);
         using (var table = ImRaii.Table("tankpriority", 2, ImGuiTableFlags.SizingStretchSame))
         {
             if (table)
             {
                 ImGui.TableNextColumn();
-                M3Text.Draw("Main tank", M3TextStyle.Label);
+                M3Text.Draw("主坦", M3TextStyle.Label);
                 DrawTankPriority(config, "mt", config.MainTankPriority);
                 ImGui.TableNextColumn();
-                M3Text.Draw("Off tank", M3TextStyle.Label);
+                M3Text.Draw("副坦", M3TextStyle.Label);
                 DrawTankPriority(config, "ot", config.OffTankPriority);
             }
         }
 
         ImGui.Dummy(new(0f, M3.Space1));
-        if (M3Widgets.RowHoldButton("Clear all assignments###clearassignments", "Hold to clear", "Forgets every saved assignment, for example to shrink the config file.",
+        if (M3Widgets.RowHoldButton("清除所有分配###clearassignments", "按住清除", "清除所有已儲存的分工，以縮小設定檔等。",
             1f, M3ButtonStyle.Danger, FontAwesomeIcon.TrashAlt, enabled: config.Assignments.Count > 0))
         {
             config.Assignments.Clear();
@@ -69,7 +69,7 @@ internal static class PartyRolesPanel
 
         if (party.Count == 0)
         {
-            M3Text.Draw("Roles can be assigned once you're logged in.", M3TextStyle.Muted, true);
+            M3Text.Draw("登入角色後即可分配隊伍角色。", M3TextStyle.Muted, true);
             return;
         }
 
@@ -84,11 +84,11 @@ internal static class PartyRolesPanel
                 var radio = M3Widgets.RadioSize().X;
                 for (var i = 0; i < len; ++i)
                 {
-                    var name = i == (int)PartyRolesConfig.Assignment.Unassigned ? "None" : names[i];
+                    var name = i == (int)PartyRolesConfig.Assignment.Unassigned ? "無" : names[i];
                     ImGui.TableSetupColumn(name, ImGuiTableColumnFlags.WidthFixed, MathF.Max(radio, ImGui.CalcTextSize(name).X));
                 }
 
-                ImGui.TableSetupColumn("Name");
+                ImGui.TableSetupColumn("名稱");
                 ImGui.TableHeadersRow();
 
                 party.Sort(static (a, b) => a.role.CompareTo(b.role));
@@ -126,11 +126,11 @@ internal static class PartyRolesPanel
         ImGui.Dummy(new(0f, M3.Space1));
         if (config.AssignmentsPerSlot(ws.Party).Length == 0)
         {
-            M3Widgets.Banner("##assignmentstatus", "Invalid assignments: there should be exactly one raid member per role.", M3Severity.Warning, FontAwesomeIcon.ExclamationTriangle);
+            M3Widgets.Banner("##assignmentstatus", "分配無效：每個角色位置必須恰好由一位隊員擔任。", M3Severity.Warning, FontAwesomeIcon.ExclamationTriangle);
         }
         else
         {
-            M3Widgets.Banner("##assignmentstatus", "All good! Every role is assigned exactly once.", M3Severity.Success, FontAwesomeIcon.CheckCircle);
+            M3Widgets.Banner("##assignmentstatus", "分配完成：每個角色位置都恰好有一位隊員。", M3Severity.Success, FontAwesomeIcon.CheckCircle);
         }
     }
 }

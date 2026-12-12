@@ -95,7 +95,7 @@ public sealed class ReplayManagementWindow : UIWindow
 
     public override void Draw()
     {
-        if (ImGui.Button(!IsRecording() ? "Start recording" : "Stop recording"))
+        if (ImGui.Button(!IsRecording() ? "開始錄製" : "停止錄製"))
         {
             if (!IsRecording())
             {
@@ -107,10 +107,10 @@ public sealed class ReplayManagementWindow : UIWindow
             }
         }
         ImGui.SameLine();
-        if (ImGui.Button("Select replay folder"))
+        if (ImGui.Button("選擇回放資料夾"))
         {
             _folderDialog.OpenFolderDialog(
-                "Select replay folder",
+                "選擇回放資料夾",
                 (success, path) =>
                 {
                     if (success)
@@ -128,7 +128,7 @@ public sealed class ReplayManagementWindow : UIWindow
         {
             ImGui.InputText("###msg", ref _message, 1024);
             ImGui.SameLine();
-            if (ImGui.Button("Add log marker") && _message.Length > 0)
+            if (ImGui.Button("加入紀錄標記") && _message.Length > 0)
             {
                 _ws.Execute(new WorldState.OpUserMarker(_message));
                 _message = "";
@@ -136,7 +136,7 @@ public sealed class ReplayManagementWindow : UIWindow
         }
 
         ImGui.SameLine();
-        if (ImGui.Button("Open replay folder") && _logDir != null)
+        if (ImGui.Button("開啟回放資料夾") && _logDir != null)
         {
             _lastErrorMessage = OpenDirectory(_logDir);
         }
@@ -182,9 +182,9 @@ public sealed class ReplayManagementWindow : UIWindow
                 }
             });
             var alertPayload =
-                new TextPayload("[BMR] This duty does not yet have a complete module. Recording and uploading a replay will help enable module creation. ");
-            var linkTextPayload = new TextPayload("[Start replay recording]");
-            var disableTextPayload = new TextPayload("[Permanently disable these alerts]");
+                new TextPayload("[BMR] 此副本尚無完整模組。錄製並上傳回放有助於開發模組。 ");
+            var linkTextPayload = new TextPayload("[開始錄製回放]");
+            var disableTextPayload = new TextPayload("[永久停用這類警告]");
 
             var seString = new SeStringBuilder()
                 .Add(alertPayload)
@@ -400,7 +400,7 @@ public sealed class ReplayManagementWindow : UIWindow
             var alertPayload =
                 new TextPayload(
                     "[BMR] You recorded a duty without a complete module. Uploading this replay helps with module development. ");
-            var linkTextPayload = new TextPayload("[Upload the replay]");
+            var linkTextPayload = new TextPayload("[上傳回放]");
             var seString = new SeStringBuilder().Add(alertPayload).Add(_uploadLinkPayload).Add(linkTextPayload).Add(RawPayload.LinkTerminator).Build();
             Service.ChatGui.Print(seString);
         }
