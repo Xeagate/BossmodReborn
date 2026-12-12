@@ -8,11 +8,11 @@ public static class UIStrategyValue
 {
     private static readonly (string Name, float Value)[] PriorityBaselines =
     [
-        ("Very Low", ActionQueue.Priority.VeryLow),
-        ("Low", ActionQueue.Priority.Low),
-        ("Medium", ActionQueue.Priority.Medium),
-        ("High", ActionQueue.Priority.High),
-        ("Very High", ActionQueue.Priority.VeryHigh),
+        ("極低", ActionQueue.Priority.VeryLow),
+        ("低", ActionQueue.Priority.Low),
+        ("中", ActionQueue.Priority.Medium),
+        ("高", ActionQueue.Priority.High),
+        ("極高", ActionQueue.Priority.VeryHigh),
     ];
 
     public static List<string> Preview(StrategyValue value, StrategyConfigTrack cfg, BossModuleRegistry.Info? moduleInfo)
@@ -22,10 +22,10 @@ public static class UIStrategyValue
             case StrategyValueTrack t:
                 var opt = cfg.Options[t.Option];
                 return [
-                    $"Option: {opt.UIName}",
-                    $"Comment: {value.Comment}",
-                    $"Priority: {(float.IsNaN(t.PriorityOverride) ? $"default ({opt.DefaultPriority:f})" : t.PriorityOverride.ToString("f"))}",
-                    $"Target: {PreviewTarget(t, moduleInfo)}"
+                    $"選項：{opt.UIName}",
+                    $"備註：{value.Comment}",
+                    $"優先度：{(float.IsNaN(t.PriorityOverride) ? $"預設（{opt.DefaultPriority:f}）" : t.PriorityOverride.ToString("f"))}",
+                    $"目標：{PreviewTarget(t, moduleInfo)}"
                 ];
             default:
                 return [];
@@ -44,7 +44,8 @@ public static class UIStrategyValue
             _ => ""
         };
         var offsetDetails = value.Target == StrategyTarget.PointAbsolute ? $" {value.Offset1}x{value.Offset2}" : value.Offset1 != 0 ? $" + R{value.Offset1}, dir={value.Offset2}" : "";
-        return (targetDetails.Length > 0 ? $"{value.Target} ({targetDetails})" : $"{value.Target}") + offsetDetails;
+        var targetLabel = TargetLabel(value.Target);
+        return (targetDetails.Length > 0 ? $"{targetLabel}（{targetDetails}）" : targetLabel) + offsetDetails;
     }
 
     public static bool DrawEditor(StrategyValue value, StrategyConfigTrack cfg, BossModuleRegistry.Info? moduleInfo, int? level)
@@ -53,7 +54,7 @@ public static class UIStrategyValue
         if (value is StrategyValueTrack tr)
         {
             modified |= DrawEditorTrackOption(tr, cfg, level);
-            modified |= ImGui.InputText("Comment", ref value.Comment, 512);
+            modified |= ImGui.InputText("備註###Comment", ref value.Comment, 512);
             modified |= DrawEditorPriority(tr);
             modified |= DrawEditorTarget(tr, cfg.Options[tr.Option].SupportedTargets, moduleInfo);
         }
@@ -88,21 +89,20 @@ public static class UIStrategyValue
     {
         var modified = false;
         var overridePriority = !float.IsNaN(value.PriorityOverride);
-        if (ImGui.Checkbox("Override priority", ref overridePriority))
+        if (ImGui.Checkbox("覆寫優先度###Override priority", ref overridePriority))
         {
             modified = true;
             value.PriorityOverride = overridePriority ? ActionQueue.Priority.Low : float.NaN;
         }
         ImGui.SameLine();
         UIMisc.HelpMarker("""
-            Define custom priority for the corresponding action.
-            Priority is compared against other candidate actions; it is suggested to use a predefined base and add a small offset to disambiguate multiple actions.
-            Base priorities are the following:
-            * Very Low (1000) - action will be used only if there is nothing else to press.
-            * Low (2000) - action will be used only if it won't delay any dps action (it might delay eg. spending a second charge when there is no risk of overcapping).
-            * Medium (3000) - action will be used in next possible ogcd slot, but it won't delay gcd or any extremely important ogcds; you can expect to have at least 1 slot for medium actions per gcd.
-            * High (4000) - action will be used in the next possible ogcd slot; it won't delay gcd, but might break the rotation in some cases if not used carefully.
-            * Very High (5000) - action will be used asap; will delay gcd if needed.
+            自訂這個技能的優先度，系統會和其他候選技能比較。
+            建議先選一個基準值，再以小幅加減區分同一級的技能。
+            * 極低（1000）：沒有其他技能可用時才會施放。
+            * 低（2000）：不延誤輸出技能時才會施放；必要時可延後使用不會溢出的第二次充能。
+            * 中（3000）：在下一個可用的插技空檔施放，不延誤共用冷卻技能或關鍵插技。通常每個共用冷卻週期至少有一個空檔。
+            * 高（4000）：在下一個可用的插技空檔施放，不延誤共用冷卻技能，但設定不當可能打亂循環。
+            * 極高（5000）：盡快施放，必要時會延誤共用冷卻技能。
             """);
 
         if (overridePriority)
@@ -149,13 +149,13 @@ public static class UIStrategyValue
     public static bool DrawEditorTarget(StrategyValueTrack value, ActionTargets supportedTargets, BossModuleRegistry.Info? moduleInfo)
     {
         var modified = false;
-        using (var combo = ImRaii.Combo("Target", value.Target.ToString()))
+        using (var combo = ImRaii.Combo("目標###Target", TargetLabel(value.Target)))
         {
             if (combo)
             {
                 for (var i = StrategyTarget.Automatic; i < StrategyTarget.Count; ++i)
                 {
-                    if (AllowTarget(i, supportedTargets, moduleInfo) && ImGui.Selectable(i.ToString(), i == value.Target))
+                    if (AllowTarget(i, supportedTargets, moduleInfo) && ImGui.Selectable($"{TargetLabel(i)}###{i}", i == value.Target))
                     {
                         value.Target = i;
                         value.TargetParam = 0;
@@ -175,13 +175,13 @@ public static class UIStrategyValue
             case StrategyTarget.PartyByFilter:
                 if ((supportedTargets & ActionTargets.Self) != 0)
                 {
-                    modified |= DrawEditorTargetParamFlags(ref value.TargetParam, StrategyPartyFiltering.IncludeSelf, "Allow self", false);
+                    modified |= DrawEditorTargetParamFlags(ref value.TargetParam, StrategyPartyFiltering.IncludeSelf, "包含自己###Allow self", false);
                 }
-                modified |= DrawEditorTargetParamFlags(ref value.TargetParam, StrategyPartyFiltering.ExcludeTanks, "Allow tanks", true);
-                modified |= DrawEditorTargetParamFlags(ref value.TargetParam, StrategyPartyFiltering.ExcludeHealers, "Allow healers", true);
-                modified |= DrawEditorTargetParamFlags(ref value.TargetParam, StrategyPartyFiltering.ExcludeMelee, "Allow melee", true);
-                modified |= DrawEditorTargetParamFlags(ref value.TargetParam, StrategyPartyFiltering.ExcludeRanged, "Allow ranged", true);
-                modified |= DrawEditorTargetParamFlags(ref value.TargetParam, StrategyPartyFiltering.ExcludeNoPredictedDamage, "Only if more damage is expected", false);
+                modified |= DrawEditorTargetParamFlags(ref value.TargetParam, StrategyPartyFiltering.ExcludeTanks, "包含坦克###Allow tanks", true);
+                modified |= DrawEditorTargetParamFlags(ref value.TargetParam, StrategyPartyFiltering.ExcludeHealers, "包含治療職###Allow healers", true);
+                modified |= DrawEditorTargetParamFlags(ref value.TargetParam, StrategyPartyFiltering.ExcludeMelee, "包含近戰###Allow melee", true);
+                modified |= DrawEditorTargetParamFlags(ref value.TargetParam, StrategyPartyFiltering.ExcludeRanged, "包含遠程###Allow ranged", true);
+                modified |= DrawEditorTargetParamFlags(ref value.TargetParam, StrategyPartyFiltering.ExcludeNoPredictedDamage, "僅限預計還會受到傷害###Only if more damage is expected", false);
                 break;
             case StrategyTarget.EnemyWithHighestPriority:
                 modified |= DrawEditorTargetParamCombo<StrategyEnemySelection>(ref value.TargetParam, "Criterion");
@@ -216,15 +216,30 @@ public static class UIStrategyValue
             }
             else
             {
-                modified |= ImGui.DragFloat("Offset", ref value.Offset1, 0.1f, 0, 30);
-                modified |= ImGui.DragFloat("Direction", ref value.Offset2, 1, -180, 180);
+                modified |= ImGui.DragFloat("偏移距離###Offset", ref value.Offset1, 0.1f, 0, 30);
+                modified |= ImGui.DragFloat("方向###Direction", ref value.Offset2, 1, -180, 180);
                 if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip($"In degrees; 0 is south, increases CCW (so 90 is E, 180 is N, -90 is W)");
+                    ImGui.SetTooltip($"單位為度。0° 朝南，逆時針增加（90° 朝東、180° 朝北、−90° 朝西）。");
             }
         }
 
         return modified;
     }
+
+    private static string TargetLabel(StrategyTarget target) => target switch
+    {
+        StrategyTarget.Automatic => "自動選擇",
+        StrategyTarget.Self => "自己",
+        StrategyTarget.PartyByAssignment => "依隊伍定位選人",
+        StrategyTarget.PartyWithLowestHP => "隊伍中生命值最低者",
+        StrategyTarget.PartyByFilter => "依條件篩選隊員",
+        StrategyTarget.EnemyWithHighestPriority => "依優先條件選敵",
+        StrategyTarget.EnemyByOID => "依物件識別碼選敵",
+        StrategyTarget.PointAbsolute => "場地絕對座標",
+        StrategyTarget.PointCenter => "以場地中心為基準",
+        StrategyTarget.PointWaymark => "以場地標記為基準",
+        _ => target.ToString()
+    };
 
     public static bool AllowTarget(StrategyTarget t, ActionTargets supported, BossModuleRegistry.Info? moduleInfo) => (supported & ActionTargets.Area) != 0 || t switch
     {
@@ -404,7 +419,7 @@ public sealed class FakeFloatRenderer : TrackRenderer
                 modified = true;
             }
         }
-        if (ImGui.Checkbox("Stay on edge of hitbox", ref isOnHitbox))
+        if (ImGui.Checkbox("停在目標判定圈邊緣###Stay on edge of hitbox", ref isOnHitbox))
         {
             value.Option = isOnHitbox ? 0 : 1;
             modified = true;
