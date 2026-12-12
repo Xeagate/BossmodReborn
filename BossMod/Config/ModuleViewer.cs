@@ -38,14 +38,15 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
         }
     }
 
-    private readonly struct ModuleGroupInfo(string name, uint id, uint sortOrder, uint icon = default, string? officialName = null) : IEquatable<ModuleGroupInfo>
+    private readonly struct ModuleGroupInfo(string name, uint id, uint sortOrder, uint icon = default, string? officialName = null, string? tcIndexName = null) : IEquatable<ModuleGroupInfo>
     {
         public readonly string Name = name;
         public readonly uint Id = id;
         public readonly uint SortOrder = sortOrder;
         public readonly uint Icon = icon;
         public readonly string? OfficialName = officialName;
-        public string DisplayName => OfficialName ?? Name;
+        public readonly string? TcIndexName = tcIndexName;
+        public string DisplayName => OfficialName ?? TcIndexName ?? Name;
 
         public static bool operator ==(ModuleGroupInfo left, ModuleGroupInfo right) => left.Id == right.Id;
         public static bool operator !=(ModuleGroupInfo left, ModuleGroupInfo right) => left.Id != right.Id;
@@ -604,7 +605,9 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
                 groupId |= module.GroupID;
                 var cfcRow = Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value;
                 var cfcSort = cfcRow.SortKey;
-                return new(FixCase(cfcRow.Name), groupId, cfcSort != 0 ? cfcSort : groupId, officialName: OfficialTraditionalNames.Duty(module.GroupID));
+                var cfcOfficialName = OfficialTraditionalNames.Duty(module.GroupID);
+                var cfcTcIndexName = cfcOfficialName == null ? OfficialTraditionalNames.ReportIndexDutyFallback(module.GroupID) : null;
+                return new(FixCase(cfcRow.Name), groupId, cfcSort != 0 ? cfcSort : groupId, officialName: cfcOfficialName, tcIndexName: cfcTcIndexName);
             case BossModuleInfo.GroupType.MaskedCarnivale:
                 groupId |= module.GroupID;
                 var mcRow = Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value;

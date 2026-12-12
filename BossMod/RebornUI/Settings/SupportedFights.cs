@@ -214,7 +214,7 @@ public sealed partial class ModuleViewer
     }
 
     private static string MaterialDutyName(ModuleGroup group) =>
-        group.Info.OfficialName ?? TraditionalChineseUi.DutyName(group.Info.Name); // Legacy UI alias; not an official hit.
+        group.Info.OfficialName ?? group.Info.TcIndexName ?? TraditionalChineseUi.DutyName(group.Info.Name); // A report label or legacy UI alias is not an official sheet hit.
 
     private void DrawMaterialGroup(int expansion, int category, ModuleGroup group, List<uint> moduleOIDs, float rowHeight, WorldState ws)
     {
