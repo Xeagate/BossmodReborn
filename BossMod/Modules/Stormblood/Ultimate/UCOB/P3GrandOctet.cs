@@ -25,7 +25,7 @@ sealed class P3GrandOctet(BossModule module) : Components.GenericAOEs(module)
     {
         if (BaitOrder[slot] >= NextBaitOrder)
         {
-            hints.Add($"Bait {BaitOrder[slot]}", false);
+            hints.Add($"引導順序：第 {BaitOrder[slot]} 位", false);
         }
         base.AddHints(slot, actor, hints);
     }
@@ -34,7 +34,7 @@ sealed class P3GrandOctet(BossModule module) : Components.GenericAOEs(module)
     {
         if (DiveOrder != 0)
         {
-            hints.Add($"Move {(DiveOrder < 0 ? "CW" : "CCW")}");
+            hints.Add(DiveOrder < 0 ? "順時針移動" : "逆時針移動");
         }
     }
 
