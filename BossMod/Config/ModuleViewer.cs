@@ -1,4 +1,5 @@
 ﻿using BossMod.Autorotation;
+using BossMod.RebornUI;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
@@ -37,12 +38,14 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
         }
     }
 
-    private readonly struct ModuleGroupInfo(string name, uint id, uint sortOrder, uint icon = default) : IEquatable<ModuleGroupInfo>
+    private readonly struct ModuleGroupInfo(string name, uint id, uint sortOrder, uint icon = default, string? officialName = null) : IEquatable<ModuleGroupInfo>
     {
         public readonly string Name = name;
         public readonly uint Id = id;
         public readonly uint SortOrder = sortOrder;
         public readonly uint Icon = icon;
+        public readonly string? OfficialName = officialName;
+        public string DisplayName => OfficialName ?? Name;
 
         public static bool operator ==(ModuleGroupInfo left, ModuleGroupInfo right) => left.Id == right.Id;
         public static bool operator !=(ModuleGroupInfo left, ModuleGroupInfo right) => left.Id != right.Id;
@@ -59,7 +62,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
         public readonly List<uint> ModuleOIDs = [];
         public readonly List<uint> NonDummyModuleOIDs = [];
         public readonly string EnableID = $"##enable-group-{expansion}-{category}-{info.Id:X8}";
-        public readonly string NodeLabel = $"{info.Name}###{expansion}/{category}/{info.Id}";
+        public readonly string NodeLabel = $"{info.DisplayName}###{expansion}/{category}/{info.Id}";
         public List<ModuleInfo>? Modules;
     }
 
@@ -459,7 +462,8 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
                         continue;
                     }
 
-                    if (!_searchText.IsNullOrEmpty() && !group.Info.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                    if (!_searchText.IsNullOrEmpty() && !group.Info.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
+                        && !group.Info.DisplayName.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
@@ -600,7 +604,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
                 groupId |= module.GroupID;
                 var cfcRow = Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value;
                 var cfcSort = cfcRow.SortKey;
-                return new(FixCase(cfcRow.Name), groupId, cfcSort != 0 ? cfcSort : groupId);
+                return new(FixCase(cfcRow.Name), groupId, cfcSort != 0 ? cfcSort : groupId, officialName: OfficialTraditionalNames.Duty(module.GroupID));
             case BossModuleInfo.GroupType.MaskedCarnivale:
                 groupId |= module.GroupID;
                 var mcRow = Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value;

@@ -195,7 +195,7 @@ public sealed partial class ModuleViewer
                     }
 
                     if (!_searchText.IsNullOrEmpty() && !group.Info.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
-                        && !TraditionalChineseUi.DutyName(group.Info.Name).Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                        && !MaterialDutyName(group).Contains(_searchText, StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
@@ -212,6 +212,9 @@ public sealed partial class ModuleViewer
                 _searchText.Length > 0 ? $"依目前的篩選條件，找不到符合「{_searchText}」的副本。" : "所有資料片或副本類型都被篩選條件隱藏。", FontAwesomeIcon.Filter);
         }
     }
+
+    private static string MaterialDutyName(ModuleGroup group) =>
+        group.Info.OfficialName ?? TraditionalChineseUi.DutyName(group.Info.Name); // Legacy UI alias; not an official hit.
 
     private void DrawMaterialGroup(int expansion, int category, ModuleGroup group, List<uint> moduleOIDs, float rowHeight, WorldState ws)
     {
@@ -243,7 +246,7 @@ public sealed partial class ModuleViewer
         x += hit + M3.Space1;
 
         ImGui.SetCursorScreenPos(new(x, start.Y));
-        using var node = M3Tree.Node(group.NodeLabel, TraditionalChineseUi.DutyName(group.Info.Name), trailing: moduleOIDs.Count > 1 ? moduleOIDs.Count.ToString() : null);
+        using var node = M3Tree.Node(group.NodeLabel, MaterialDutyName(group), trailing: moduleOIDs.Count > 1 ? moduleOIDs.Count.ToString() : null);
         if (!node.Open)
         {
             return;
