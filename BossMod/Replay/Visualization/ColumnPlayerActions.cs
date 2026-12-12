@@ -48,7 +48,7 @@ public sealed class ColumnPlayerActions : Timeline.ColumnGroup
                 continue;
             }
             // note: we assume autoattacks are never casted... in fact, I think only GCDs can be casted
-            var actionName = $"{a.ID} -> {ReplayUtils.ParticipantString(a.MainTarget, a.Timestamp)} #{a.GlobalSequence}";
+            var actionName = $"{BossMod.RebornUI.OfficialTraditionalNames.FormatAction(a.ID)} -> {ReplayUtils.ParticipantString(a.MainTarget, a.Timestamp)} #{a.GlobalSequence}";
             if (a.ID == ActionDefinitions.IDAutoAttack || a.ID == ActionDefinitions.IDAutoShot)
             {
                 AddAnimationLock(_autoAttacks, a, enc.Time.Start, a.Timestamp, actionName);
@@ -68,7 +68,7 @@ public sealed class ColumnPlayerActions : Timeline.ColumnGroup
             {
                 // casted action
                 var cast = player.Casts[iCast++];
-                var castName = $"{cast.ID} -> {ReplayUtils.ParticipantString(cast.Target, cast.Time.Start)}";
+                var castName = $"{BossMod.RebornUI.OfficialTraditionalNames.FormatAction(cast.ID)} -> {ReplayUtils.ParticipantString(cast.Target, cast.Time.Start)}";
                 _animLocks.AddHistoryEntryRange(enc.Time.Start, cast.Time, castName, Colors.TextColor9).AddCastTooltip(cast);
                 if (actionDef?.MainCooldownGroup >= 0)
                 {
@@ -252,7 +252,7 @@ public sealed class ColumnPlayerActions : Timeline.ColumnGroup
 
     private void AddUnfinishedCast(Replay.Cast cast, DateTime encStart)
     {
-        var name = $"[unfinished] {cast.ID} -> {ReplayUtils.ParticipantString(cast.Target, cast.Time.Start)}";
+        var name = $"[unfinished] {BossMod.RebornUI.OfficialTraditionalNames.FormatAction(cast.ID)} -> {ReplayUtils.ParticipantString(cast.Target, cast.Time.Start)}";
         _animLocks.AddHistoryEntryRange(encStart, cast.Time, name, Colors.TextColor12).AddCastTooltip(cast);
 
         var castActionDef = ActionDefinitions.Instance[cast.ID];

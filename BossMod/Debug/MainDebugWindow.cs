@@ -57,6 +57,11 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
             ImGui.TextUnformatted($"Director address: 0x{(nint)instanceDirector:X}");
         }
 
+        if (ImGui.CollapsingHeader("官方繁中名稱覆蓋###bmr-official-cht-coverage"))
+        {
+            ImGui.TextUnformatted(BossMod.RebornUI.OfficialTraditionalNames.CoverageReport());
+        }
+
         if (ImGui.Button("Perform full dump"))
         {
             DebugObjects.DumpObjectTable();
