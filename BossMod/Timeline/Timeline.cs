@@ -150,7 +150,7 @@ public sealed class Timeline
         if (_allFilters.Count > 0)
         {
             ImGui.AlignTextToFramePadding();
-            ImGui.Text("Condition filters:");
+            ImGui.TextUnformatted("條件篩選：");
         }
         for (var i = 0; i < _allFilters.Count; ++i)
         {
@@ -159,7 +159,7 @@ public sealed class Timeline
             var isHidden = _hiddenFilters.Contains(k);
             using (ImRaii.PushColor(ImGuiCol.Button, 0xff000080, isHidden))
             {
-                if (ImGui.Button(k))
+                if (ImGui.Button(FilterDisplayLabel(k)))
                 {
                     if (isHidden)
                         _hiddenFilters.Remove(k);
@@ -216,6 +216,16 @@ public sealed class Timeline
             ImGui.EndTooltip();
             _tooltip.Clear();
         }
+    }
+
+    private static string FilterDisplayLabel(string key)
+    {
+        const string rolePrefix = "Role = ";
+        if (!key.StartsWith(rolePrefix, StringComparison.Ordinal))
+            return key;
+
+        var role = key[rolePrefix.Length..];
+        return $"隊伍定位：{(role == "Unassigned" ? "未分配" : role)}###{key}";
     }
 
     private List<string> _allFilters = [];
