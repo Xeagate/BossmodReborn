@@ -45,16 +45,16 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
     {
         var playerCID = UIState.Instance()->PlayerState.ContentId;
         var player = Service.ObjectTable.LocalPlayer;
-        ImGui.TextUnformatted($"Current zone: {ws.CurrentZone}, player=0x{(ulong)Utils.GameObjectInternal(player):X}, playerCID={playerCID:X}, pos = {Utils.Vec3String(player?.Position ?? new Vector3())}");
+        ImGui.TextUnformatted($"目前區域：{ws.CurrentZone}, 角色＝0x{(ulong)Utils.GameObjectInternal(player):X}, 角色 CID＝{playerCID:X}, 座標＝{Utils.Vec3String(player?.Position ?? new Vector3())}");
         // ImGui.TextUnformatted($"ID scramble: {Network.IDScramble.Delta} = {*Network.IDScramble.OffsetAdjusted} - {*Network.IDScramble.OffsetBaseFixed} - {*Network.IDScramble.OffsetBaseChanging}");
-        ImGui.TextUnformatted($"Player mode: {(player is null ? "No player found" : Utils.CharacterInternal(player)->Mode.ToString())}");
+        ImGui.TextUnformatted($"角色模式：{(player is null ? "找不到角色" : Utils.CharacterInternal(player)->Mode.ToString())}");
 
         var eventFwk = FFXIVClientStructs.FFXIV.Client.Game.Event.EventFramework.Instance();
         var instanceDirector = eventFwk != null ? eventFwk->GetInstanceContentDirector() : null;
-        ImGui.TextUnformatted($"Content time left: {(instanceDirector != null ? $"{instanceDirector->ContentDirector.ContentTimeLeft:f1}" : "n/a")}");
+        ImGui.TextUnformatted($"任務剩餘時間：{(instanceDirector != null ? $"{instanceDirector->ContentDirector.ContentTimeLeft:f1}" : "n/a")}");
         if (instanceDirector != null)
         {
-            ImGui.TextUnformatted($"Director address: 0x{(nint)instanceDirector:X}");
+            ImGui.TextUnformatted($"任務管理器位址：0x{(nint)instanceDirector:X}");
         }
 
         if (ImGui.CollapsingHeader("官方繁中名稱覆蓋###bmr-official-cht-coverage"))
@@ -62,7 +62,7 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
             ImGui.TextUnformatted(BossMod.RebornUI.OfficialTraditionalNames.CoverageReport());
         }
 
-        if (ImGui.Button("Perform full dump"))
+        if (ImGui.Button("輸出完整偵錯資訊###Perform full dump"))
         {
             DebugObjects.DumpObjectTable();
             DebugGraphics.DumpScene();
@@ -110,7 +110,7 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
         if (ImGui.CollapsingHeader("職業量表###Gauge"))
         {
             var gauge = ws.Client.GaugePayload;
-            ImGui.Text($"Raw: {gauge.High:X8} {gauge.Low:X8}");
+            ImGui.Text($"原始值：{gauge.High:X8} {gauge.Low:X8}");
             var as_ = ws.Client.GetGauge<BeastmasterGauge>();
             Dalamud.Utility.Util.ShowObject(as_);
         }
@@ -235,19 +235,19 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
 
     private void DrawRSR()
     {
-        ImGui.TextUnformatted($"RSR installed: {rsr.IsInstalled}");
+        ImGui.TextUnformatted($"已安裝 RSR：{rsr.IsInstalled}");
         if (!rsr.IsInstalled)
         {
             return;
         }
 
-        if (ImGui.Button("Pause (NoCasting)"))
+        if (ImGui.Button("暫停（禁止詠唱）###Pause (NoCasting)"))
         {
             rsr.PauseRSR();
         }
 
         ImGui.SameLine();
-        if (ImGui.Button("Unpause (EndSpecial)"))
+        if (ImGui.Button("解除暫停（結束特殊狀態）###Unpause (EndSpecial)"))
         {
             rsr.UnPauseRSR();
         }
@@ -282,34 +282,34 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
             return;
         }
 
-        ImGui.TextUnformatted($"Forced movement direction: {MovementOverride.ForcedMovementDirection->Radians()}");
+        ImGui.TextUnformatted($"強制移動方向：{MovementOverride.ForcedMovementDirection->Radians()}");
         ImGui.SameLine();
-        if (ImGui.Button("Add misdirection"))
+        if (ImGui.Button("加入強制轉向狀態###Add misdirection"))
         {
             player->GetStatusManager()->SetStatus(20, 3909, 20.0f, 100, (GameObjectId)0xE0000000, true);
         }
 
         ImGui.SameLine();
-        if (ImGui.Button("Add thin ice"))
+        if (ImGui.Button("加入冰面滑行狀態###Add thin ice"))
         {
             player->GetStatusManager()->SetStatus(20, 911, 20.0f, 50, (GameObjectId)0xE0000000, true); // param = distance * 10
         }
 
         ImGui.SameLine();
-        if (ImGui.Button("Add spinning"))
+        if (ImGui.Button("加入旋轉狀態###Add spinning"))
         {
             player->GetStatusManager()->SetStatus(20, 2973, 20.0f, 7, (GameObjectId)0xE0000000, true);
         }
 
-        if (ImGui.Button("Clear temp status"))
+        if (ImGui.Button("清除暫時狀態###Clear temp status"))
         {
             player->GetStatusManager()->RemoveStatus(20);
         }
 
         ImGui.SameLine();
-        ImGui.TextUnformatted($"Forced movement direction: {ws.Client.ForcedMovementDirection}");
+        ImGui.TextUnformatted($"強制移動方向：{ws.Client.ForcedMovementDirection}");
 
-        ImGui.TextUnformatted($"Player move speed: {ws.Client.MoveSpeed:f2}");
+        ImGui.TextUnformatted($"角色移動速度：{ws.Client.MoveSpeed:f2}");
 
         foreach (var elem in ws.Actors)
         {
@@ -332,13 +332,13 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
     private void DrawCastingEnemiesList()
     {
         ImGui.BeginTable("enemies", 7, ImGuiTableFlags.Resizable);
-        ImGui.TableSetupColumn("Caster");
-        ImGui.TableSetupColumn("Target");
-        ImGui.TableSetupColumn("Action");
-        ImGui.TableSetupColumn("Time");
-        ImGui.TableSetupColumn("Location");
-        ImGui.TableSetupColumn("Position");
-        ImGui.TableSetupColumn("Rotation");
+        ImGui.TableSetupColumn("施放者");
+        ImGui.TableSetupColumn("目標");
+        ImGui.TableSetupColumn("技能");
+        ImGui.TableSetupColumn("時間");
+        ImGui.TableSetupColumn("位置");
+        ImGui.TableSetupColumn("座標");
+        ImGui.TableSetupColumn("朝向");
         ImGui.TableHeadersRow();
         foreach (var elem in ws.Actors)
         {
@@ -376,8 +376,8 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
 
         ImGui.BeginTable("items", 3, ImGuiTableFlags.Resizable | ImGuiTableFlags.RowBg);
         ImGui.TableSetupColumn("ID", ImGuiTableColumnFlags.WidthFixed, 30);
-        ImGui.TableSetupColumn("Quant", ImGuiTableColumnFlags.WidthFixed, 30);
-        ImGui.TableSetupColumn("Name");
+        ImGui.TableSetupColumn("數量", ImGuiTableColumnFlags.WidthFixed, 30);
+        ImGui.TableSetupColumn("名稱");
         ImGui.TableHeadersRow();
         foreach (var (k, i) in ws.Client.Inventory)
         {
@@ -408,15 +408,15 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
             return;
         }
 
-        ImGui.TextUnformatted($"Effecthandler address: {(nint)aeh:X}");
+        ImGui.TextUnformatted($"效果處理器位址：{(nint)aeh:X}");
 
         ImGui.BeginTable("effects", 6, ImGuiTableFlags.Resizable | ImGuiTableFlags.RowBg);
-        ImGui.TableSetupColumn("Seq", ImGuiTableColumnFlags.WidthFixed, 30);
-        ImGui.TableSetupColumn("Index", ImGuiTableColumnFlags.WidthFixed, 30);
-        ImGui.TableSetupColumn("Action");
-        ImGui.TableSetupColumn("Source");
-        ImGui.TableSetupColumn("Target");
-        ImGui.TableSetupColumn("Effects");
+        ImGui.TableSetupColumn("序號", ImGuiTableColumnFlags.WidthFixed, 30);
+        ImGui.TableSetupColumn("索引", ImGuiTableColumnFlags.WidthFixed, 30);
+        ImGui.TableSetupColumn("技能");
+        ImGui.TableSetupColumn("來源");
+        ImGui.TableSetupColumn("目標");
+        ImGui.TableSetupColumn("效果");
         ImGui.TableHeadersRow();
         foreach (var entry in aeh->IncomingEffects)
         {
@@ -456,13 +456,13 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
 
         var overall = _partyHealth.PartyHealth;
 
-        ImGui.TextUnformatted($"Avg: {overall.AvgCurrent * 100:f1} (current) / {overall.AvgPredicted * 100:f1} (predicted)");
-        ImGui.TextUnformatted($"StD: {overall.StdDevCurrent:f3} (current) / {overall.StdDevCurrent:f3} (predicted)");
+        ImGui.TextUnformatted($"平均值：{overall.AvgCurrent * 100:f1}（目前）／{overall.AvgPredicted * 100:f1}（預測）");
+        ImGui.TextUnformatted($"標準差：{overall.StdDevCurrent:f3}（目前）／{overall.StdDevCurrent:f3}（預測）");
 
         ImGui.BeginTable("partyhealth", 4, ImGuiTableFlags.Resizable);
-        ImGui.TableSetupColumn("Name");
+        ImGui.TableSetupColumn("名稱");
         ImGui.TableSetupColumn("HP");
-        ImGui.TableSetupColumn("Type");
+        ImGui.TableSetupColumn("類型");
         ImGui.TableHeadersRow();
         foreach (var (_, actor) in _partyHealth.TrackedMembers)
         {
@@ -480,7 +480,7 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
     private unsafe void DrawTargets()
     {
         var cursorPos = amex.GetWorldPosUnderCursor();
-        ImGui.TextUnformatted($"World pos under cursor: {(cursorPos == null ? "n/a" : Utils.Vec3String(cursorPos.Value))}");
+        ImGui.TextUnformatted($"游標下方的世界座標：{(cursorPos == null ? "n/a" : Utils.Vec3String(cursorPos.Value))}");
 
         var player = Service.ObjectTable.LocalPlayer;
         var selfPos = player?.Position ?? new();
@@ -493,9 +493,9 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
         DrawTarget("Mouseover", ts->MouseOverTarget, selfPos, angle);
         DrawTarget("Focus", ts->FocusTarget, selfPos, angle);
         var mouseover = FFXIVClientStructs.FFXIV.Client.UI.Misc.PronounModule.Instance()->UiMouseOverTarget;
-        ImGui.TextUnformatted($"UI Mouseover: {Utils.ObjectString(mouseover != null ? mouseover->EntityId : 0)}");
+        ImGui.TextUnformatted($"游標指向的介面目標：{Utils.ObjectString(mouseover != null ? mouseover->EntityId : 0)}");
 
-        if (ImGui.Button("Target closest enemy"))
+        if (ImGui.Button("選取最近的敵人###Target closest enemy"))
         {
             IGameObject? closest = null;
             var closestDist = float.MaxValue;
@@ -576,7 +576,7 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
         var paramGrow = Service.LuminaRow<Lumina.Excel.Sheets.ParamGrow>(level);
         if (paramGrow != null)
         {
-            ImGui.TextUnformatted($"Level: {level}, baseSpeed={paramGrow.Value.BaseSpeed}, levelMod={paramGrow.Value.LevelModifier}");
+            ImGui.TextUnformatted($"等級：{level}, 基礎速度＝{paramGrow.Value.BaseSpeed}, 等級修正值＝{paramGrow.Value.LevelModifier}");
             var sksValue = uiState->PlayerState.Attributes[45];
             var spsValue = uiState->PlayerState.Attributes[46];
             var sksMod = 130 * (paramGrow.Value.BaseSpeed - sksValue) / paramGrow.Value.LevelModifier + 1000;
@@ -588,8 +588,8 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
         }
 
         ImGui.BeginTable("attrs", 2);
-        ImGui.TableSetupColumn("Index");
-        ImGui.TableSetupColumn("Value");
+        ImGui.TableSetupColumn("索引");
+        ImGui.TableSetupColumn("數值");
         ImGui.TableHeadersRow();
         for (var i = 0; i < 74; ++i)
         {
@@ -605,14 +605,14 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
     private unsafe void DrawCountdown()
     {
         var agent = AgentCountDownSettingDialog.Instance();
-        ImGui.TextUnformatted($"Active: {agent->Active} (showing cd={agent->ShowingCountdown})");
-        ImGui.TextUnformatted($"Initiator: {Utils.ObjectString(agent->InitiatorId)}");
-        ImGui.TextUnformatted($"Time left: {agent->TimeRemaining:f3}");
+        ImGui.TextUnformatted($"啟用：{agent->Active}（顯示倒數＝{agent->ShowingCountdown}）");
+        ImGui.TextUnformatted($"開始倒數的角色：{Utils.ObjectString(agent->InitiatorId)}");
+        ImGui.TextUnformatted($"剩餘時間：{agent->TimeRemaining:f3}");
     }
 
     private void DrawWindowSystem()
     {
-        ImGui.TextUnformatted($"Any focus: {Service.WindowSystem!.HasAnyFocus}");
+        ImGui.TextUnformatted($"有視窗取得焦點：{Service.WindowSystem!.HasAnyFocus}");
         foreach (var w in Service.WindowSystem.Windows)
         {
             ImGui.TextUnformatted($"{w.WindowName}: focus={w.IsFocused}");
@@ -622,7 +622,7 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
     private unsafe void DrawLimitBreak()
     {
         var lb = LimitBreakController.Instance();
-        ImGui.TextUnformatted($"Value: {lb->CurrentUnits}/{lb->BarUnits} ({lb->BarCount} bars)");
+        ImGui.TextUnformatted($"數值：{lb->CurrentUnits}/{lb->BarUnits} （{lb->BarCount} 格）");
         ImGui.TextUnformatted($"PVP: {lb->IsPvP}");
     }
 }
