@@ -70,44 +70,44 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
 
         _debugArenaRecorder.UpdateAndDrawOverlay();
 
-        if (ImGui.CollapsingHeader("Obstacles"))
+        if (ImGui.CollapsingHeader("障礙物###Obstacles"))
         {
             _debugObstacles.Draw();
         }
-        if (ImGui.CollapsingHeader("Full object list"))
+        if (ImGui.CollapsingHeader("完整物件清單###Full object list"))
         {
             _debugObjects.DrawObjectTable();
         }
-        if (ImGui.CollapsingHeader("UI object list"))
+        if (ImGui.CollapsingHeader("介面物件清單###UI object list"))
         {
             _debugObjects.DrawUIObjects();
         }
-        if (ImGui.CollapsingHeader("Statuses"))
+        if (ImGui.CollapsingHeader("狀態效果###Statuses"))
         {
             DrawStatuses();
         }
-        if (ImGui.CollapsingHeader("Casting enemies"))
+        if (ImGui.CollapsingHeader("正在詠唱的敵人###Casting enemies"))
         {
             DrawCastingEnemiesList();
         }
-        if (ImGui.CollapsingHeader("Party"))
+        if (ImGui.CollapsingHeader("隊伍###Party"))
         {
             _debugParty.Draw(false);
         }
-        if (ImGui.CollapsingHeader("Inventory"))
+        if (ImGui.CollapsingHeader("道具欄###Inventory"))
         {
             DrawInventory();
         }
-        if (ImGui.CollapsingHeader("Party (duty recorder)"))
+        if (ImGui.CollapsingHeader("隊伍（任務記錄器）###Party (duty recorder)"))
         {
             _debugParty.Draw(true);
         }
-        if (ImGui.CollapsingHeader("Action effects"))
+        if (ImGui.CollapsingHeader("技能效果###Action effects"))
         {
             DrawEffects();
         }
         /*
-        if (ImGui.CollapsingHeader("Gauge"))
+        if (ImGui.CollapsingHeader("職業量表###Gauge"))
         {
             var gauge = ws.Client.GaugePayload;
             ImGui.Text($"Raw: {gauge.High:X8} {gauge.Low:X8}");
@@ -115,106 +115,106 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
             Dalamud.Utility.Util.ShowObject(as_);
         }
         */
-        if (ImGui.CollapsingHeader("Map effects"))
+        if (ImGui.CollapsingHeader("地圖效果###Map effects"))
         {
             _debugMapEffect.Draw();
         }
-        if (ImGui.CollapsingHeader("Autorotation"))
+        if (ImGui.CollapsingHeader("自動循環###Autorotation"))
         {
             _debugAutorot.Draw();
         }
-        if (ImGui.CollapsingHeader("Party health"))
+        if (ImGui.CollapsingHeader("隊伍生命值###Party health"))
         {
             DrawPartyHealth();
         }
-        if (ImGui.CollapsingHeader("Solo duty module"))
+        if (ImGui.CollapsingHeader("單人任務模組###Solo duty module"))
         {
             if (zmm.ActiveModule is QuestBattle.QuestBattle qb)
             {
                 qb.DrawDebugInfo();
             }
         }
-        if (ImGui.CollapsingHeader("Graphics scene"))
+        if (ImGui.CollapsingHeader("圖形場景###Graphics scene"))
         {
             _debugGraphics.DrawSceneTree();
         }
-        if (ImGui.CollapsingHeader("Graphics watch"))
+        if (ImGui.CollapsingHeader("圖形監看###Graphics watch"))
         {
             _debugGraphics.DrawWatchedMods();
         }
-        if (ImGui.CollapsingHeader("Matrices"))
+        if (ImGui.CollapsingHeader("矩陣###Matrices"))
         {
             _debugGraphics.DrawMatrices();
         }
-        if (Camera.Instance != null && ImGui.CollapsingHeader("In-game overlay"))
+        if (Camera.Instance != null && ImGui.CollapsingHeader("遊戲內覆蓋層###In-game overlay"))
         {
             _debugGraphics.DrawOverlay();
         }
-        if (ImGui.CollapsingHeader("Action manager ex"))
+        if (ImGui.CollapsingHeader("技能管理器擴充資訊###Action manager ex"))
         {
             _debugAction.DrawActionManagerExtensions();
         }
-        if (ImGui.CollapsingHeader("Actions"))
+        if (ImGui.CollapsingHeader("技能###Actions"))
         {
             _debugAction.DrawActionData();
         }
-        if (ImGui.CollapsingHeader("Duty actions"))
+        if (ImGui.CollapsingHeader("任務技能###Duty actions"))
         {
             _debugAction.DrawDutyActions();
         }
-        if (ImGui.CollapsingHeader("Auto attacks"))
+        if (ImGui.CollapsingHeader("自動攻擊###Auto attacks"))
         {
             _debugAction.DrawAutoAttack();
         }
-        if (ImGui.CollapsingHeader("Hate"))
+        if (ImGui.CollapsingHeader("仇恨###Hate"))
         {
             _debugHate.Draw();
         }
-        if (ImGui.CollapsingHeader("Targets"))
+        if (ImGui.CollapsingHeader("目標###Targets"))
         {
             DrawTargets();
         }
-        if (ImGui.CollapsingHeader("Input"))
+        if (ImGui.CollapsingHeader("輸入###Input"))
         {
             _debugInput.Draw();
         }
-        if (ImGui.CollapsingHeader("Markers"))
+        if (ImGui.CollapsingHeader("標記###Markers"))
         {
             DrawMarkers();
         }
-        if (ImGui.CollapsingHeader("Player attributes"))
+        if (ImGui.CollapsingHeader("角色屬性###Player attributes"))
         {
             DrawPlayerAttributes();
         }
-        if (ImGui.CollapsingHeader("Countdown"))
+        if (ImGui.CollapsingHeader("倒數###Countdown"))
         {
             DrawCountdown();
         }
-        if (ImGui.CollapsingHeader("Addon / agent"))
+        if (ImGui.CollapsingHeader("介面元件／代理###Addon / agent"))
         {
             _debugAddon.Draw();
         }
-        if (ImGui.CollapsingHeader("Timing"))
+        if (ImGui.CollapsingHeader("計時###Timing"))
         {
             _debugTiming.Draw();
         }
-        if (ImGui.CollapsingHeader("Window system"))
+        if (ImGui.CollapsingHeader("視窗系統###Window system"))
         {
             DrawWindowSystem();
         }
-        if (ImGui.CollapsingHeader("Teleport"))
+        if (ImGui.CollapsingHeader("傳送###Teleport"))
         {
             _debugTeleport.Draw();
         }
-        if (ImGui.CollapsingHeader("Collision"))
+        if (ImGui.CollapsingHeader("碰撞###Collision"))
         {
             _debugCollision.Draw();
         }
-        if (ImGui.CollapsingHeader("Limit break"))
+        if (ImGui.CollapsingHeader("極限技###Limit break"))
         {
             DrawLimitBreak();
         }
-        if (ImGui.CollapsingHeader("Quests"))
+        if (ImGui.CollapsingHeader("任務###Quests"))
         {
             _debugQuests.Draw();
         }
@@ -222,12 +222,12 @@ sealed class MainDebugWindow(WorldState ws, RotationModuleManager autorot, ZoneM
         {
             DrawRSR();
         }
-        if (ImGui.CollapsingHeader("Cast / movement (RSR)"))
+        if (ImGui.CollapsingHeader("詠唱／移動（RSR）###Cast / movement (RSR)"))
         {
             _debugCastMovement.Draw();
         }
 
-        if (ImGui.CollapsingHeader("Arena vertex recorder"))
+        if (ImGui.CollapsingHeader("場地頂點記錄器###Arena vertex recorder"))
         {
             _debugArenaRecorder.Draw();
         }
