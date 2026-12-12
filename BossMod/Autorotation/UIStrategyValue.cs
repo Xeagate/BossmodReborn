@@ -15,9 +15,43 @@ public static class UIStrategyValue
         ("極高", ActionQueue.Priority.VeryHigh),
     ];
 
+    // Match both the strategy type and the exact registered spell. Never infer IDs from
+    // option position: e.g. a utility track may also contain a no-action entry.
+    private static ActionID MultiAction(Type optionType, string text) => text switch
+    {
+        "Use Sheltron" when optionType == typeof(ClassPLDUtility.ShelOption) => ActionID.MakeSpell(PLD.AID.Sheltron),
+        "Use Holy Sheltron" when optionType == typeof(ClassPLDUtility.ShelOption) => ActionID.MakeSpell(PLD.AID.HolySheltron),
+        "Use Intervention" when optionType == typeof(ClassPLDUtility.ShelOption) => ActionID.MakeSpell(PLD.AID.Intervention),
+        "Use Sentinel" when optionType == typeof(ClassPLDUtility.SentOption) => ActionID.MakeSpell(PLD.AID.Sentinel),
+        "Use Guardian" when optionType == typeof(ClassPLDUtility.SentOption) => ActionID.MakeSpell(PLD.AID.Guardian),
+        "Use Vengeance" when optionType == typeof(ClassWARUtility.VengOption) => ActionID.MakeSpell(WAR.AID.Vengeance),
+        "Use Damnation" when optionType == typeof(ClassWARUtility.VengOption) => ActionID.MakeSpell(WAR.AID.Damnation),
+        "Use Bloodwhetting" when optionType == typeof(ClassWARUtility.BWOption) => ActionID.MakeSpell(WAR.AID.Bloodwhetting),
+        "Use Raw Intuition" when optionType == typeof(ClassWARUtility.BWOption) => ActionID.MakeSpell(WAR.AID.RawIntuition),
+        "Use Nascent Flash" when optionType == typeof(ClassWARUtility.BWOption) => ActionID.MakeSpell(WAR.AID.NascentFlash),
+        "Use Shadow Wall" when optionType == typeof(ClassDRKUtility.WallOption) => ActionID.MakeSpell(DRK.AID.ShadowWall),
+        "Use Shadowed Vigil" when optionType == typeof(ClassDRKUtility.WallOption) => ActionID.MakeSpell(DRK.AID.ShadowedVigil),
+        "Use Cure" when optionType == typeof(ClassWHMUtility.CureOption) => ActionID.MakeSpell(WHM.AID.Cure),
+        "Use Cure II" when optionType == typeof(ClassWHMUtility.CureOption) => ActionID.MakeSpell(WHM.AID.CureII),
+        "Use Cure III" when optionType == typeof(ClassWHMUtility.CureOption) => ActionID.MakeSpell(WHM.AID.CureIII),
+        "Use Medica II" when optionType == typeof(ClassWHMUtility.MedicaOption) => ActionID.MakeSpell(WHM.AID.MedicaII),
+        "Use Medica III" when optionType == typeof(ClassWHMUtility.MedicaOption) => ActionID.MakeSpell(WHM.AID.MedicaIII),
+        "Use Heart of Stone" when optionType == typeof(ClassGNBUtility.HoCOption) => ActionID.MakeSpell(GNB.AID.HeartOfStone),
+        "Use Heart of Corundum" when optionType == typeof(ClassGNBUtility.HoCOption) => ActionID.MakeSpell(GNB.AID.HeartOfCorundum),
+        "Use Liturgy of the Bell" when optionType == typeof(ClassWHMUtility.LiturgyOption) => ActionID.MakeSpell(WHM.AID.LiturgyOfTheBell),
+        "Use Liturgy of the Bell End" when optionType == typeof(ClassWHMUtility.LiturgyOption) => ActionID.MakeSpell(WHM.AID.LiturgyOfTheBellEnd),
+        _ => default
+    };
+
     // Presentation only: keep internal names, enum values and priorities unchanged.
     internal static string OptionText(StrategyConfigTrack cfg, string text)
     {
+        if (cfg.AssociatedActions.Count > 1)
+        {
+            var action = MultiAction(cfg.OptionEnum, text);
+            if (action.ID != 0 && cfg.AssociatedActions.Contains(action))
+                return $"施放 {BossMod.RebornUI.OfficialTraditionalNames.ActionName(action) ?? text[4..]}";
+        }
         if (cfg.AssociatedActions.Count == 1)
         {
             if (cfg.OptionEnum == typeof(GenericUtility.SimpleOption) && text.StartsWith("Use ", StringComparison.Ordinal))
@@ -30,6 +64,13 @@ public static class UIStrategyValue
         }
         return text switch
         {
+            "Faces the Forward direction relative to the Character" => "朝角色前方",
+            "Faces the Backward direction relative to the Character" => "朝角色後方",
+            "Faces the Forward direction relative to the Camera" => "朝鏡頭前方",
+            "Faces the Backward direction relative to the Camera" => "朝鏡頭後方",
+            "Use while outside melee range" or "Use as gapcloser if outside melee range" => "在近戰範圍外時施放",
+            "Use while outside melee range; conserve one charge" => "在近戰範圍外時施放，保留一層充能",
+            "Use as gapcloser if outside melee range; conserves 1 charge for manual usage" => "在近戰範圍外時施放，保留一層充能供手動使用",
             "Do not use automatically" => "不自動施放",
             "Do not touch stance" => "不變更坦克姿態",
             "Use stance if not already active" => "尚未開啟坦克姿態時啟用",

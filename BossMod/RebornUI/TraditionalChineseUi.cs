@@ -384,5 +384,45 @@ internal static class TraditionalChineseUi
 
     public static string DutyName(string source) => DutyNames.TryGetValue(source, out var translated) ? translated : source;
 
+    // CastHint composes localized or custom names with a one-decimal countdown.
+    // Only strip that exact suffix at render time; replay and AI receive the source.
+    public static string TranslateHint(string source)
+    {
+        if (source.EndsWith("s left", StringComparison.Ordinal))
+        {
+            var end = source.Length - "s left".Length;
+            var start = end > 0 ? source.LastIndexOf(' ', end - 1) + 1 : 0;
+            if (start > 1 && end - start >= 3 && source[end - 2] is '.' or ',' &&
+                char.IsAsciiDigit(source[end - 1]) && source.AsSpan(start, end - start - 2).IndexOfAnyExceptInRange('0', '9') < 0)
+                return $"{TranslateCast(source[..(start - 1)])}（剩餘 {source[start..end]} 秒）";
+        }
+        return TranslateCast(source);
+    }
+
+    private static string TranslateCast(string source)
+    {
+        if (Text.TryGetValue(source, out var exact))
+            return exact;
+
+        // CastInterruptHint: keep the client-supplied caster name and optional suffix.
+        var bang = source.IndexOf('!');
+        if (bang < 0 || (bang != source.Length - 1 && !(source.AsSpan(bang + 1).StartsWith(" (", StringComparison.Ordinal) && source.EndsWith(')'))))
+            return source;
+        var space = source.IndexOf(' ', 0, bang);
+        var length = space < 0 ? bang : space;
+        var verb = source.AsSpan(0, length) switch
+        {
+            "Interrupt" => "打斷",
+            "Stun" => "擊暈",
+            "Interrupt/stun" => "打斷或擊暈",
+            _ => null
+        };
+        if (verb == null)
+            return source;
+        var target = space < 0 ? "" : source[space..bang];
+        var extra = bang == source.Length - 1 ? "" : $"（{Translate(source[(bang + 3)..^1])}）";
+        return $"{verb}{target}！{extra}";
+    }
+
     public static string Translate(string source) => Text.TryGetValue(source, out var translated) ? translated : source;
 }
