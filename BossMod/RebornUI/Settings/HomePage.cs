@@ -19,33 +19,33 @@ internal sealed class HomePage(DirectoryInfo? replayDir, Action<string> navigate
 
     private readonly Feature[] _features =
     [
-        new("Radar", FontAwesomeIcon.Bullseye, nameof(BossModuleConfig), "Radar settings",
+        new("雷達", FontAwesomeIcon.Bullseye, nameof(BossModuleConfig), "雷達設定",
         [
-            "An on-screen mini-map of the arena showing players, bosses, imminent AOEs and other mechanics.",
-            "No need to remember what every ability does: see whether an incoming AOE will clip you.",
-            "Works in every fight listed under Supported fights.",
+            "在小地圖上顯示玩家、首領、即將出現的範圍攻擊與其他機制。",
+            "可直接看出即將出現的範圍攻擊是否會打到你。",
+            "適用於「支援的副本」中列出的戰鬥。",
         ]),
-        new("Autorotation (Unsupported)", FontAwesomeIcon.Bolt, SettingsWindow.PresetsPage, "Edit presets",
+        new("自動循環（上游不提供支援）", FontAwesomeIcon.Bolt, SettingsWindow.PresetsPage, "編輯預設",
         [
-            "VBM's autorotation system.",
-            "Unsupported by the Combat Reborn team but kept up to date with VBM for compatibility with other plugins.",
+            "原版 BossMod 的自動循環系統。",
+            "Combat Reborn 團隊不提供此功能的支援；為相容其他插件，仍會跟進原版 BossMod。",
         ]),
-        new("Cooldown planner", FontAwesomeIcon.CalendarAlt, SettingsWindow.FightsPage, "Supported fights",
+        new("技能冷卻規劃", FontAwesomeIcon.CalendarAlt, SettingsWindow.FightsPage, "支援的副本",
         [
-            "Creates cooldown plans for supported bosses.",
-            "Times specific abilities to be used at specific moments with special compatibility with Rotation Solver Reborn.",
+            "為已支援的首領建立技能冷卻規劃。",
+            "安排特定時間點使用技能，並支援與 Rotation Solver Reborn 搭配。",
         ]),
-        new("Automovement", FontAwesomeIcon.Robot, nameof(AI.AIConfig), "Automovement settings",
+        new("自動走位", FontAwesomeIcon.Robot, nameof(AI.AIConfig), "自動走位設定",
         [
-            "Moves your character to the safe spots that a fight module shows on the radar.",
-            "Positional only mode just moves you to your target's flank or rear and ignores mechanics.",
-            "Shouldn't be used when playing with players you don't know.",
+            "把角色移到該戰鬥模組在雷達上顯示的安全位置。",
+            "「僅身位」只會移到目標側面或背面，不會處理副本機制。",
+            "與不熟悉的玩家組隊時不建議使用。",
         ]),
-        new("Replays", FontAwesomeIcon.Film, nameof(ReplayManagementConfig), "Replay settings",
+        new("戰鬥回放", FontAwesomeIcon.Film, nameof(ReplayManagementConfig), "回放設定",
         [
-            "Used to create fight modules, analyse problems with them and make cooldown plans.",
-            "When asking for help, include a replay. Replays contain your character's name unless anonymised.",
-            "Turn on the replay management window or automatic recording in Replays.",
+            "用於建立副本模組、分析問題及規劃技能冷卻。",
+            "需要協助時請附回放；若未匿名處理，回放會包含你的角色名稱。",
+            "請在「戰鬥回放」開啟回放管理視窗或自動錄製。",
         ]),
     ];
 
@@ -100,12 +100,12 @@ internal sealed class HomePage(DirectoryInfo? replayDir, Action<string> navigate
 
     private void DrawLinks()
     {
-        using var card = M3Card.Begin("home_links", "Links", FontAwesomeIcon.Link, M3.Scheme.Secondary);
+        using var card = M3Card.Begin("home_links", "相關連結", FontAwesomeIcon.Link, M3.Scheme.Secondary);
         var error = "";
         var flow = new M3Flow();
 
-        flow.Next(M3Widgets.ButtonWidth(FontAwesomeIcon.Comments, "Combat Reborn Discord"));
-        if (M3Widgets.Button("##home_discord", "Combat Reborn Discord", M3ButtonStyle.Filled, FontAwesomeIcon.Comments, accent: DiscordColor))
+        flow.Next(M3Widgets.ButtonWidth(FontAwesomeIcon.Comments, "Combat Reborn Discord 社群"));
+        if (M3Widgets.Button("##home_discord", "Combat Reborn Discord 社群", M3ButtonStyle.Filled, FontAwesomeIcon.Comments, accent: DiscordColor))
         {
             error = OpenLink(DiscordUrl);
         }
@@ -116,14 +116,14 @@ internal sealed class HomePage(DirectoryInfo? replayDir, Action<string> navigate
             error = OpenLink(GitHubUrl);
         }
 
-        flow.Next(M3Widgets.ButtonWidth(FontAwesomeIcon.Book, "BossMod wiki"));
-        if (M3Widgets.Button("##home_wiki", "BossMod wiki", M3ButtonStyle.Tonal, FontAwesomeIcon.Book))
+        flow.Next(M3Widgets.ButtonWidth(FontAwesomeIcon.Book, "BossMod 維基"));
+        if (M3Widgets.Button("##home_wiki", "BossMod 維基", M3ButtonStyle.Tonal, FontAwesomeIcon.Book))
         {
             error = OpenLink(WikiUrl);
         }
 
-        flow.Next(M3Widgets.ButtonWidth(FontAwesomeIcon.FolderOpen, "Open replay folder"));
-        if (M3Widgets.Button("##home_replays", "Open replay folder", M3ButtonStyle.Outlined, FontAwesomeIcon.FolderOpen, enabled: replayDir != null, tooltip: replayDir?.FullName))
+        flow.Next(M3Widgets.ButtonWidth(FontAwesomeIcon.FolderOpen, "開啟回放資料夾"));
+        if (M3Widgets.Button("##home_replays", "開啟回放資料夾", M3ButtonStyle.Outlined, FontAwesomeIcon.FolderOpen, enabled: replayDir != null, tooltip: replayDir?.FullName))
         {
             error = OpenDirectory(replayDir!);
         }
