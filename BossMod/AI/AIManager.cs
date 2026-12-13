@@ -71,10 +71,12 @@ sealed class AIManager : IDisposable
     // navigation-based ownership inference is permitted.
     private ExternalMovementLease externalMovement;
     private AIBehaviour? externalMovementBehaviour;
+    private AIMovementMode? externalMovementConfigMode;
 
     private bool MayRunExternalMovement() =>
         !Service.ClientState.IsPvP && !WorldState.Client.Flying && !_config.ForbidMovement &&
-        _config.FollowSlot == PartyState.PlayerSlot && !_config.FocusTargetMaster &&
+        MasterSlot == PartyState.PlayerSlot && _config.FollowSlot == PartyState.PlayerSlot && !_config.FocusTargetMaster &&
+        (externalMovementConfigMode is null || _config.MovementMode == externalMovementConfigMode) &&
         AiPreset == null && Autorot.Preset == null && string.IsNullOrEmpty(_config.AIAutorotPresetName) &&
         WorldState.Party.Player() is { InCombat: true, IsDead: false } &&
         !WorldState.Party.Members[PartyState.PlayerSlot].InCutscene;
@@ -86,6 +88,7 @@ sealed class AIManager : IDisposable
             !MayRunExternalMovement() || !externalMovement.TryClaim(claim, Environment.TickCount64))
             return false;
         // Full is a property of this owned behavior, not a change to AIConfig.
+        externalMovementConfigMode = _config.MovementMode;
         externalMovementBehaviour = Beh = new(Controller, Autorot, null, externalMovementOnly: true);
         _wndAI.UpdateTitle();
         return true;
@@ -109,6 +112,7 @@ sealed class AIManager : IDisposable
     {
         var ours = externalMovementBehaviour;
         externalMovementBehaviour = null;
+        externalMovementConfigMode = null;
         externalMovement.Clear();
         if (ours == null) return;
         ours.Dispose();
