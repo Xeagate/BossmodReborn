@@ -53,6 +53,9 @@ checks = {
     "AI/AIManagementWindow.cs": ["自動走位：關閉{_windowID}", "自動走位：{(_manager.Beh", "移動至 {destination.X:f1}"],
     "RebornUI/Settings/HomePage.cs": ["提供戰鬥雷達、自動走位與技能冷卻規劃", "不要同時載入 VBM 和 BMR"],
     "Config/ConfigUI.cs": ["_tabs.Select(TabCaption(name))", 'TabCaption("Supported fights")', "Translate(props.Label)", "Translate(props.Tooltip)"],
+    "RebornUI/TraditionalChineseUi.cs": ["GeneratedHint(source)", "TranslateCast(source[..(start - 1)])"],
+    "Components/CleansableDebuff.cs": ["Cleanse {_affected[i].Name}! ({Noun})"],
+    "Components/Dispel.cs": ["Dispel {Targets[0].Name}!"],
     "Util/UIText.cs": ["TraditionalChineseUi.TranslateHint(text)"],
     "BossModule/BossModule.cs": ["UIText.DrawHint(hints[i]", "UIText.DrawHint(hint.Item1"],
     "BossModule/ZoneModule.cs": ["UIText.DrawHint(hints[i]"],
@@ -66,7 +69,7 @@ checks = {
         'TryGetPropertyValue("payload"', 'ContainsKey("Encounter")',
     ],
     "Autorotation/UIPresetEditor.cs": ["顯示隱藏欄位###Show hidden tracks", "UIStrategyValue.TrackText(ms.Definition.Configs[i])"],
-    "Autorotation/UIStrategyValue.cs": ["ImGui.TextWrapped(UIStrategyValue.TrackText(config))", "OptionText(cfg, opt.UIName)"],
+    "Autorotation/UIStrategyValue.cs": ["ImGui.TextWrapped(UIStrategyValue.TrackText(config))", "OptionText(cfg, opt.UIName)", "PairedTrackText(track, BossMod.RebornUI.OfficialTraditionalNames.ActionName)"],
     "RebornUI/Settings/SettingsRenderer.cs": ["TraditionalChineseUi.Translate(field.Label)", "TraditionalChineseUi.Translate(field.Tooltip)"],
 }
 for file, markers in checks.items():
