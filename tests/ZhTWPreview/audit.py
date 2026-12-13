@@ -14,7 +14,7 @@ def valid(s):
 def entries(source):
     return [s.split("##")[0] for s in literals.findall(source) if valid(s.split("##")[0])]
 
-sets = {k: Counter() for k in ("shared", "ultimate", "encounter", "metadata", "planner", "ui")}
+sets = {k: Counter() for k in ("shared", "ultimate", "encounter", "metadata", "planner", "track", "ui")}
 for path in sorted(root.rglob("*.cs")):
     rel = path.relative_to(root).as_posix()
     for line in path.read_text(encoding="utf-8-sig").splitlines():
@@ -28,7 +28,11 @@ for path in sorted(root.rglob("*.cs")):
             sets["metadata"].update(entries(code))
         if ".AddOption(" in code and rel.startswith("Autorotation/"):
             sets["planner"].update(entries(code)[1:])
-        if rel.startswith(("Autorotation/UI","RebornUI/","Timeline/")) and re.search(r'(?:ImGui|M3Widgets|UIMisc|ImRaii)\.(?:Button|Text\w*|Checkbox|InputText|Selectable|TableSetupColumn|RowSwitch|MenuItem|TreeNode|BeginMenu|CollapsingHeader)\(', code):
+        if "[Option(" in code and rel.startswith("Autorotation/"):
+            sets["planner"].update(entries(code))
+        if "[Track(" in code and rel.startswith("Autorotation/"):
+            sets["track"].update(entries(code))
+        if rel.startswith(("Autorotation/UI","Autorotation/StrategyRenderer","RebornUI/","Timeline/")) and re.search(r'(?:ImGui|M3Widgets|UIMisc|ImRaii)\.(?:Button|Text\w*|RadioButton|Checkbox|InputText|Selectable|TableSetupColumn|RowSwitch|MenuItem|TreeNode|BeginMenu|CollapsingHeader)\(', code):
             sets["ui"].update(entries(code))
 
 for key, counts in sets.items():

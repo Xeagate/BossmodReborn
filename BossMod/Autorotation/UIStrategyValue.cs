@@ -44,6 +44,11 @@ public static class UIStrategyValue
     };
 
     // Presentation only: keep internal names, enum values and priorities unchanged.
+    // Only translate fixed display labels. Never mutate UIName or identifiers used by plans and IPC.
+    internal static string TrackText(StrategyConfig cfg) => cfg.DisplayName.Length == 0
+        ? cfg.InternalName
+        : BossMod.RebornUI.TraditionalChineseUi.Translate(cfg.DisplayName);
+
     internal static string OptionText(StrategyConfigTrack cfg, string text)
     {
         if (cfg.AssociatedActions.Count > 1)
@@ -89,7 +94,7 @@ public static class UIStrategyValue
             "Use single-target rotation" => "使用單體循環",
             "Always use AOE rotation, even on one target" => "即使只有一個目標，也使用範圍循環",
             "Use single-target rotation; do not use ANY actions that can hit multiple targets" => "使用單體循環，禁用所有可命中多個目標的技能",
-            _ => text
+            _ => BossMod.RebornUI.TraditionalChineseUi.Translate(text)
         };
     }
 
@@ -409,7 +414,7 @@ public interface IStrategyRenderer
 
 public class TrackRenderer : IStrategyRenderer
 {
-    public virtual void DrawLabel(StrategyContext context, StrategyConfig config) => ImGui.TextWrapped(config.UIName);
+    public virtual void DrawLabel(StrategyContext context, StrategyConfig config) => ImGui.TextWrapped(UIStrategyValue.TrackText(config));
     public bool DrawValue(StrategyContext context, StrategyConfig config, ref StrategyValue value)
     {
         var v = (StrategyValueTrack)value;
@@ -440,7 +445,7 @@ public class TrackRenderer : IStrategyRenderer
 
 public sealed class FloatRenderer : IStrategyRenderer
 {
-    public void DrawLabel(StrategyContext context, StrategyConfig config) => ImGui.TextWrapped(config.UIName);
+    public void DrawLabel(StrategyContext context, StrategyConfig config) => ImGui.TextWrapped(UIStrategyValue.TrackText(config));
     public bool DrawValue(StrategyContext context, StrategyConfig config, ref StrategyValue value)
     {
         var cfg = (StrategyConfigFloat)config;
@@ -469,7 +474,7 @@ public sealed class FloatRenderer : IStrategyRenderer
 
 public sealed class IntRenderer : IStrategyRenderer
 {
-    public void DrawLabel(StrategyContext context, StrategyConfig config) => ImGui.TextWrapped(config.UIName);
+    public void DrawLabel(StrategyContext context, StrategyConfig config) => ImGui.TextWrapped(UIStrategyValue.TrackText(config));
     public bool DrawValue(StrategyContext context, StrategyConfig config, ref StrategyValue value)
     {
         var cfg = (StrategyConfigInt)config;

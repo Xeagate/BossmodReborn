@@ -90,7 +90,7 @@ public sealed class UIPresetEditor
     {
         using (ImRaii.Disabled(_sourcePresetDefault))
         {
-            if (ImGui.InputText("Name", ref Preset.Name, 256))
+            if (ImGui.InputText("名稱###Name", ref Preset.Name, 256))
             {
                 Modified = true;
                 NameConflict = CheckNameConflict();
@@ -100,8 +100,8 @@ public sealed class UIPresetEditor
         using var table = ImRaii.Table("preset_details", 2);
         if (!table)
             return;
-        ImGui.TableSetupColumn("Modules", ImGuiTableColumnFlags.WidthFixed, 200 * ImGuiHelpers.GlobalScale);
-        ImGui.TableSetupColumn("Strategies");
+        ImGui.TableSetupColumn("模組###Modules", ImGuiTableColumnFlags.WidthFixed, 200 * ImGuiHelpers.GlobalScale);
+        ImGui.TableSetupColumn("策略###Strategies");
         ImGui.TableNextColumn();
         DrawModulesList();
         ImGui.TableNextColumn();
@@ -172,10 +172,10 @@ public sealed class UIPresetEditor
 
         using var d = ImRaii.Disabled(_sourcePresetDefault);
 
-        if (ImGui.Button("Add##module", width))
+        if (ImGui.Button("新增###Add##module", width))
             ImGui.OpenPopup("add_module");
 
-        if (UIMisc.Button("Remove##module", width.X, (_selectedModuleIndex < 0, "Select any module to remove"), (!ImGui.GetIO().KeyShift, "Hold shift")))
+        if (UIMisc.Button("移除###Remove##module", width.X, (_selectedModuleIndex < 0, "請先選擇要移除的模組"), (!ImGui.GetIO().KeyShift, "請按住 Shift")))
         {
             var m = Preset.Modules[_selectedModuleIndex];
             AddAvailableModule(m.Type, m.Definition, m.Builder, _availableModules);
@@ -228,7 +228,7 @@ public sealed class UIPresetEditor
     {
         if (_selectedModuleIndex < 0)
         {
-            ImGui.TextUnformatted("Add or select rotation module to configure its strategies");
+            ImGui.TextUnformatted("請新增或選擇循環模組，再設定該模組的策略。");
             return;
         }
 
@@ -237,7 +237,7 @@ public sealed class UIPresetEditor
         var width = new Vector2(ImGui.GetContentRegionAvail().X, 0);
         var ms = Preset.Modules[_selectedModuleIndex];
 
-        ImGui.Checkbox("Show hidden tracks", ref _showHiddenTracks);
+        ImGui.Checkbox("顯示隱藏欄位###Show hidden tracks", ref _showHiddenTracks);
 
         using var _ = ImRaii.PushStyle(ImGuiStyleVar.CellPadding, new Vector2(5, 5));
         using var table = ImRaii.Table("preset_options", 2, ImGuiTableFlags.BordersInnerH);
@@ -292,16 +292,16 @@ public sealed class UIPresetEditor
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
         ImGui.Dummy(new(1, 27));
-        ImGui.Text("Hotkey overrides");
+        ImGui.Text("快速鍵覆寫");
         ImGui.TableNextColumn();
         ImGui.Dummy(new(1, 24));
         ImGui.SetNextItemWidth(200 * ImGuiHelpers.GlobalScale);
-        using (var combo = ImRaii.Combo("###selectover", "Add new..."))
+        using (var combo = ImRaii.Combo("###selectover", "新增…"))
         {
             if (combo)
             {
                 for (var i = 0; i < ms.Definition.Configs.Count; ++i)
-                    if (ImGui.Selectable(ms.Definition.Configs[i].UIName))
+                    if (ImGui.Selectable($"{UIStrategyValue.TrackText(ms.Definition.Configs[i])}###{ms.Definition.Configs[i].InternalName}"))
                     {
                         ms.SerializedSettings.Add(new(Preset.Modifier.Shift, i, ms.Definition.Configs[i].CreateForEditor()));
                     }
@@ -326,7 +326,7 @@ public sealed class UIPresetEditor
             ImGui.SameLine();
             Modified |= DrawModifier(ref val.Mod, Preset.Modifier.Alt, "Alt");
             ImGui.SameLine();
-            if (ImGui.Button("Delete override"))
+            if (ImGui.Button("刪除覆寫###Delete override"))
                 ms.SerializedSettings.RemoveAt(i);
         }
     }
@@ -337,10 +337,10 @@ public sealed class UIPresetEditor
         {
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
-            ImGui.TextUnformatted("Auto-heal/auto-raise");
+            ImGui.TextUnformatted("自動治療／復活");
             ImGui.TableNextColumn();
-            ImGui.TextUnformatted("Not part of the standard rotation. Use the Healer AI module instead.");
-            if (ImGui.Button("Add Healer AI"))
+            ImGui.TextUnformatted("標準循環不含自動治療或復活，請改用治療 AI 模組。");
+            if (ImGui.Button("加入治療 AI###Add Healer AI"))
             {
                 var rot = RotationModuleRegistry.Modules[THealerAI];
                 var index = Preset.AddModule(THealerAI, rot.Definition, rot.Builder);
@@ -350,7 +350,7 @@ public sealed class UIPresetEditor
                 return true;
             }
             ImGui.SameLine();
-            if (ImGui.Button("Don't show this suggestion again"))
+            if (ImGui.Button("不再顯示這則建議###Don't show this suggestion again"))
             {
                 _autorotConfig.SuggestHealerAI = false;
                 _autorotConfig.Modified.Fire();

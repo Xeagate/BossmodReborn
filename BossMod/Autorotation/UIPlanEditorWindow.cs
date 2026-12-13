@@ -29,10 +29,10 @@ public class UIPlanEditorWindow : UIWindow
 
     public override void Draw()
     {
-        if (UIMisc.Button("Save", !_planner.Modified, "No changes"))
+        if (UIMisc.Button("儲存###Save", !_planner.Modified, "沒有變更"))
             Save();
         ImGui.SameLine();
-        if (UIMisc.Button("Delete", !ImGui.GetIO().KeyShift, "Hold shift to delete"))
+        if (UIMisc.Button("刪除###Delete", !ImGui.GetIO().KeyShift, "按住 Shift 才能刪除"))
             Delete();
         ImGui.SameLine();
         _planner.DrawCommonControls();
