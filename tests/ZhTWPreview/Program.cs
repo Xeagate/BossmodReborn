@@ -112,20 +112,20 @@ if (list.Count != 1) throw new InvalidOperationException("Expected a single plug
 object Field(string key) => manifestType.GetProperty(key)!.GetValue(list[0])!;
 Equal("BossModReborn", (string)Field("InternalName"));
 Equal("BossMod Reborn（繁中預覽）", (string)Field("Name"));
-Equal("0.1.0.8", Field("AssemblyVersion").ToString()!);
+Equal("0.1.0.9", Field("AssemblyVersion").ToString()!);
 Equal("15", Field("DalamudApiLevel").ToString()!);
-Equal("https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.8/latest.zip", Field("DownloadLinkInstall").ToString()!);
+Equal("https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.9/latest.zip", Field("DownloadLinkInstall").ToString()!);
 Equal(Field("DownloadLinkInstall").ToString()!, Field("DownloadLinkUpdate").ToString()!);
 var repo = "https://raw.githubusercontent.com/Xeagate/BossmodReborn/plugin-dist/repo.json";
 bool IsUpgrade(string installedId, string source, string installedVersion) =>
     installedId == (string)Field("InternalName") && source == repo &&
     Convert.ToInt32(Field("DalamudApiLevel")) == 15 && !Convert.ToBoolean(Field("IsTestingExclusive")) &&
     (Version)Field("AssemblyVersion") > Version.Parse(installedVersion);
-if (!IsUpgrade("BossModReborn", repo, "0.1.0.7")
-    || IsUpgrade("BossModReborn", repo, "0.1.0.8")
+if (!IsUpgrade("BossModReborn", repo, "0.1.0.8")
+    || IsUpgrade("BossModReborn", repo, "0.1.0.9")
     || IsUpgrade("BossModReborn", repo, "7.5.8.15")
-    || IsUpgrade("BossModReborn", "other-source", "0.1.0.7")
-    || IsUpgrade("OtherPlugin", repo, "0.1.0.7"))
+    || IsUpgrade("BossModReborn", "other-source", "0.1.0.8")
+    || IsUpgrade("OtherPlugin", repo, "0.1.0.8"))
     throw new InvalidOperationException("Bad source, API or version filtering.");
 Console.WriteLine("Passed: Dalamud RemotePluginManifest and 5 update eligibility simulations.");
 
