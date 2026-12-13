@@ -6,6 +6,23 @@
 ![Github License](https://img.shields.io/github/license/FFXIV-CombatReborn/BossmodReborn.svg?label=License&style=for-the-badge)
 [![](https://dcbadge.limes.pink/api/server/p54TZMPnC9)](https://discord.gg/p54TZMPnC9)
 
+> **Xeagate 繁中預覽**：本倉庫與上游 BossMod Reborn 分開發布。安裝與更新請使用下方的自訂來源。
+
+## 衛月安裝與更新｜繁中預覽
+
+1. 遊戲內輸入 `/xlsettings`，到「實驗性功能 → 自訂插件庫」。
+2. 加入下方網址，啟用後儲存。網址只需要加一次。
+
+   ```text
+   https://raw.githubusercontent.com/Xeagate/BossmodReborn/plugin-dist/repo.json
+   ```
+
+3. 開啟 `/xlplugins`，搜尋 **BossMod Reborn（繁中預覽）**，確認來源為 **Xeagate** 後安裝。從這個來源安裝後，日後有相容新版就會在衛月顯示「更新」。
+
+已裝上游原版或手動載入 DLL 的玩家，請先備份設定，再停用並移除舊來源的安裝或開發插件路徑，最後從上面的來源安裝一次。兩版共用外掛識別碼，不能同時載入；衛月不會替你跨來源自動覆蓋。
+
+[發行紀錄](https://github.com/Xeagate/BossmodReborn/releases) · [即時更新清單](https://raw.githubusercontent.com/Xeagate/BossmodReborn/plugin-dist/repo.json)
+
 BossmodReborn is a community-driven fork of the original Bossmod plugin for Final Fantasy XIV. It aims to enhance your gameplay by providing real-time tactical guidance and tools that simplify complex raid mechanics. This tool is invaluable for optimizing in-game strategies, ensuring precise positioning, and enhancing overall raid performance.
 
 ## Features
