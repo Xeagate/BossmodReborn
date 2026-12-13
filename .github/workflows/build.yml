@@ -64,6 +64,14 @@ jobs:
               with urllib.request.urlopen(url + name, timeout=60) as res:
                   assert res.status == 200
                   return res.read()
+          with urllib.request.urlopen("https://raw.githubusercontent.com/Xeagate/BossmodReborn/${{ github.event.pull_request.head.sha }}/repo.json", timeout=40) as r:
+              [entry] = json.load(r)
+          assert entry["DownloadLinkInstall"] == entry["DownloadLinkUpdate"] == url + "latest.zip"
+          assert not entry["IsTestingExclusive"] and not entry["IsHide"]
+          with urllib.request.urlopen("https://kamori.goats.dev/Plugin/PluginMaster", timeout=45) as r:
+              official = json.load(r)
+          assert official and not any(p["InternalName"].lower() == entry["InternalName"].lower() for p in official)
+          print("Official repo collision check passed, checked", len(official), "plugins")
           data = read("latest.zip")
           sha = hashlib.sha256(data).hexdigest()
           assert read("SHA256.txt").decode().split() == [sha, "latest.zip"]
@@ -72,6 +80,8 @@ jobs:
               assert pkg.testzip() is None
               assert set(pkg.namelist()) == {"BossModReborn.dll", "BossModReborn.json", "RebornMaterial.dll", "DefaultRotationPresets.json", "RebornPresets.json", "LICENSE.txt", "RELEASE.zh-TW.md"}
               manifest = json.loads(pkg.read("BossModReborn.json").decode("utf-8-sig"))
+              assert all(manifest[k] == entry[k] for k in ("Name", "InternalName", "AssemblyVersion", "DalamudApiLevel"))
+              assert not manifest.get("WorkingPluginId", "").strip("0-")
               assert manifest["AssemblyVersion"] == "0.1.0.5"
               assert manifest["DalamudApiLevel"] == 15
               assert manifest["InternalName"] == "BossModReborn"

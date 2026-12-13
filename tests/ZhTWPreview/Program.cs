@@ -76,3 +76,30 @@ CheckAction(typeof(ClassGNBUtility.HoCOption), ActionID.MakeSpell(BossMod.GNB.AI
 CheckAction(typeof(ClassWHMUtility.LiturgyOption), ActionID.MakeSpell(BossMod.WHM.AID.LiturgyOfTheBell), "Use Liturgy of the Bell");
 CheckAction(typeof(ClassWHMUtility.LiturgyOption), ActionID.MakeSpell(BossMod.WHM.AID.LiturgyOfTheBellEnd), "Use Liturgy of the Bell End");
 Console.WriteLine("Passed: 8 encounter text cases and 47 planner previews; source options unchanged.");
+
+// Verify deserialization with the actual Dalamud distribution, without loading a game.
+var dalamud = Assembly.Load("Dalamud");
+var manifestType = dalamud.GetType("Dalamud.Plugin.Internal.Types.Manifest.RemotePluginManifest", throwOnError: true)!;
+var jsonType = Assembly.Load("Newtonsoft.Json").GetType("Newtonsoft.Json.JsonConvert", true)!;
+var deserialize = jsonType.GetMethod("DeserializeObject", [typeof(string), typeof(Type)])!;
+var list = (System.Collections.IList)deserialize.Invoke(null, [File.ReadAllText("repo.json"), typeof(List<>).MakeGenericType(manifestType)])!;
+if (list.Count != 1) throw new InvalidOperationException("Expected a single plugin");
+object Field(string key) => manifestType.GetProperty(key)!.GetValue(list[0])!;
+Equal("BossModReborn", (string)Field("InternalName"));
+Equal("BossMod Reborn（繁中預覽）", (string)Field("Name"));
+Equal("0.1.0.5", Field("AssemblyVersion").ToString()!);
+Equal("15", Field("DalamudApiLevel").ToString()!);
+Equal("https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.5/latest.zip", Field("DownloadLinkInstall").ToString()!);
+Equal(Field("DownloadLinkInstall").ToString()!, Field("DownloadLinkUpdate").ToString()!);
+var repo = "https://raw.githubusercontent.com/Xeagate/BossmodReborn/plugin-dist/repo.json";
+bool IsUpgrade(string installedId, string source, string installedVersion) =>
+    installedId == (string)Field("InternalName") && source == repo &&
+    Convert.ToInt32(Field("DalamudApiLevel")) == 15 && !Convert.ToBoolean(Field("IsTestingExclusive")) &&
+    (Version)Field("AssemblyVersion") > Version.Parse(installedVersion);
+if (!IsUpgrade("BossModReborn", repo, "0.1.0.4")
+    || IsUpgrade("BossModReborn", repo, "0.1.0.5")
+    || IsUpgrade("BossModReborn", repo, "7.5.8.15")
+    || IsUpgrade("BossModReborn", "other-source", "0.1.0.4")
+    || IsUpgrade("OtherPlugin", repo, "0.1.0.4"))
+    throw new InvalidOperationException("Bad source, API or version filtering.");
+Console.WriteLine("Passed: Dalamud RemotePluginManifest and 5 update eligibility simulations.");
