@@ -205,3 +205,60 @@ Equal("在光束中停止移動與所有動作！", translate("Stop everything w
 Equal("接著分攤", translate("Next: stack"));
 Equal("接著分散", translate("Next: spread"));
 Console.WriteLine("Passed: 8 fixed encounter hints including directional and state pairs.");
+
+Equal("選項：能命中任一目標時使用", Preview(displayTrack, "Use if it would hit any target"));
+Equal("選項：能命中所有目標時使用", Preview(displayTrack, "Use if it would hit all targets"));
+Equal("選項：保持 GCD 運轉", Preview(displayTrack, "Keep GCD rolling"));
+Equal("選項：延後 GCD，直到目前的規劃項目結束", Preview(displayTrack, "Delay GCD until end of current plan entry"));
+Equal("選項：冷卻完成就使用，除非會使資源溢出", Preview(displayTrack, "Use on cooldown, unless it would overcap gauge"));
+Equal("選項：盡快使用，即使會使資源溢出", Preview(displayTrack, "Use ASAP, even if it would overcap gauge"));
+Equal("選項：資源達 50 以上時召喚", Preview(displayTrack, "Summon at 50+ gauge"));
+Equal("選項：團隊增益期間用掉兩層充能", Preview(displayTrack, "Use both charges during raid buffs"));
+Equal("選項：團隊增益期間使用一層充能", Preview(displayTrack, "Use one charge during raid buffs"));
+Equal("選項：盡快使用，但為 TBN 保留 3000 MP", Preview(displayTrack, "Use ASAP, but save 3000 MP for TBN"));
+Equal("選項：Use ASAP, but save 3400 MP for TBN", Preview(displayTrack, "Use ASAP, but save 3400 MP for TBN"));
+Equal("Keep GCD rolling", translate("Keep GCD rolling"));
+var keepNote = UIStrategyValue.Preview(new StrategyValueTrack { Option = 0, Comment = "Use both charges during raid buffs" }, displayTrack, null);
+Equal("備註：Use both charges during raid buffs", keepNote[1]);
+Console.WriteLine("Passed: 13 option, context and user-comment checks.");
+
+var pairedLabel = typeof(UIStrategyValue).GetMethod("PairedTrackText", BindingFlags.NonPublic | BindingFlags.Static)!
+    .CreateDelegate<Func<StrategyConfigTrack, Func<ActionID, string?>, string?>>();
+void CheckPair(string name, ActionID first, ActionID second, params ActionID[] ids)
+{
+    var track = new StrategyConfigTrack(typeof(ClassPLDUtility.ShelOption), "NoRename", name, 0, typeof(TrackRenderer));
+    foreach (var id in ids)
+        track.AssociatedActions.Add(id);
+
+    var halves = name.Split(" / ");
+    Equal($"{halves[0]}（待核）／{halves[1]}（待核）", trackText(track));
+    Equal("第一個／第二個", pairedLabel(track, id => id == first ? "第一個" : id == second ? "第二個" : throw new InvalidOperationException())!);
+    Equal($"第一個／{halves[1]}（待核）", pairedLabel(track, id => id == first ? "第一個" : null)!);
+    Equal(name, track.DisplayName);
+    Equal("NoRename", track.InternalName);
+    if (!track.AssociatedActions.SequenceEqual(ids))
+        throw new InvalidOperationException("Display changed the original action sequence.");
+    track.AssociatedActions[Array.IndexOf(ids, second)] = default;
+    Equal(name, trackText(track));
+    if (pairedLabel(track, _ => throw new InvalidOperationException("Unexpected game sheet lookup")) != null)
+        throw new InvalidOperationException("Mismatched skill pair was accepted.");
+}
+
+CheckPair("Standard Step / Finishing Move", ActionID.MakeSpell(BossMod.DNC.AID.StandardStep), ActionID.MakeSpell(BossMod.DNC.AID.FinishingMove), ActionID.MakeSpell(BossMod.DNC.AID.StandardStep), ActionID.MakeSpell(BossMod.DNC.AID.FinishingMove));
+CheckPair("Geirskogul / Nastrond", ActionID.MakeSpell(BossMod.DRG.AID.Geirskogul), ActionID.MakeSpell(BossMod.DRG.AID.Nastrond), ActionID.MakeSpell(BossMod.DRG.AID.Geirskogul), ActionID.MakeSpell(BossMod.DRG.AID.Nastrond));
+CheckPair("Jump / High Jump", ActionID.MakeSpell(BossMod.DRG.AID.Jump), ActionID.MakeSpell(BossMod.DRG.AID.HighJump), ActionID.MakeSpell(BossMod.DRG.AID.Jump), ActionID.MakeSpell(BossMod.DRG.AID.HighJump), ActionID.MakeSpell(BossMod.DRG.AID.MirageDive));
+CheckPair("Double Check / Checkmate", ActionID.MakeSpell(BossMod.MCH.AID.DoubleCheck), ActionID.MakeSpell(BossMod.MCH.AID.Checkmate), ActionID.MakeSpell(BossMod.MCH.AID.GaussRound), ActionID.MakeSpell(BossMod.MCH.AID.Ricochet), ActionID.MakeSpell(BossMod.MCH.AID.DoubleCheck), ActionID.MakeSpell(BossMod.MCH.AID.Checkmate));
+CheckPair("Holy in White / Comet in Black", ActionID.MakeSpell(BossMod.PCT.AID.HolyInWhite), ActionID.MakeSpell(BossMod.PCT.AID.CometInBlack), ActionID.MakeSpell(BossMod.PCT.AID.HolyInWhite), ActionID.MakeSpell(BossMod.PCT.AID.CometInBlack));
+CheckPair("Tempera Coat / Grassa", ActionID.MakeSpell(BossMod.PCT.AID.TemperaCoat), ActionID.MakeSpell(BossMod.PCT.AID.TemperaGrassa), ActionID.MakeSpell(BossMod.PCT.AID.TemperaCoat), ActionID.MakeSpell(BossMod.PCT.AID.TemperaGrassa));
+CheckPair("Requiescat / Imperator", ActionID.MakeSpell(BossMod.PLD.AID.Requiescat), ActionID.MakeSpell(BossMod.PLD.AID.Imperator), ActionID.MakeSpell(BossMod.PLD.AID.Requiescat), ActionID.MakeSpell(BossMod.PLD.AID.Imperator));
+CheckPair("Circle of Scorn / Expiacion", ActionID.MakeSpell(BossMod.PLD.AID.CircleOfScorn), ActionID.MakeSpell(BossMod.PLD.AID.Expiacion), ActionID.MakeSpell(BossMod.PLD.AID.CircleOfScorn), ActionID.MakeSpell(BossMod.PLD.AID.SpiritsWithin), ActionID.MakeSpell(BossMod.PLD.AID.Expiacion));
+CheckPair("Shadow of Death / Whorl of Death", ActionID.MakeSpell(BossMod.RPR.AID.ShadowofDeath), ActionID.MakeSpell(BossMod.RPR.AID.WhorlofDeath), ActionID.MakeSpell(BossMod.RPR.AID.ShadowofDeath), ActionID.MakeSpell(BossMod.RPR.AID.WhorlofDeath));
+CheckPair("Blood Stalk / Grim Swathe", ActionID.MakeSpell(BossMod.RPR.AID.BloodStalk), ActionID.MakeSpell(BossMod.RPR.AID.GrimSwathe), ActionID.MakeSpell(BossMod.RPR.AID.BloodStalk), ActionID.MakeSpell(BossMod.RPR.AID.GrimSwathe));
+CheckPair("Soul Slice / Soul Scythe", ActionID.MakeSpell(BossMod.RPR.AID.SoulSlice), ActionID.MakeSpell(BossMod.RPR.AID.SoulScythe), ActionID.MakeSpell(BossMod.RPR.AID.SoulSlice), ActionID.MakeSpell(BossMod.RPR.AID.SoulScythe));
+CheckPair("Ogi Namikiri / Zanshin", ActionID.MakeSpell(BossMod.SAM.AID.OgiNamikiri), ActionID.MakeSpell(BossMod.SAM.AID.Zanshin), ActionID.MakeSpell(BossMod.SAM.AID.OgiNamikiri), ActionID.MakeSpell(BossMod.SAM.AID.Zanshin));
+CheckPair("Senei / Guren", ActionID.MakeSpell(BossMod.SAM.AID.HissatsuSenei), ActionID.MakeSpell(BossMod.SAM.AID.HissatsuGuren), ActionID.MakeSpell(BossMod.SAM.AID.HissatsuSenei), ActionID.MakeSpell(BossMod.SAM.AID.HissatsuGuren));
+CheckPair("Shinten / Kyuten", ActionID.MakeSpell(BossMod.SAM.AID.HissatsuShinten), ActionID.MakeSpell(BossMod.SAM.AID.HissatsuKyuten), ActionID.MakeSpell(BossMod.SAM.AID.HissatsuShinten), ActionID.MakeSpell(BossMod.SAM.AID.HissatsuKyuten));
+CheckPair("Third Eye / Tengentsu", ActionID.MakeSpell(BossMod.SAM.AID.ThirdEye), ActionID.MakeSpell(BossMod.SAM.AID.Tengentsu), ActionID.MakeSpell(BossMod.SAM.AID.ThirdEye), ActionID.MakeSpell(BossMod.SAM.AID.Tengentsu));
+CheckPair("Vicewinder / Vicepit", ActionID.MakeSpell(BossMod.VPR.AID.Vicewinder), ActionID.MakeSpell(BossMod.VPR.AID.Vicepit), ActionID.MakeSpell(BossMod.VPR.AID.Vicewinder), ActionID.MakeSpell(BossMod.VPR.AID.Vicepit));
+CheckPair("Afflatus Solace / Rapture", ActionID.MakeSpell(BossMod.WHM.AID.AfflatusSolace), ActionID.MakeSpell(BossMod.WHM.AID.AfflatusRapture), ActionID.MakeSpell(BossMod.WHM.AID.AfflatusRapture), ActionID.MakeSpell(BossMod.WHM.AID.AfflatusSolace));
+Console.WriteLine("Passed: 17 paired track renderers, including WHM reversed order, MCH level upgrades, partial sheet and ID mismatch.");

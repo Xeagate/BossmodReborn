@@ -121,10 +121,50 @@ public static class UIStrategyValue
         return spell.ID != 0 && track.AssociatedActions[0] == spell ? spell : default;
     }
 
+    // A paired label describes two specific actions, not necessarily the first two entries:
+    // e.g. the MCH track includes older levels; WHM lists Rapture before Solace.
+    private static string? PairedTrackText(StrategyConfigTrack track, Func<ActionID, string?> lookup)
+    {
+        if (track.AssociatedActions.Count < 2)
+            return null;
+
+        (ActionID left, ActionID right) = track.DisplayName switch
+        {
+            "Standard Step / Finishing Move" => (ActionID.MakeSpell(DNC.AID.StandardStep), ActionID.MakeSpell(DNC.AID.FinishingMove)),
+            "Geirskogul / Nastrond" => (ActionID.MakeSpell(DRG.AID.Geirskogul), ActionID.MakeSpell(DRG.AID.Nastrond)),
+            "Jump / High Jump" => (ActionID.MakeSpell(DRG.AID.Jump), ActionID.MakeSpell(DRG.AID.HighJump)),
+            "Double Check / Checkmate" => (ActionID.MakeSpell(MCH.AID.DoubleCheck), ActionID.MakeSpell(MCH.AID.Checkmate)),
+            "Holy in White / Comet in Black" => (ActionID.MakeSpell(PCT.AID.HolyInWhite), ActionID.MakeSpell(PCT.AID.CometInBlack)),
+            "Tempera Coat / Grassa" => (ActionID.MakeSpell(PCT.AID.TemperaCoat), ActionID.MakeSpell(PCT.AID.TemperaGrassa)),
+            "Requiescat / Imperator" => (ActionID.MakeSpell(PLD.AID.Requiescat), ActionID.MakeSpell(PLD.AID.Imperator)),
+            "Circle of Scorn / Expiacion" => (ActionID.MakeSpell(PLD.AID.CircleOfScorn), ActionID.MakeSpell(PLD.AID.Expiacion)),
+            "Shadow of Death / Whorl of Death" => (ActionID.MakeSpell(RPR.AID.ShadowofDeath), ActionID.MakeSpell(RPR.AID.WhorlofDeath)),
+            "Blood Stalk / Grim Swathe" => (ActionID.MakeSpell(RPR.AID.BloodStalk), ActionID.MakeSpell(RPR.AID.GrimSwathe)),
+            "Soul Slice / Soul Scythe" => (ActionID.MakeSpell(RPR.AID.SoulSlice), ActionID.MakeSpell(RPR.AID.SoulScythe)),
+            "Ogi Namikiri / Zanshin" => (ActionID.MakeSpell(SAM.AID.OgiNamikiri), ActionID.MakeSpell(SAM.AID.Zanshin)),
+            "Senei / Guren" => (ActionID.MakeSpell(SAM.AID.HissatsuSenei), ActionID.MakeSpell(SAM.AID.HissatsuGuren)),
+            "Shinten / Kyuten" => (ActionID.MakeSpell(SAM.AID.HissatsuShinten), ActionID.MakeSpell(SAM.AID.HissatsuKyuten)),
+            "Third Eye / Tengentsu" => (ActionID.MakeSpell(SAM.AID.ThirdEye), ActionID.MakeSpell(SAM.AID.Tengentsu)),
+            "Vicewinder / Vicepit" => (ActionID.MakeSpell(VPR.AID.Vicewinder), ActionID.MakeSpell(VPR.AID.Vicepit)),
+            "Afflatus Solace / Rapture" => (ActionID.MakeSpell(WHM.AID.AfflatusSolace), ActionID.MakeSpell(WHM.AID.AfflatusRapture)),
+            _ => (default, default)
+        };
+        if (left.ID == 0 || right.ID == 0 || !track.AssociatedActions.Contains(left) || !track.AssociatedActions.Contains(right))
+            return null;
+
+        var divider = track.DisplayName.IndexOf(" / ", StringComparison.Ordinal);
+        var first = lookup(left) ?? $"{track.DisplayName[..divider]}（待核）";
+        var second = lookup(right) ?? $"{track.DisplayName[(divider + 3)..]}（待核）";
+        return $"{first}／{second}";
+    }
+
     internal static string TrackText(StrategyConfig cfg)
     {
         if (cfg.DisplayName.Length == 0)
             return cfg.InternalName;
+
+        if (cfg is StrategyConfigTrack track && PairedTrackText(track, BossMod.RebornUI.OfficialTraditionalNames.ActionName) is { } pair)
+            return pair;
 
         var action = TrackAction(cfg);
         return action.ID == 0 ? BossMod.RebornUI.TraditionalChineseUi.Translate(cfg.DisplayName)
@@ -176,6 +216,58 @@ public static class UIStrategyValue
             "Use single-target rotation" => "使用單體循環",
             "Always use AOE rotation, even on one target" => "即使只有一個目標，也使用範圍循環",
             "Use single-target rotation; do not use ANY actions that can hit multiple targets" => "使用單體循環，禁用所有可命中多個目標的技能",
+            "Summon fairy if missing" => "小仙女不在場時召喚",
+            "Dismiss fairy if summoned" => "小仙女在場時遣返",
+            "Use on a low-HP or otherwise random ally if it's about to overcap" => "即將溢出時，優先對 HP 偏低的隊友使用，否則隨機選一人",
+            "Don't automatically use" => "不自動使用",
+            "Use if it would hit any target" => "能命中任一目標時使用",
+            "Use if it would hit all targets" => "能命中所有目標時使用",
+            "Only use during raid buffs" => "只在團隊增益期間使用",
+            "Use dives according to standard rotation" => "依標準循環使用跳躍技能",
+            "Only use dives that do not change your position" => "只使用不會改變自身位置的跳躍技能",
+            "Do not use either" => "兩招都不使用",
+            "Keep GCD rolling" => "保持 GCD 運轉",
+            "Delay GCD until end of current plan entry" => "延後 GCD，直到目前的規劃項目結束",
+            "Use standard rotation" => "依標準循環使用",
+            "Use ~4 GCDs before next buff window" => "在下個增益時段前約 4 個 GCD 使用",
+            "Use out of combat or if no enemies are nearby" => "非戰鬥時或附近沒有敵人時使用",
+            "Use out of combat, or if no enemies are in melee range" => "非戰鬥時或近戰範圍內沒有敵人時使用",
+            "Use in opener, or on cooldown (unless downtime would interrupt it)" => "起手或冷卻完畢時使用，除非會被無法輸出的時段打斷",
+            "Use ASAP, as long as a GCD has been used first (for early opener)" => "先打出一個 GCD 後盡快使用（提早起手）",
+            "Use as soon as multiple targets can be hit" => "能命中多個目標時立刻使用",
+            "Automatically use during burst window" => "在爆發時段內自動使用",
+            "Use ASAP (early weave)" => "盡快使用（前段插入）",
+            "Use ASAP (late weave)" => "盡快使用（後段插入）",
+            "Use when outside melee range" => "超出近戰範圍時使用",
+            "Hold until multiple targets will be hit" => "保留到能命中多個目標時",
+            "Use on cooldown, unless it would overcap gauge" => "冷卻完成就使用，除非會使資源溢出",
+            "Use ASAP, even if it would overcap gauge" => "盡快使用，即使會使資源溢出",
+            "Use in raid buffs" => "在團隊增益期間使用",
+            "Save for melee downtime" => "保留至近戰無法輸出時",
+            "Refresh every 60s according to standard rotation" => "按標準循環每 60 秒更新一次",
+            "Apply to target ASAP, regardless of remaining duration" => "不論剩餘時間，盡快對目標施加效果",
+            "Use when out of range" => "超出範圍時使用",
+            "Use every minute or so" => "約每分鐘使用一次",
+            "Use ASAP, unless already active" => "盡快使用，已有此效果時除外",
+            "Use if charges are capped" => "充能已滿時使用",
+            "Standard opener, with haste buff before damage buff" => "標準起手，先套用加速再套用傷害增益",
+            "Choose based on job DPS" => "依職業輸出選擇",
+            "Do not automatically choose" => "不自動選擇",
+            "Use on a specific party member" => "對指定隊友使用",
+            "Summon at 50+ gauge" => "資源達 50 以上時召喚",
+            "Summon at full gauge" => "資源滿時召喚",
+            "Only summon during raid buffs, regardless of gauge" => "不論資源多寡，只在團隊增益期間召喚",
+            "Do not summon" => "不召喚",
+            "Use ASAP; delay in opener until tools are used" => "盡快使用，起手時等工具技能用完再施放",
+            "Automatic usage, but save 3000 MP for TBN" => "自動使用，但為 TBN 保留 3000 MP",
+            "Use ASAP, but save 3000 MP for TBN" => "盡快使用，但為 TBN 保留 3000 MP",
+            "Use as a ranged GCD, or if raid buffs are about to expire" => "當作遠程 GCD 使用，或在團隊增益即將結束時使用",
+            "Use during burst, only if multiple targets will be hit" => "只在爆發期間且能命中多個目標時使用",
+            "Use ASAP, if multiple targets will be hit" => "能命中多個目標時盡快使用",
+            "Automatically choose action; use on cooldown" => "自動選擇技能，冷卻完成就使用",
+            "Use both charges during raid buffs" => "團隊增益期間用掉兩層充能",
+            "Use one charge during raid buffs" => "團隊增益期間使用一層充能",
+            "Use one charge ASAP" => "盡快使用一層充能",
             _ => BossMod.RebornUI.TraditionalChineseUi.Translate(text)
         };
     }

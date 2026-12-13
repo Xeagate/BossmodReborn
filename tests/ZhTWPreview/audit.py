@@ -41,6 +41,8 @@ for key, counts in sets.items():
         known = known | options
     if key == "track":
         known = known | set(re.findall(r'"([^"\n]+)" => ActionID.MakeSpell', planner.split("private static ActionID TrackAction")[1].split("internal static string TrackText")[0]))
+    if key == "track":
+        known = known | set(re.findall(r'"([^"\n]+)" => \(ActionID.MakeSpell', planner.split("private static string? PairedTrackText")[1].split("internal static string TrackText")[0]))
     remaining = Counter({k: v for k, v in counts.items() if k not in known})
     print(f"Inventory {key}: {len(counts)} distinct, {sum(counts.values())} occurrences, {len(remaining)} unmatched distinct, {sum(remaining.values())} unmatched occurrences")
     for s, n in remaining.most_common(90):
@@ -77,7 +79,8 @@ print(f"Passed: {sum(map(len, checks.values()))} source wiring and compatibility
 # Scope the review to visible, interpolated combat hints and paired skill track declarations.
 # Do not read player data, serialize translated values, or infer IDs from text.
 def inventory_dynamic():
-    seen = {}
+    seen = set()
+    paired = []
     for path in sorted(root.rglob("*.cs")):
         rel = path.relative_to(root).as_posix()
         if not rel.startswith(("Components/", "Modules/", "Autorotation/")):
@@ -89,15 +92,20 @@ def inventory_dynamic():
                 continue
             if rel.startswith("Autorotation/"):
                 if "[Track(" in code and ' / ' in code:
-                    print(f"Compound {path.stem}:{n} {code[:220]}")
+                    paired.append(code)
                 continue
             if '$"' not in code or not ("hints.Add(" in code or "Hint =" in code or "Hint(" in code):
                 continue
             skel = re.sub(r"{[^{}]*}", "{}", code)
             if not re.search("[A-Za-z]{2}", skel.split('$"',1)[-1].rsplit('"',1)[0]):
                 continue
-            seen.setdefault(skel, (path.stem, n, code))
+            seen.add(skel)
     print("Dynamic candidates (distinct line templates, not runtime coverage):", len(seen))
-    for path, n, code in list(seen.values())[:120]:
-        print(f"Dynamic {path}:{n} {code[:190]}")
+    print(f"Compound declarations: {len(paired)}; with explicit Actions: {sum('Actions = [' in p for p in paired)}")
+    for declaration in paired:
+        name = declaration.split('"')[1]
+        found = f'"{name}" => (ActionID.MakeSpell' in planner
+        if found != ('Actions = [' in declaration):
+            raise AssertionError(f"Missing/unverified paired track: {name}")
+    print("Passed: paired label declarations with and without registered actions.")
 inventory_dynamic()
