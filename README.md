@@ -44,3 +44,9 @@ BossmodReborn is a community-driven fork of the original Bossmod plugin for Fina
 - A fork for players on the CN client can be found on https://github.com/44451516-ff14/BossmodRebornCN.
 - It is not directly supported by the Combat Reborn Team, so any bugs exclusive to that fork need to be fixed by the fork maintainer.
 - Bugs that likely affect both BossmodReborn and the CN fork can still be reported to the Combat Reborn Team.
+
+## Fork for Traditional Chinese｜Xeagate 繁中預覽
+
+- [Xeagate/BossmodReborn 繁中 fork](https://github.com/Xeagate/BossmodReborn)
+- 衛月自訂插件庫：`https://raw.githubusercontent.com/Xeagate/BossmodReborn/plugin-dist/repo.json`
+- 詳見上方「衛月安裝與更新｜繁中預覽」；本 fork 與上游分開發布。
