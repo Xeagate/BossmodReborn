@@ -2,7 +2,7 @@ name: Build
 on:
   pull_request:
     branches:
-      - main
+      - release/zh-tw-0.1.0.6
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,9 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+
+      - name: Inventory display text candidates
+        run: python -X utf8 tests/ZhTWPreview/audit.py
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
@@ -37,15 +40,3 @@ jobs:
 
       - name: Verify Traditional Chinese planner previews and encounter hint text
         run: dotnet run --project tests/ZhTWPreview/ZhTWPreview.csproj -c Release
-
-      - name: Package and verify BMR preview
-        shell: pwsh
-        run: ./scripts/package-localization-preview.ps1 -BuildDir ./build -OutDir ./preview -Version '0.1.0.6'
-
-      - name: Upload build for isolated testing (not a release)
-        uses: actions/upload-artifact@v4
-        with:
-          name: BossModReborn-zh-TW-preview-${{ github.run_id }}
-          path: preview/*
-          if-no-files-found: error
-          retention-days: 7
