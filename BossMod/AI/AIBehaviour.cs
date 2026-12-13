@@ -13,7 +13,7 @@ public struct Targeting(AIHints.Enemy target, float preferredRange = 3f, Positio
 }
 
 // constantly follow master
-sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot, Preset? aiPreset) : IDisposable
+sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot, Preset? aiPreset, bool externalMovementOnly = false) : IDisposable
 {
     public WorldState WorldState => autorot.Bossmods.WorldState;
     public float ForceMovementIn = float.MaxValue; // TODO: reconsider
@@ -31,8 +31,13 @@ sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot, Prese
     private static readonly Random random = new();
 
     private bool cancel; // used to cancel autorotation AI preset during async
+    private readonly object _publishLock = new();
+    private AIMovementMode MovementMode => externalMovementOnly ? AIMovementMode.Full : _config.MovementMode;
 
-    public void Dispose() => cancel = true;
+    public void Dispose()
+    {
+        lock (_publishLock) cancel = true;
+    }
 
     public async Task Execute(Actor player, Actor master)
     {
@@ -54,7 +59,7 @@ sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot, Prese
                 }
 
                 // keep master in focus
-                if (_config.FocusTargetMaster)
+                if (!externalMovementOnly && _config.FocusTargetMaster)
                 {
                     FocusMaster(master);
                 }
@@ -63,7 +68,7 @@ sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot, Prese
                 var gazeImminent = autorot.Hints.ForbiddenDirections.Count != 0 && autorot.Hints.ForbiddenDirections.Ref(0).activation <= WorldState.FutureTime(0.5d);
                 var pyreticImminent = autorot.Hints.ImminentSpecialMode.mode == AIHints.SpecialMode.Pyretic && autorot.Hints.ImminentSpecialMode.activation <= WorldState.FutureTime(1d);
                 var misdirectionMode = autorot.Hints.ImminentSpecialMode.mode == AIHints.SpecialMode.Misdirection && autorot.Hints.ImminentSpecialMode.activation <= WorldState.CurrentTime;
-                var forbidTargeting = _config.ForbidActions || _afkMode || gazeImminent || pyreticImminent;
+                var forbidTargeting = externalMovementOnly || _config.ForbidActions || _afkMode || gazeImminent || pyreticImminent;
                 var hadNavi = _naviDecision.Destination != null;
                 var hints = autorot.Hints;
                 var playerTarget = autorot.WorldState.Actors.Find(player.TargetID);
@@ -91,7 +96,7 @@ sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot, Prese
                 }
 
                 var followTarget = _config.FollowTarget;
-                _followMaster = master != player && _config.MovementMode == AIMovementMode.Full;
+                _followMaster = master != player && MovementMode == AIMovementMode.Full;
 
                 // note: if there are pending knockbacks, don't update navigation decision to avoid fucking up positioning
                 if (player.PendingKnockbacks.Count == 0)
@@ -105,32 +110,35 @@ sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot, Prese
                     _naviDecision.LeewaySeconds = Math.Max(0f, _naviDecision.LeewaySeconds - 0.1f);
                 }
 
-                if (cancel)
+                lock (_publishLock)
                 {
-                    return;
-                }
-
-                var masterIsMoving = TrackMasterMovement(master);
-                var moveWithMaster = masterIsMoving && _followMaster;
-                ForceMovementIn = moveWithMaster || gazeImminent || pyreticImminent ? default : _naviDecision.LeewaySeconds;
-
-                if (_config.MoveDelay != 0d && !hadNavi && _naviDecision.Destination != null)
-                {
-                    _navStartTime = WorldState.FutureTime(_config.MoveDelay);
-                }
-
-                if (!forbidTargeting && !cancel)
-                {
-                    autorot.Preset = target.Target != null ? AIPreset : null;
-                }
-                if (WorldState.CurrentCFCID == 844u && player.FindStatus(2973u) != null) // spinning in alzadaal, expand if needed for other content
-                {
-                    if (hints.SpinDirection == null && _naviDecision.Destination is WPos dest)
+                    if (cancel)
                     {
-                        hints.SpinDirection = player.DirectionTo(dest).ToAngle();
+                        return;
                     }
+
+                    var masterIsMoving = TrackMasterMovement(master);
+                    var moveWithMaster = masterIsMoving && _followMaster;
+                    ForceMovementIn = moveWithMaster || gazeImminent || pyreticImminent ? default : _naviDecision.LeewaySeconds;
+
+                    if (_config.MoveDelay != 0d && !hadNavi && _naviDecision.Destination != null)
+                    {
+                        _navStartTime = WorldState.FutureTime(_config.MoveDelay);
+                    }
+
+                    if (!forbidTargeting && !cancel)
+                    {
+                        autorot.Preset = target.Target != null ? AIPreset : null;
+                    }
+                    if (WorldState.CurrentCFCID == 844u && player.FindStatus(2973u) != null) // spinning in alzadaal, expand if needed for other content
+                    {
+                        if (hints.SpinDirection == null && _naviDecision.Destination is WPos dest)
+                        {
+                            hints.SpinDirection = player.DirectionTo(dest).ToAngle();
+                        }
+                    }
+                    UpdateMovement(player, master, gazeImminent || pyreticImminent, misdirectionMode ? hints.MisdirectionThreshold : default, !forbidTargeting ? hints.ActionsToExecute : null);
                 }
-                UpdateMovement(player, master, gazeImminent || pyreticImminent, misdirectionMode ? hints.MisdirectionThreshold : default, !forbidTargeting ? hints.ActionsToExecute : null);
             }
             finally
             {
@@ -246,7 +254,7 @@ sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot, Prese
             return new() { LeewaySeconds = float.MaxValue };
         }
 
-        if (_config.MovementMode == AIMovementMode.PositionalOnly)
+        if (MovementMode == AIMovementMode.PositionalOnly)
         {
             return await BuildPositionalDecision(player, playerTarget).ConfigureAwait(false);
         }
@@ -261,7 +269,7 @@ sealed class AIBehaviour(AIController ctrl, RotationModuleManager autorot, Prese
         }
 
         Actor? forceDestination = null;
-        var interactTarget = hints.InteractWithTarget;
+        var interactTarget = externalMovementOnly ? null : hints.InteractWithTarget;
         if (interactTarget != null)
         {
             forceDestination = interactTarget;
