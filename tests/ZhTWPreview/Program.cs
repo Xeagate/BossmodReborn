@@ -76,3 +76,28 @@ CheckAction(typeof(ClassGNBUtility.HoCOption), ActionID.MakeSpell(BossMod.GNB.AI
 CheckAction(typeof(ClassWHMUtility.LiturgyOption), ActionID.MakeSpell(BossMod.WHM.AID.LiturgyOfTheBell), "Use Liturgy of the Bell");
 CheckAction(typeof(ClassWHMUtility.LiturgyOption), ActionID.MakeSpell(BossMod.WHM.AID.LiturgyOfTheBellEnd), "Use Liturgy of the Bell End");
 Console.WriteLine("Passed: 8 encounter text cases and 47 planner previews; source options unchanged.");
+
+// Exercise the shipped display lookup with a failing optional language data source.
+// No client, game installation, user config or live duty is used in these cases.
+var translated = typeof(ModuleViewer).Assembly.GetType("BossMod.RebornUI.OfficialTraditionalNames", true)!;
+var dutyLookup = translated.GetMethod("ReadDutyName", BindingFlags.Static | BindingFlags.NonPublic)!
+    .CreateDelegate<Func<uint, Func<uint, string?>, Action<Exception>, string>>();
+var duty = translated.GetMethod("Duty", BindingFlags.Static | BindingFlags.Public)!.CreateDelegate<Func<uint, string?>>();
+var reportDuty = translated.GetMethod("ReportIndexDutyFallback", BindingFlags.Static | BindingFlags.Public)!.CreateDelegate<Func<uint, string?>>();
+var warnings = new List<Exception>();
+Equal("已核對", dutyLookup(280, row => row == 280 ? "已核對" : throw new InvalidOperationException(), warnings.Add));
+Equal("", dutyLookup(280, _ => null, warnings.Add));
+Equal("", dutyLookup(280, _ => "   ", warnings.Add));
+Equal("", dutyLookup(280, _ => throw new NullReferenceException("missing optional row data"), warnings.Add));
+Equal("", dutyLookup(280, _ => throw new FileNotFoundException("missing language file"), warnings.Add));
+if (warnings.Count != 2 || warnings[0] is not NullReferenceException || warnings[1] is not FileNotFoundException)
+    throw new InvalidOperationException("Unexpected optional lookup diagnostics");
+try
+{
+    dutyLookup(280, _ => throw new ArgumentException("unrelated bug"), warnings.Add);
+    throw new InvalidOperationException("Unrelated failure was swallowed.");
+}
+catch (ArgumentException ex) when (ex.Message == "unrelated bug") { }
+Equal("絕 巴哈姆特殲滅戰", duty(280) ?? reportDuty(280) ?? "wrong fallback");
+Equal("original", duty(uint.MaxValue) ?? reportDuty(uint.MaxValue) ?? "original");
+Console.WriteLine("Passed: 8 optional duty name/fallback cases; no in-game UI exercised.");

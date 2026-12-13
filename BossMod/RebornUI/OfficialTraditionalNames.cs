@@ -18,7 +18,9 @@ internal static class OfficialTraditionalNames
     private sealed class Sheets(Lumina.GameData data)
     {
         public readonly SheetSource<ContentFinderCondition> Duties = Load<ContentFinderCondition>(data);
-        public readonly SheetSource<GameAction> Actions = Load<GameAction>(data);
+        // Opening the duty list must not request the unrelated action sheet.
+        public readonly Lazy<SheetSource<GameAction>> Actions = new(() => Load<GameAction>(data));
+        public int DutyLookupWarning;
         public readonly ConcurrentDictionary<uint, string> CheckedDuties = new();
         public readonly ConcurrentDictionary<uint, string> CheckedActions = new();
         public readonly ConcurrentDictionary<uint, byte> ReportIndexDutyFallbacks = new();
@@ -32,8 +34,36 @@ internal static class OfficialTraditionalNames
         }
         var names = _cache.GetValue(data, static game => new(game));
         return NonBlank(names.CheckedDuties.GetOrAdd(id, static (row, source) =>
-            NonBlank(source.Duties.Sheet?.GetRowOrDefault(row)?.Name.ToString()) ?? "", names));
+        {
+            if (source.Duties.Sheet is not { } sheet)
+                return "";
+
+            // Only the optional zh-TW display overlay may fail open. Keep original grouping,
+            // sorting, settings, mechanics and the existing report-index fallback intact.
+            return ReadDutyName(row, r => sheet.GetRowOrDefault(r)?.Name.ToString(), ex =>
+            {
+                if (System.Threading.Interlocked.Exchange(ref source.DutyLookupWarning, 1) == 0)
+                    Service.Logger?.Warning(ex, $"[RebornUI] Optional zh-TW duty name unavailable (CFC {row}); using fallback.");
+            });
+        }, names));
     }
+
+    private static string ReadDutyName(uint id, Func<uint, string?> lookup, Action<Exception> warn)
+    {
+        try
+        {
+            return NonBlank(lookup(id)) ?? "";
+        }
+        catch (Exception ex) when (OptionalSheetFailure(ex))
+        {
+            warn(ex);
+            return "";
+        }
+    }
+
+    private static bool OptionalSheetFailure(Exception ex) =>
+        ex is UnsupportedLanguageException or SheetNotFoundException or MismatchedColumnHashException
+            or System.IO.FileNotFoundException or NullReferenceException;
 
     public static string? ReportIndexDutyFallback(uint id)
     {
@@ -51,7 +81,7 @@ internal static class OfficialTraditionalNames
         {
             var names = _cache.GetValue(data, static game => new(game));
             var name = names.CheckedActions.GetOrAdd(id.ID, static (row, source) =>
-                NonBlank(source.Actions.Sheet?.GetRowOrDefault(row)?.Name.ToString()) ?? "", names);
+                NonBlank(source.Actions.Value.Sheet?.GetRowOrDefault(row)?.Name.ToString()) ?? "", names);
             return NonBlank(name);
         }
         return null;
@@ -69,7 +99,7 @@ internal static class OfficialTraditionalNames
         return "僅統計已查詢的項目；戰報索引、舊譯名或英文備援不算官方命中。\n"
             + Describe("副本", names.Duties.State, names.CheckedDuties)
             + $"\n繁中戰報索引備援（{TraditionalChineseReportNames.DutyIndexVersion}）：{names.ReportIndexDutyFallbacks.Count} 筆。"
-            + "\n" + Describe("技能", names.Actions.State, names.CheckedActions)
+            + "\n" + Describe("技能", names.Actions.Value.State, names.CheckedActions)
             + "\n技能戰報備援未啟用。";
     }
 
@@ -88,12 +118,16 @@ internal static class OfficialTraditionalNames
         try
         {
             var sheet = data.GetExcelSheet<T>(Language.ChineseTraditional);
+            if (sheet == null)
+                return new(null, "無繁中資料表");
             return sheet.Language == Language.ChineseTraditional
                 ? new(sheet, "官方繁中資料表")
                 : new(null, $"回傳非繁中資料表（{sheet.Language}）");
         }
-        catch (Exception ex) when (ex is UnsupportedLanguageException or SheetNotFoundException or MismatchedColumnHashException or System.IO.FileNotFoundException)
+        catch (Exception ex) when (OptionalSheetFailure(ex))
         {
+            if (ex is NullReferenceException)
+                Service.Logger?.Warning(ex, $"[RebornUI] Optional zh-TW sheet {typeof(T).Name} is unavailable; using fallback.");
             return new(null, $"無法讀取繁中資料表（{ex.GetType().Name}）");
         }
     }
