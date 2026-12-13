@@ -2,12 +2,12 @@ name: Publish
 on:
   push:
     branches:
-      - release/zh-tw-0.1.0.5
+      - release/zh-tw-0.1.0.6
     tags:
       - '*.*.*.*'
 jobs:
   Build:
-    if: github.ref_type == 'tag' && github.ref_name != '0.1.0.5'
+    if: github.ref_type == 'tag' && github.ref_name != '0.1.0.5' && github.ref_name != '0.1.0.6'
     permissions:
       contents: write
     runs-on: windows-latest
@@ -53,7 +53,7 @@ jobs:
 
   # Only a deliberate creation of this single release branch may publish the preview.
   VerifyZhTwPreview:
-    if: github.repository == 'Xeagate/BossmodReborn' && github.ref == 'refs/heads/release/zh-tw-0.1.0.5' && github.event.created
+    if: github.repository == 'Xeagate/BossmodReborn' && github.ref == 'refs/heads/release/zh-tw-0.1.0.6' && github.event.created
     permissions:
       contents: read
     runs-on: windows-latest
@@ -80,8 +80,8 @@ jobs:
       - name: Build Plugin
         run: >
           dotnet build --no-restore -c Release BossMod/BossModReborn.csproj
-          -p:AssemblyVersion=0.1.0.5 -p:FileVersion=0.1.0.5
-          -p:PackageVersion=0.1.0.5 -p:InformationalVersion=0.1.0.5
+          -p:AssemblyVersion=0.1.0.6 -p:FileVersion=0.1.0.6
+          -p:PackageVersion=0.1.0.6 -p:InformationalVersion=0.1.0.6
           --output .\build
 
       - name: Verify Traditional Chinese planner previews and encounter hint text
@@ -89,12 +89,12 @@ jobs:
 
       - name: Package and verify BMR preview
         shell: pwsh
-        run: ./scripts/package-localization-preview.ps1 -BuildDir ./build -OutDir ./preview -Version '0.1.0.5'
+        run: ./scripts/package-localization-preview.ps1 -BuildDir ./build -OutDir ./preview -Version '0.1.0.6'
 
       - name: Stage the verified package and notes
         uses: actions/upload-artifact@v4
         with:
-          name: bmr-zh-tw-0.1.0.5
+          name: bmr-zh-tw-0.1.0.6
           path: |
             preview/latest.zip
             preview/SHA256.txt
@@ -110,15 +110,15 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: bmr-zh-tw-0.1.0.5
+          name: bmr-zh-tw-0.1.0.6
       - name: Recheck the asset checksum
         working-directory: preview
         run: tr -d '\r' < SHA256.txt | sha256sum --check -
       - name: Publish isolated GitHub prerelease
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: '0.1.0.5'
-          name: 'BossMod Reborn 繁體中文預覽 0.1.0.5'
+          tag_name: '0.1.0.6'
+          name: 'BossMod Reborn 繁體中文預覽 0.1.0.6'
           target_commitish: ${{ github.sha }}
           prerelease: true
           make_latest: 'false'
@@ -129,3 +129,44 @@ jobs:
             preview/latest.zip
             preview/SHA256.txt
           token: ${{ secrets.GITHUB_TOKEN }}
+
+
+  VerifyPublishedAsset:
+    needs: PublishZhTwPreview
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the public preview package without credentials and verify its digest and contents
+        shell: python
+        run: |
+          import hashlib, io, json, urllib.request, zipfile
+          url = "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.6/"
+          def read(name):
+              with urllib.request.urlopen(url + name, timeout=60) as res:
+                  assert res.status == 200
+                  return res.read()
+          with urllib.request.urlopen("https://raw.githubusercontent.com/Xeagate/BossmodReborn/${{ github.sha }}/tests/ZhTWPreview/repo.json", timeout=40) as r:
+              [entry] = json.load(r)
+              assert r.status == 200
+              print("Verified staged manifest HTTP 200")
+          assert entry["DownloadLinkInstall"] == entry["DownloadLinkUpdate"] == url + "latest.zip"
+          assert not entry["IsTestingExclusive"] and not entry["IsHide"]
+          with urllib.request.urlopen("https://kamori.goats.dev/Plugin/PluginMaster", timeout=45) as r:
+              official = json.load(r)
+          assert official and not any(p["InternalName"].lower() == entry["InternalName"].lower() for p in official)
+          print("Official repo collision check passed, checked", len(official), "plugins")
+          data = read("latest.zip")
+          sha = hashlib.sha256(data).hexdigest()
+          assert read("SHA256.txt").decode().split() == [sha, "latest.zip"]
+          assert len(data) > 0
+          with zipfile.ZipFile(io.BytesIO(data)) as pkg:
+              assert pkg.testzip() is None
+              assert set(pkg.namelist()) == {"BossModReborn.dll", "BossModReborn.json", "RebornMaterial.dll", "DefaultRotationPresets.json", "RebornPresets.json", "LICENSE.txt", "RELEASE.zh-TW.md"}
+              manifest = json.loads(pkg.read("BossModReborn.json").decode("utf-8-sig"))
+              assert all(manifest[k] == entry[k] for k in ("Name", "InternalName", "AssemblyVersion", "DalamudApiLevel"))
+              assert not manifest.get("WorkingPluginId", "").strip("0-")
+              assert manifest["AssemblyVersion"] == "0.1.0.6"
+              assert manifest["DalamudApiLevel"] == 15
+              assert manifest["InternalName"] == "BossModReborn"
+              assert "不可同時載入" in pkg.read("RELEASE.zh-TW.md").decode("utf-8-sig")
+              print(f"Public ZIP verified: HTTP 200, {len(data)} bytes, 0.1.0.6, API 15, SHA256 {sha}")
