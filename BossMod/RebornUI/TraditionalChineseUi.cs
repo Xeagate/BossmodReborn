@@ -1050,6 +1050,36 @@ internal static class TraditionalChineseUi
         ["Soak an orb!"] = "接一顆球！",
         ["Stay near dodge spot!"] = "留在躲避點附近！",
         ["Stay in safe area!"] = "留在安全區域！",
+        ["Order: Knockback -> AOE"] = "順序：擊退 → 範圍攻擊",
+        ["Order: AOE -> Knockback"] = "順序：範圍攻擊 → 擊退",
+        ["Debuff order: Stack -> Spread"] = "負面效果順序：分攤 → 分散",
+        ["Debuff order: Spread -> Stack"] = "負面效果順序：分散 → 分攤",
+        ["Next mechanic: out -> stack"] = "下個機制：往外 → 分攤",
+        ["Next mechanic: in -> spread"] = "下個機制：往內 → 分散",
+        ["Delayed attract"] = "延遲吸引",
+        ["Delayed knockback"] = "延遲擊退",
+        ["Stored: Partner stack"] = "已記錄：兩人分攤",
+        ["Stored: Spread"] = "已記錄：分散",
+        ["Stored: Light party stack"] = "已記錄：小隊分攤",
+        ["Stored: Role stack"] = "已記錄：依職能分攤",
+        ["Stack: Tanks/Healers"] = "分攤：坦克／治療職",
+        ["Stack: DD"] = "分攤：輸出職",
+        ["Intercept: DD"] = "攔截：輸出職",
+        ["Intercept: Tanks/Healers"] = "攔截：坦克／治療職",
+        ["Rotation: CW"] = "旋轉：順時針",
+        ["Rotation: CCW"] = "旋轉：逆時針",
+        ["Go left!"] = "往左！",
+        ["Go right!"] = "往右！",
+        ["Soak assigned tower (Left)!"] = "踩分配給你的塔（左側）！",
+        ["Soak assigned tower (Right)!"] = "踩分配給你的塔（右側）！",
+        ["Help group 1"] = "支援第 1 組",
+        ["Help group 2"] = "支援第 2 組",
+        ["Water in S tower"] = "水在南塔",
+        ["Water in N tower"] = "水在北塔",
+        ["Move into spread cone!"] = "進入分散扇形範圍！",
+        ["Move out of spread cone!"] = "離開分散扇形範圍！",
+        ["Tether: missile"] = "連線：飛彈",
+        ["Tether: claw"] = "連線：爪子",
     };
 
     // Names displayed in Supported Fights only; preserve original group identifiers.
@@ -1095,10 +1125,125 @@ internal static class TraditionalChineseUi
         return TranslateCast(source);
     }
 
+    // These are generated battle-hint shapes, not free text. Never rewrite payloads
+    // (actor/status names, group numbers, decimal separators) or a saved strategy.
+    private static bool Digits(ReadOnlySpan<char> value)
+        => !value.IsEmpty && value.IndexOfAnyExceptInRange('0', '9') < 0;
+
+    private static bool TryBetween(ReadOnlySpan<char> text, ReadOnlySpan<char> prefix, ReadOnlySpan<char> suffix, out ReadOnlySpan<char> value)
+    {
+        value = default;
+        if (text.Length <= prefix.Length + suffix.Length || !text.StartsWith(prefix, StringComparison.Ordinal) || !text.EndsWith(suffix, StringComparison.Ordinal))
+            return false;
+        value = text[prefix.Length..^suffix.Length];
+        return !value.IsWhiteSpace();
+    }
+
+    private static string? GeneratedHint(string source)
+    {
+        var s = source.AsSpan();
+        if (s.IsEmpty || s.IndexOfAny('\n', '\r') >= 0)
+            return null;
+
+        // Common CastHint / CleansableDebuff / Dispel and targeted warnings.
+        if (TryBetween(s, "Cleanse yourself! (", ").", out var payload))
+            return $"解除自己身上的負面效果！（{payload}）";
+        if (TryBetween(s, "You were ", "! Get cleansed fast.", out payload))
+            return $"你受到「{payload}」影響，盡快解除！";
+        if (TryBetween(s, "Cleanse ", ")", out payload))
+        {
+            var split = payload.IndexOf("! (", StringComparison.Ordinal);
+            if (split > 0 && split + 3 < payload.Length)
+                return $"解除 {payload[..split]} 的負面效果！（{payload[(split + 3)..]}）";
+        }
+        if (TryBetween(s, "Cleanse ", "!", out payload))
+            return $"解除 {payload} 的負面效果！";
+        if (TryBetween(s, "Dispel ", "!", out payload))
+            return $"驅散 {payload} 的增益！";
+        if (TryBetween(s, "Target ", "!", out payload))
+            return $"選取 {payload}！";
+        if (TryBetween(s, "Big hit on ", "!", out payload))
+            return $"{payload} 即將受到重擊！";
+        if (TryBetween(s, "Tankbuster on ", "", out payload))
+            return $"死刑目標：{payload}";
+        if (TryBetween(s, "Partner: ", "s", out payload))
+        {
+            var split = payload.LastIndexOf(" in ", StringComparison.Ordinal);
+            if (split > 0 && Digits(payload[(split + 4)..]))
+                return $"搭檔：{payload[..split]}（剩餘 {payload[(split + 4)..]} 秒）";
+        }
+
+        // Preserve the source formatter's f1 exactly; there is no timer calculation here.
+        var timer = s.LastIndexOf(" in ", StringComparison.Ordinal);
+        if (timer > 0 && s[^1] == 's' && s.Length >= timer + 8)
+        {
+            var seconds = s[(timer + 4)..^1];
+            if (seconds[^2] is '.' or ',' && char.IsAsciiDigit(seconds[^1]) && Digits(seconds[..^2]))
+            {
+                var label = s[..timer] switch
+                {
+                    "Cell breaks" => "地磚碎裂",
+                    "Knockback" => "擊退",
+                    "Hit" => "受擊",
+                    "Dodge forward" => "向前閃避",
+                    "Dodge backward" => "向後閃避",
+                    _ => null
+                };
+                if (label != null)
+                    return $"{seconds} 秒後{label}";
+            }
+        }
+
+        if (TryBetween(s, "Tankbuster x", "", out payload) && Digits(payload))
+            return $"死刑 ×{payload}";
+        if (TryBetween(s, "Minimize movement! ", "/8 stacks", out payload) && Digits(payload))
+            return $"盡量減少移動！（{payload}/8 層）";
+        if (TryBetween(s, "Wave Cannon conga spot #", " (W->E)", out payload) && Digits(payload))
+            return $"Wave Cannon 排隊位置：第 {payload} 位（由西往東）";
+        if (TryBetween(s, "Limit Cut #", ": Stand on green spot", out payload) && Digits(payload))
+            return $"Limit Cut 第 {payload} 號：站到綠色標記";
+        if (TryBetween(s, "Your order: ", "", out payload))
+        {
+            const string delimiter = ", current order: ";
+            var split = payload.IndexOf(delimiter, StringComparison.Ordinal);
+            if (split > 0 && Digits(payload[..split]) && Digits(payload[(split + delimiter.Length)..]))
+                return $"你的順序：{payload[..split]}，目前順序：{payload[(split + delimiter.Length)..]}";
+        }
+        if (TryBetween(s, "Order: ", "", out payload))
+        {
+            const string delimiter = ", position: ";
+            var split = payload.IndexOf(delimiter, StringComparison.Ordinal);
+            if (split > 0 && Digits(payload[..split]) && Digits(payload[(split + delimiter.Length)..]))
+                return $"順序：{payload[..split]}，位置：{payload[(split + delimiter.Length)..]}";
+        }
+        var colon = s.IndexOf(": ", StringComparison.Ordinal);
+        if (colon > 0 && Digits(s[(colon + 2)..]))
+        {
+            var label = s[..colon] switch
+            {
+                "Order" => "順序",
+                "Bait order" => "引導順序",
+                "Spotlight order" => "聚光燈順序",
+                "Break order" => "打破順序",
+                "Jump order" => "跳躍順序",
+                "Remaining stacks" => "剩餘層數",
+                "Allies in radius" => "範圍內的隊友人數",
+                "Group" => "組別",
+                _ => null
+            };
+            if (label != null)
+                return $"{label}：{s[(colon + 2)..]}";
+        }
+        return null;
+    }
+
     private static string TranslateCast(string source)
     {
         if (Text.TryGetValue(source, out var exact))
             return exact;
+
+        if (GeneratedHint(source) is { } generated)
+            return generated;
 
         // CastInterruptHint: keep the client-supplied caster name and optional suffix.
         var bang = source.IndexOf('!');

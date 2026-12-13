@@ -41,6 +41,8 @@ for key, counts in sets.items():
         known = known | options
     if key == "track":
         known = known | set(re.findall(r'"([^"\n]+)" => ActionID.MakeSpell', planner.split("private static ActionID TrackAction")[1].split("internal static string TrackText")[0]))
+    if key == "track":
+        known = known | set(re.findall(r'"([^"\n]+)" => \(ActionID.MakeSpell', planner.split("private static string? PairedTrackText")[1].split("internal static string TrackText")[0]))
     remaining = Counter({k: v for k, v in counts.items() if k not in known})
     print(f"Inventory {key}: {len(counts)} distinct, {sum(counts.values())} occurrences, {len(remaining)} unmatched distinct, {sum(remaining.values())} unmatched occurrences")
     for s, n in remaining.most_common(90):
@@ -51,6 +53,9 @@ checks = {
     "AI/AIManagementWindow.cs": ["自動走位：關閉{_windowID}", "自動走位：{(_manager.Beh", "移動至 {destination.X:f1}"],
     "RebornUI/Settings/HomePage.cs": ["提供戰鬥雷達、自動走位與技能冷卻規劃", "不要同時載入 VBM 和 BMR"],
     "Config/ConfigUI.cs": ["_tabs.Select(TabCaption(name))", 'TabCaption("Supported fights")', "Translate(props.Label)", "Translate(props.Tooltip)"],
+    "RebornUI/TraditionalChineseUi.cs": ["GeneratedHint(source)", "TranslateCast(source[..(start - 1)])"],
+    "Components/CleansableDebuff.cs": ["Cleanse {_affected[i].Name}! ({Noun})"],
+    "Components/Dispel.cs": ["Dispel {Targets[0].Name}!"],
     "Util/UIText.cs": ["TraditionalChineseUi.TranslateHint(text)"],
     "BossModule/BossModule.cs": ["UIText.DrawHint(hints[i]", "UIText.DrawHint(hint.Item1"],
     "BossModule/ZoneModule.cs": ["UIText.DrawHint(hints[i]"],
@@ -64,7 +69,7 @@ checks = {
         'TryGetPropertyValue("payload"', 'ContainsKey("Encounter")',
     ],
     "Autorotation/UIPresetEditor.cs": ["顯示隱藏欄位###Show hidden tracks", "UIStrategyValue.TrackText(ms.Definition.Configs[i])"],
-    "Autorotation/UIStrategyValue.cs": ["ImGui.TextWrapped(UIStrategyValue.TrackText(config))", "OptionText(cfg, opt.UIName)"],
+    "Autorotation/UIStrategyValue.cs": ["ImGui.TextWrapped(UIStrategyValue.TrackText(config))", "OptionText(cfg, opt.UIName)", "PairedTrackText(track, BossMod.RebornUI.OfficialTraditionalNames.ActionName)"],
     "RebornUI/Settings/SettingsRenderer.cs": ["TraditionalChineseUi.Translate(field.Label)", "TraditionalChineseUi.Translate(field.Tooltip)"],
 }
 for file, markers in checks.items():
@@ -73,3 +78,37 @@ for file, markers in checks.items():
         if marker not in data:
             raise AssertionError(f"{file}: missing display path or identifier {marker!r}")
 print(f"Passed: {sum(map(len, checks.values()))} source wiring and compatibility checks.")
+
+# Scope the review to visible, interpolated combat hints and paired skill track declarations.
+# Do not read player data, serialize translated values, or infer IDs from text.
+def inventory_dynamic():
+    seen = set()
+    paired = []
+    for path in sorted(root.rglob("*.cs")):
+        rel = path.relative_to(root).as_posix()
+        if not rel.startswith(("Components/", "Modules/", "Autorotation/")):
+            continue
+        data = path.read_text(encoding="utf-8-sig")
+        for n, line in enumerate(data.splitlines(), start=1):
+            code = line.strip()
+            if code.startswith("//"):
+                continue
+            if rel.startswith("Autorotation/"):
+                if "[Track(" in code and ' / ' in code:
+                    paired.append(code)
+                continue
+            if '$"' not in code or not ("hints.Add(" in code or "Hint =" in code or "Hint(" in code):
+                continue
+            skel = re.sub(r"{[^{}]*}", "{}", code)
+            if not re.search("[A-Za-z]{2}", skel.split('$"',1)[-1].rsplit('"',1)[0]):
+                continue
+            seen.add(skel)
+    print("Dynamic candidates (distinct line templates, not runtime coverage):", len(seen))
+    print(f"Compound declarations: {len(paired)}; with explicit Actions: {sum('Actions = [' in p for p in paired)}")
+    for declaration in paired:
+        name = declaration.split('"')[1]
+        found = f'"{name}" => (ActionID.MakeSpell' in planner
+        if found != ('Actions = [' in declaration):
+            raise AssertionError(f"Missing/unverified paired track: {name}")
+    print("Passed: paired label declarations with and without registered actions.")
+inventory_dynamic()
