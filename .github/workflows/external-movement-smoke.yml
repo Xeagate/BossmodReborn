@@ -1,0 +1,48 @@
+name: External movement safety
+on:
+  pull_request:
+    branches:
+      - main
+      - release/zh-tw-0.1.0.6
+    paths:
+      - 'BossMod/AI/**'
+      - 'BossMod/Framework/IPCProvider.cs'
+      - 'tests/ExternalMovementLease/**'
+      - '.github/workflows/external-movement-smoke.yml'
+  push:
+    branches:
+      - audit/owned-external-full-movement
+permissions:
+  contents: read
+jobs:
+  lease-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/ExternalMovementLease/ExternalMovementLease.csproj -c Release
+  native-plugin-compile:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install Dalamud reference assemblies
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
+          Expand-Archive -Force latest.zip -DestinationPath "$env:AppData\XIVLauncher\addon\Hooks\dev"
+      - name: Compile native plugin without publishing
+        run: >
+          dotnet build BossMod/BossModReborn.csproj -c Release
+          -p:AssemblyVersion=0.1.0.6 -p:FileVersion=0.1.0.6
+          -p:PackageVersion=0.1.0.6 -p:InformationalVersion=0.1.0.6
+          --output .\build
