@@ -2,7 +2,7 @@ name: Build
 on:
   pull_request:
     branches:
-      - release/zh-tw-0.1.0.9
+      - release/zh-tw-0.1.0.10
 permissions:
   contents: read
 jobs:

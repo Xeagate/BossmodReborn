@@ -40,7 +40,7 @@ for key, counts in sets.items():
     if key == "planner":
         known = known | options
     if key == "track":
-        known |= set(re.findall(r'"([^"\n]+)" when Matches\(', planner))
+        known = known | set(re.findall(r'"([^"\n]+)" when Matches\(', planner))
         known = known | set(re.findall(r'"([^"\n]+)" => ActionID.MakeSpell', planner.split("private static ActionID TrackAction")[1].split("internal static string TrackText")[0]))
     if key == "track":
         known = known | set(re.findall(r'"([^"\n]+)" => \(ActionID.MakeSpell', planner.split("private static string? PairedTrackText")[1].split("internal static string TrackText")[0]))
@@ -113,3 +113,15 @@ def inventory_dynamic():
             raise AssertionError(f"Missing/unverified paired track: {name}")
     print("Passed: paired label declarations with and without registered actions.")
 inventory_dynamic()
+
+# Include actual rendered field and enum declarations; no in-place translation of source metadata.
+for duty in ("DMU", "FRU"):
+    source = (root / f"Modules/Dawntrail/Ultimate/{duty}/{duty}Config.cs").read_text(encoding="utf-8-sig")
+    labels = {entry for line in source.splitlines() if line.strip().startswith(("[PropertyDisplay(", "[SectionStart(")) for entry in entries(line)}
+    unmatched = labels - translated - {"LPDU", "S>D>A"}
+    if unmatched:
+        raise AssertionError(f"Review new {duty} settings: {sorted(unmatched)}")
+    print(f"Passed: {duty} field, enum and tooltip inventory.")
+for path, marker in (("Config/ConfigUI.cs", "UICombo.Bool(label, RebornUI.TraditionalChineseUi.DisplayChoices(combo.Values), ref v)"),
+                     ("RebornUI/Settings/SettingsRenderer.cs", "DrawComboRow(row, ref index, TraditionalChineseUi.DisplayChoices(options))")):
+    assert marker in (root / path).read_text(encoding="utf-8-sig"), path
