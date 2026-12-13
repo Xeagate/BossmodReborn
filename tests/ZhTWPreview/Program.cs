@@ -448,3 +448,53 @@ Equal("前往高溫象限！", translate("Go to a hot quadrant!"));
 Equal("分散並接下扇形攻擊！（剩餘 2.3 秒）", translate("Spread and get hit by cone! 2.3s left"));
 Equal("ABC: Go to center!", translate("ABC: Go to center!"));
 Console.WriteLine("Passed: 46 action sequences, 9 planner choices, 49 encounter hints, fallback and timing cases.");
+
+Equal("P1 Graven Image 1：攻略方式", label("P1 Graven Image 1 strategy"));
+Equal("由西向東依序排列", label("Conga order is West to East"));
+Equal("Kefka Bin（北美）", label("Kefka Bin (NA)"));
+Equal("P1 Graven Image 3：攻略方式", label("P1 Graven Image 3 strategy"));
+Equal("P2 Forsaken：攻略方式", label("P2 Forsaken strategy"));
+Equal("P2 Trine：攻略方式", label("P2 Trine strategy"));
+Equal("P3 Crystals：攻略方式", label("P3 Crystals strategy"));
+Equal("順時針", label("Clockwise"));
+Equal("逆時針", label("Counter-Clockwise"));
+Equal("朝外", label("Outward"));
+Equal("Kefka Bin（北美）：第 1 組左／第 2 組右", label("Kefka Bin (NA) - G1 Left / G2 Right"));
+Equal("P4 Kefka Says：機制提示", label("P4 Kefka Says hints"));
+Equal("P5 Maddening Orchestra：第二波引導優先順序（左 → 中 → 右）", label("P5 Maddening Orchestra Wave 2 bait priority (Left -> Mid -> Right)"));
+Equal("P1 RevoltingRuinIII：一律以場地正北為基準？", label("P1 RevoltingRuinIII always around true north?"));
+Equal("負責第一次引導 Hyperdrive 的坦克", label("Tank assigned to bait the first Hyperdrive"));
+Equal("P1 Bound of Faith（小隊連線）：分組與補位優先順序（數字小者補位）", label("P1 Bound of Faith (light party tethers): group assignments & flex priority (lower number flexes)"));
+Equal("P1 Explosions：補塔順序（數字小者往北）", label("P1 Explosions: tower fill priority (lower number goes north)"));
+Equal("P2 Diamond Dust：坦補移往逆時針方向的斜角", label("P2 Diamond Dust: supports go to CCW intercardinal"));
+Equal("P2 Light Rampant：排隊站位（數字小者靠西，假設順時針旋轉）", label("P2 Light Rampant: conga spots (lower numbers to the west, assume CW rotation)"));
+Equal("P3 Apocalypse：第 1 組自北逆時針、第 2 組自東北順時針，衝突時數字小者補位", label("P3 Apocalypse: assignments (G1 CCW from N, G2 CW from NE, in case of conflict 'lower' number flexes)"));
+Equal("P4 Darklit Dragonsong：優先度較低者站在較順時針側，最低優先度的坦補踩北塔", label("P4 Darklit Dragonsong: assignments (lower prio stays more clockwise, lowest prio support takes N tower)"));
+Equal("P4 Crystallize Time：爪子站位分配（優先度較低者往西）", label("P4 Crystallize Time: assignments for claws (lower prio goes west)"));
+Equal("P2 Mirror Mirror：第一次扇形分散站位（從首領望向藍鏡）", label("P2 Mirror Mirror: spread spots for first proteans (looking from boss toward blue mirror)"));
+Equal("P3 Apocalypse：第 1 組第一次黑水方向（第 2 組相反）", label("P3 Apocalypse: dark water 1 direction for group 1 (group 2 is opposite)"));
+Equal("P5 Polarizing Strikes：引導順序", label("P5 Polarizing Strikes: bait order"));
+Equal("僅供 AI 使用的設定", label("AI-only settings"));
+Equal("攻略設定", label("Strategy Settings"));
+Equal("AI 設定", label("AI Settings"));
+Equal("P4 Kefka Says hints - personal", label("P4 Kefka Says hints - personal"));
+var choices = ui.GetMethod("DisplayChoices", BindingFlags.NonPublic | BindingFlags.Static)!
+    .CreateDelegate<Func<string[], string[]>>();
+void VerifyPair(string left, string right, string off, string on)
+{
+    string[] source = [left, right];
+    var display = choices(source);
+    Equal(off, display[0]);
+    Equal(on, display[1]);
+    Equal(left, source[0]);
+    Equal(right, source[1]);
+    string[] reversed = [right, left];
+    if (!ReferenceEquals(reversed, choices(reversed)))
+        throw new InvalidOperationException("Unexpected replacement of a differently ordered pair.");
+}
+VerifyPair("Supports CW, DD CCW", "Supports CCW, DD CW", "坦補順時針，輸出逆時針", "坦補逆時針，輸出順時針");
+VerifyPair("CW", "CCW", "順時針", "逆時針");
+VerifyPair("DD", "Supports", "輸出", "坦補");
+VerifyPair("MT", "OT", "主坦（MT）", "副坦（OT）");
+Equal("MT", choices(["MT", "OT", "other"])[0]);
+Console.WriteLine("Passed: 28 DMU/FRU captions and tooltips, 4 ordered Boolean choices, unknown and custom cases.");

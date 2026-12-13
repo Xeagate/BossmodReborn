@@ -571,7 +571,7 @@ public sealed class ConfigUI : IDisposable
         var combo = member.Combo;
         if (combo != null)
         {
-            if (UICombo.Bool(label, combo.Values, ref v))
+            if (UICombo.Bool(label, RebornUI.TraditionalChineseUi.DisplayChoices(combo.Values), ref v))
             {
                 member.Setter(node, v);
                 return true;

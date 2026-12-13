@@ -496,7 +496,7 @@ internal static class SettingsRenderer
         if (field.Options is { Length: >= 2 } options)
         {
             var index = v ? 1 : 0;
-            if (DrawComboRow(row, ref index, options))
+            if (DrawComboRow(row, ref index, TraditionalChineseUi.DisplayChoices(options)))
             {
                 field.Meta.Setter(node, index != 0);
                 return true;
