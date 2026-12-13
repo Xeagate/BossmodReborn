@@ -72,13 +72,18 @@ sealed class AIManager : IDisposable
     private ExternalMovementLease externalMovement;
     private AIBehaviour? externalMovementBehaviour;
     private AIMovementMode? externalMovementConfigMode;
+    private uint externalMovementTerritory;
+    private ulong externalMovementPlayer;
 
     private bool MayRunExternalMovement() =>
         !Service.ClientState.IsPvP && !WorldState.Client.Flying && !_config.ForbidMovement &&
         MasterSlot == PartyState.PlayerSlot && _config.FollowSlot == PartyState.PlayerSlot && !_config.FocusTargetMaster &&
         (externalMovementConfigMode is null || _config.MovementMode == externalMovementConfigMode) &&
         AiPreset == null && Autorot.Preset == null && string.IsNullOrEmpty(_config.AIAutorotPresetName) &&
-        WorldState.Party.Player() is { InCombat: true, IsDead: false } &&
+        WorldState.Party.Player() is { InCombat: true, IsDead: false, InstanceID: > 0 } player &&
+        Service.ClientState.TerritoryType != 0 &&
+        (externalMovementBehaviour is null || externalMovementTerritory == Service.ClientState.TerritoryType &&
+            externalMovementPlayer == player.InstanceID) &&
         !WorldState.Party.Members[PartyState.PlayerSlot].InCutscene;
 
     public bool TryStartExternalMovement(Guid claim)
@@ -89,6 +94,8 @@ sealed class AIManager : IDisposable
             return false;
         // Full is a property of this owned behavior, not a change to AIConfig.
         externalMovementConfigMode = _config.MovementMode;
+        externalMovementTerritory = Service.ClientState.TerritoryType;
+        externalMovementPlayer = WorldState.Party.Player()!.InstanceID;
         externalMovementBehaviour = Beh = new(Controller, Autorot, null, externalMovementOnly: true);
         _wndAI.UpdateTitle();
         return true;
@@ -113,6 +120,8 @@ sealed class AIManager : IDisposable
         var ours = externalMovementBehaviour;
         externalMovementBehaviour = null;
         externalMovementConfigMode = null;
+        externalMovementTerritory = 0;
+        externalMovementPlayer = 0;
         externalMovement.Clear();
         if (ours == null) return;
         ours.Dispose();
