@@ -73,3 +73,31 @@ for file, markers in checks.items():
         if marker not in data:
             raise AssertionError(f"{file}: missing display path or identifier {marker!r}")
 print(f"Passed: {sum(map(len, checks.values()))} source wiring and compatibility checks.")
+
+# Scope the review to visible, interpolated combat hints and paired skill track declarations.
+# Do not read player data, serialize translated values, or infer IDs from text.
+def inventory_dynamic():
+    seen = {}
+    for path in sorted(root.rglob("*.cs")):
+        rel = path.relative_to(root).as_posix()
+        if not rel.startswith(("Components/", "Modules/", "Autorotation/")):
+            continue
+        data = path.read_text(encoding="utf-8-sig")
+        for n, line in enumerate(data.splitlines(), start=1):
+            code = line.strip()
+            if code.startswith("//"):
+                continue
+            if rel.startswith("Autorotation/"):
+                if "[Track(" in code and ' / ' in code:
+                    print(f"Compound {path.stem}:{n} {code[:220]}")
+                continue
+            if '$"' not in code or not ("hints.Add(" in code or "Hint =" in code or "Hint(" in code):
+                continue
+            skel = re.sub(r"{[^{}]*}", "{}", code)
+            if not re.search("[A-Za-z]{2}", skel.split('$"',1)[-1].rsplit('"',1)[0]):
+                continue
+            seen.setdefault(skel, (path.stem, n, code))
+    print("Dynamic candidates (distinct line templates, not runtime coverage):", len(seen))
+    for path, n, code in list(seen.values())[:120]:
+        print(f"Dynamic {path}:{n} {code[:190]}")
+inventory_dynamic()
