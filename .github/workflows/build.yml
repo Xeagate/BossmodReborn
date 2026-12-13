@@ -64,8 +64,10 @@ jobs:
               with urllib.request.urlopen(url + name, timeout=60) as res:
                   assert res.status == 200
                   return res.read()
-          with urllib.request.urlopen("https://raw.githubusercontent.com/Xeagate/BossmodReborn/${{ github.event.pull_request.head.sha }}/repo.json", timeout=40) as r:
+          with urllib.request.urlopen("https://raw.githubusercontent.com/Xeagate/BossmodReborn/plugin-dist/repo.json", timeout=40) as r:
               [entry] = json.load(r)
+              assert r.status == 200
+              print("Verified public opt-in plugin-dist/repo.json HTTP 200")
           assert entry["DownloadLinkInstall"] == entry["DownloadLinkUpdate"] == url + "latest.zip"
           assert not entry["IsTestingExclusive"] and not entry["IsHide"]
           with urllib.request.urlopen("https://kamori.goats.dev/Plugin/PluginMaster", timeout=45) as r:
