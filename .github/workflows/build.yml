@@ -49,3 +49,31 @@ jobs:
           path: preview/*
           if-no-files-found: error
           retention-days: 7
+
+  CheckPublishedPreview:
+    if: github.repository == 'Xeagate/BossmodReborn' && github.head_ref == 'preview/zh-tw-0.1.0.5-candidate'
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the public preview package without credentials and verify its digest and contents
+        shell: python
+        run: |
+          import hashlib, io, json, urllib.request, zipfile
+          url = "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.5/"
+          def read(name):
+              with urllib.request.urlopen(url + name, timeout=60) as res:
+                  assert res.status == 200
+                  return res.read()
+          data = read("latest.zip")
+          sha = hashlib.sha256(data).hexdigest()
+          assert read("SHA256.txt").decode().split() == [sha, "latest.zip"]
+          assert sha == "802885971228b0a65438f882573336d4dfacb287efd2a204066d48780500f5a1"
+          with zipfile.ZipFile(io.BytesIO(data)) as pkg:
+              assert pkg.testzip() is None
+              assert set(pkg.namelist()) == {"BossModReborn.dll", "BossModReborn.json", "RebornMaterial.dll", "DefaultRotationPresets.json", "RebornPresets.json", "LICENSE.txt", "RELEASE.zh-TW.md"}
+              manifest = json.loads(pkg.read("BossModReborn.json").decode("utf-8-sig"))
+              assert manifest["AssemblyVersion"] == "0.1.0.5"
+              assert manifest["DalamudApiLevel"] == 15
+              assert manifest["InternalName"] == "BossModReborn"
+              assert "不可同時載入" in pkg.read("RELEASE.zh-TW.md").decode("utf-8-sig")
+              print(f"Public ZIP verified: HTTP 200, {len(data)} bytes, 0.1.0.5, API 15, SHA256 {sha}")
