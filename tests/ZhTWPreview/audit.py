@@ -40,6 +40,7 @@ for key, counts in sets.items():
     if key == "planner":
         known = known | options
     if key == "track":
+        known |= set(re.findall(r'"([^"\n]+)" when Matches\(', planner))
         known = known | set(re.findall(r'"([^"\n]+)" => ActionID.MakeSpell', planner.split("private static ActionID TrackAction")[1].split("internal static string TrackText")[0]))
     if key == "track":
         known = known | set(re.findall(r'"([^"\n]+)" => \(ActionID.MakeSpell', planner.split("private static string? PairedTrackText")[1].split("internal static string TrackText")[0]))
