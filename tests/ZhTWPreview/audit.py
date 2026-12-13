@@ -1,0 +1,75 @@
+"""Conservative inventory of single-line English display candidates; not translation coverage."""
+from collections import Counter
+from pathlib import Path
+import re
+
+root = Path("BossMod")
+ui = (root / "RebornUI/TraditionalChineseUi.cs").read_text(encoding="utf-8-sig")
+translated = set(re.findall(r'^\s*\["([^"]+)"\] = "', ui.split("DutyNames =")[0], re.M))
+planner = (root / "Autorotation/UIStrategyValue.cs").read_text(encoding="utf-8-sig")
+options = set(re.findall(r'"([^"\n]+)" (?:or |when |=> )', planner))
+literals = re.compile(r'(\$?)"((?:\\.|[^"\\])*)"')
+def valid(s):
+    return re.search(r'[A-Za-z]{3}', s) and not re.search(r"[\u3400-\u9fff{}]", s)
+def entries(source):
+    return [s.split("##")[0] for dollar, s in literals.findall(source) if not dollar and "\\" not in s and valid(s.split("##")[0])]
+
+sets = {k: Counter() for k in ("shared", "ultimate", "encounter", "metadata", "planner", "track", "ui")}
+for path in sorted(root.rglob("*.cs")):
+    rel = path.relative_to(root).as_posix()
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        if line.lstrip().startswith("//"):
+            continue
+        code = line.split("//")[0]
+        if ("hints.Add(" in code or "Hint(" in code or "string hint =" in code) and rel.startswith(("Components/", "Modules/")):
+            group = "shared" if rel.startswith("Components/") else ("ultimate" if "/Ultimate/" in rel else "encounter")
+            sets[group].update(entries(code))
+        if "[PropertyDisplay(" in code or "[ConfigDisplay(" in code or "[PropertyCombo(" in code:
+            sets["metadata"].update(entries(code))
+        if ".AddOption(" in code and rel.startswith("Autorotation/"):
+            sets["planner"].update(entries(code)[1:])
+        if "[Option(" in code and rel.startswith("Autorotation/"):
+            sets["planner"].update(entries(code)[:1])
+        if "[Track(" in code and rel.startswith("Autorotation/"):
+            sets["track"].update(entries(code)[:1])
+        if rel.startswith(("Autorotation/UI","Autorotation/StrategyRenderer","RebornUI/","Timeline/","BossModule/BossModulePrePullHintsWindow","BossModule/BossModuleConfigWindow","AI/AIManagementWindow","Config/ConfigUI")) and re.search(r'(?:ImGui|M3Widgets|M3Text|UIMisc|ImRaii)\.(?:Button|Banner|Draw|Text\w*|RadioButton|Checkbox|InputText|Selectable|TableSetupColumn|RowSwitch|MenuItem|TreeNode|BeginMenu|CollapsingHeader)\(', code):
+            sets["ui"].update(entries(code))
+
+for key, counts in sets.items():
+    known = set() if key == "ui" else translated
+    if key == "planner":
+        known = known | options
+    if key == "track":
+        known = known | set(re.findall(r'"([^"\n]+)" => ActionID.MakeSpell', planner.split("private static ActionID TrackAction")[1].split("internal static string TrackText")[0]))
+    remaining = Counter({k: v for k, v in counts.items() if k not in known})
+    print(f"Inventory {key}: {len(counts)} distinct, {sum(counts.values())} occurrences, {len(remaining)} unmatched distinct, {sum(remaining.values())} unmatched occurrences")
+    for s, n in remaining.most_common(90):
+        print(f"Review {key}: {n} {s[:140]}")
+
+# Check the production call sites, not just the lookup function.
+checks = {
+    "AI/AIManagementWindow.cs": ["自動走位：關閉{_windowID}", "自動走位：{(_manager.Beh", "移動至 {destination.X:f1}"],
+    "RebornUI/Settings/HomePage.cs": ["提供戰鬥雷達、自動走位與技能冷卻規劃", "不要同時載入 VBM 和 BMR"],
+    "Config/ConfigUI.cs": ["_tabs.Select(TabCaption(name))", 'TabCaption("Supported fights")', "Translate(props.Label)", "Translate(props.Tooltip)"],
+    "Util/UIText.cs": ["TraditionalChineseUi.TranslateHint(text)"],
+    "BossModule/BossModule.cs": ["UIText.DrawHint(hints[i]", "UIText.DrawHint(hint.Item1"],
+    "BossModule/ZoneModule.cs": ["UIText.DrawHint(hints[i]"],
+    "BossModule/BossModulePrePullHintsWindow.cs": [
+        "M3Text.Bullet(RebornUI.TraditionalChineseUi.TranslateHint(hints[i]))",
+        "ImGui.TextUnformatted(RebornUI.TraditionalChineseUi.TranslateHint(hints[i]))",
+    ],
+    "Autorotation/UIPlanEditorWindow.cs": ["儲存###Save", "刪除###Delete"],
+    "Autorotation/UIPresetDatabaseEditor.cs": [
+        "另存副本###Save as copy", "尚未儲存的變更###Unsaved modifications",
+        'TryGetPropertyValue("payload"', 'ContainsKey("Encounter")',
+    ],
+    "Autorotation/UIPresetEditor.cs": ["顯示隱藏欄位###Show hidden tracks", "UIStrategyValue.TrackText(ms.Definition.Configs[i])"],
+    "Autorotation/UIStrategyValue.cs": ["ImGui.TextWrapped(UIStrategyValue.TrackText(config))", "OptionText(cfg, opt.UIName)"],
+    "RebornUI/Settings/SettingsRenderer.cs": ["TraditionalChineseUi.Translate(field.Label)", "TraditionalChineseUi.Translate(field.Tooltip)"],
+}
+for file, markers in checks.items():
+    data = (root / file).read_text(encoding="utf-8-sig")
+    for marker in markers:
+        if marker not in data:
+            raise AssertionError(f"{file}: missing display path or identifier {marker!r}")
+print(f"Passed: {sum(map(len, checks.values()))} source wiring and compatibility checks.")

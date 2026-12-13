@@ -8,14 +8,14 @@ public sealed class UIRotationModule
     public static void DescribeModule(Type type, RotationModuleDefinition definition)
     {
         ImGui.TextUnformatted(definition.DisplayName);
-        ImGui.TextUnformatted(definition.Description);
+        ImGui.TextUnformatted(BossMod.RebornUI.TraditionalChineseUi.Translate(definition.Description));
         ImGui.TextUnformatted($"L{definition.MinLevel}-{definition.MaxLevel} {string.Join(" ", GetClasses(definition))}");
-        ImGui.TextUnformatted($"Author/contributors: {definition.Author}");
-        ImGui.TextUnformatted($"Quality: {(int)definition.Quality}/{(int)RotationModuleQuality.Count - 1} {GeneratedEnumMetadata.For(definition.Quality).Attribute<PropertyDisplayAttribute>()?.Label ?? ""}");
+        ImGui.TextUnformatted($"作者／貢獻者： {definition.Author}");
+        ImGui.TextUnformatted($"成熟度： {(int)definition.Quality}/{(int)RotationModuleQuality.Count - 1} {BossMod.RebornUI.TraditionalChineseUi.Translate(GeneratedEnumMetadata.For(definition.Quality).Attribute<PropertyDisplayAttribute>()?.Label ?? "")}");
         using (ImRaii.Disabled())
         {
-            ImGui.TextUnformatted($"Class: {type.FullName}");
-            ImGui.TextUnformatted($"Order group: {definition.Order}");
+            ImGui.TextUnformatted($"類別： {type.FullName}");
+            ImGui.TextUnformatted($"排序群組： {definition.Order}");
         }
     }
 

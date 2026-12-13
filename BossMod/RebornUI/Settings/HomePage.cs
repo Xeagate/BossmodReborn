@@ -60,10 +60,10 @@ internal sealed class HomePage(DirectoryInfo? replayDir, Action<string> navigate
             ImGui.SameLine(0f, M3.Space3);
             using (ImRaii.Group())
             {
-                M3Text.Draw("BossMod Reborn (BMR) provides fight radars, automovement, and cooldown planning. Each feature can be turned on and off on its own, and support is available on the Combat Reborn Discord.", M3TextStyle.Body, true);
+                M3Text.Draw("BossMod Reborn（BMR）提供戰鬥雷達、自動走位與技能冷卻規劃。每項功能都能獨立開關，原版 BMR 的相關問題可到 Combat Reborn Discord 尋求協助。", M3TextStyle.Body, true);
             }
             ImGui.Dummy(new(0f, M3.Space1));
-            M3Widgets.Banner("##home_fork", "This is a fork of the original BossMod (VBM). Only ask for support on the Combat Reborn Discord, and don't load VBM and BMR at the same time: the consequences are unexplored and unsupported.",
+            M3Widgets.Banner("##home_fork", "BMR 是原版 BossMod（VBM）的分支。BMR 的支援請洽 Combat Reborn Discord，不要同時載入 VBM 和 BMR；兩者並用的影響尚未驗證，也不提供支援。",
                 M3Severity.Warning, FontAwesomeIcon.ExclamationTriangle);
         }
 
@@ -144,7 +144,7 @@ internal sealed class HomePage(DirectoryInfo? replayDir, Action<string> navigate
         catch (Exception e)
         {
             Service.Log($"Error opening link {link}: {e}");
-            return $"Failed to open link '{link}', open it manually in the browser.";
+            return $"無法開啟「{link}」，請在瀏覽器中手動開啟。";
         }
     }
 
@@ -152,7 +152,7 @@ internal sealed class HomePage(DirectoryInfo? replayDir, Action<string> navigate
     {
         if (!dir.Exists)
         {
-            return $"Directory '{dir}' not found.";
+            return $"找不到資料夾「{dir}」。";
         }
 
         try
@@ -163,7 +163,7 @@ internal sealed class HomePage(DirectoryInfo? replayDir, Action<string> navigate
         catch (Exception e)
         {
             Service.Log($"Error opening directory {dir}: {e}");
-            return $"Failed to open folder '{dir}', open it manually.";
+            return $"無法開啟資料夾「{dir}」，請手動開啟。";
         }
     }
 }

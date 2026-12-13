@@ -32,7 +32,7 @@ public sealed class UIPresetDatabaseEditor(RotationDatabase rotationDB)
         }
         else
         {
-            ImGui.TextUnformatted("Select preset to edit or create a new one.");
+            ImGui.TextUnformatted("選擇要編輯的預設方案，或建立新方案。");
         }
     }
 
@@ -46,32 +46,32 @@ public sealed class UIPresetDatabaseEditor(RotationDatabase rotationDB)
             return;
         }
 
-        ImGui.OpenPopup("Unsaved modifications"); // TODO: why do i have to do it every frame???
+        ImGui.OpenPopup("尚未儲存的變更###Unsaved modifications"); // TODO: why do i have to do it every frame???
         var modalOpen = true;
-        using var modal = ImRaii.PopupModal("Unsaved modifications", ref modalOpen, ImGuiWindowFlags.AlwaysAutoResize);
+        using var modal = ImRaii.PopupModal("尚未儲存的變更###Unsaved modifications", ref modalOpen, ImGuiWindowFlags.AlwaysAutoResize);
         if (!modal)
             return;
-        ImGui.TextUnformatted($"Currently opened preset {_selectedPreset?.Preset.Name} has unsaved modifications.");
-        ImGui.TextUnformatted("To select a new preset, you need to either save or discard them.");
-        ImGui.TextUnformatted("How do you want to proceed?");
+        ImGui.TextUnformatted($"「{_selectedPreset?.Preset.Name}」有尚未儲存的變更。");
+        ImGui.TextUnformatted("切換方案前，請先儲存或捨棄變更。");
+        ImGui.TextUnformatted("要怎麼處理？");
         if (DrawSaveCurrentPresetButton())
         {
             SaveCurrentPreset();
             CompleteChangeCurrentPreset();
         }
         ImGui.SameLine();
-        if (UIMisc.Button("Save as copy", _selectedPresetIndex < 0, "Can't save new preset as copy"))
+        if (UIMisc.Button("另存副本###Save as copy", _selectedPresetIndex < 0, "新方案不能另存副本"))
         {
             SaveCurrentPresetAsCopy();
             CompleteChangeCurrentPreset();
         }
         ImGui.SameLine();
-        if (ImGui.Button("Discard"))
+        if (ImGui.Button("捨棄變更###Discard"))
         {
             CompleteChangeCurrentPreset();
         }
         ImGui.SameLine();
-        if (ImGui.Button("Cancel") || !modalOpen)
+        if (ImGui.Button("取消###Cancel") || !modalOpen)
         {
             _pendingSelectPresetIndex = -1;
         }
@@ -82,14 +82,11 @@ public sealed class UIPresetDatabaseEditor(RotationDatabase rotationDB)
     private void DrawPresetSelector()
     {
         UIMisc.HelpMarker("""
-            To start using autorotation, create a *preset*.
-            Preset configures rotation *modules* and their *strategies*.
-            Module is a piece of code that evaluates game state and fills prioritized list of candidate actions.
-            The autorotation framework selects the highest priority action from the list to execute on next opportunity.
-            Each module can be further configured by a set of *strategies*, which customize different aspects of its behaviour.
-            For example, you might want to create a 'single target' and 'aoe' presets, which would use the same modules, but would configure their strategies differently.
-            You could optionally assign keyboard modifiers to each strategy value; such value would only be applied if modifier is held.
-            This allows you, for example, to set up preset so that it delays 2-minute burst if shift is held.
+            若要使用自動循環，請先建立「預設方案」。
+            在方案中選擇循環模組，並為每個模組設定策略。
+            模組會依戰況列出可施放的技能及其優先度，系統在下次能出手時會選擇優先度最高的技能。
+            你可以用同一組模組建立單體與範圍兩套方案，分別設定不同策略。
+            如果只想暫時切換策略，可以指定組合鍵，例如按住 Shift 時延後兩分鐘爆發。
             """);
         ImGui.SameLine();
 
@@ -101,7 +98,7 @@ public sealed class UIPresetDatabaseEditor(RotationDatabase rotationDB)
         }
 
         ImGui.SetNextItemWidth(200);
-        using (var combo = ImRaii.Combo("Preset", _selectedPreset == null ? "" : _selectedPresetIndex < 0 ? "<new>" : selectedPresetList[_selectedPresetIndex].Name))
+        using (var combo = ImRaii.Combo("預設方案###Preset", _selectedPreset == null ? "" : _selectedPresetIndex < 0 ? "〈新方案〉" : selectedPresetList[_selectedPresetIndex].Name))
         {
             if (combo)
             {
@@ -114,25 +111,25 @@ public sealed class UIPresetDatabaseEditor(RotationDatabase rotationDB)
         if (DrawSaveCurrentPresetButton())
             SaveCurrentPreset();
         ImGui.SameLine();
-        if (UIMisc.Button("Save as copy", _selectedPresetIndex < 0, "Can't save new preset as copy"))
+        if (UIMisc.Button("另存副本###Save as copy", _selectedPresetIndex < 0, "新方案不能另存副本"))
             SaveCurrentPresetAsCopy();
         ImGui.SameLine();
-        if (UIMisc.Button("Revert", 0, (!HaveUnsavedModifications, "Current preset is not modified"), (_selectedPresetIndex < 0, "No preset is selected")))
+        if (UIMisc.Button("還原###Revert", 0, (!HaveUnsavedModifications, "目前方案沒有變更"), (_selectedPresetIndex < 0, "尚未選擇方案")))
             RevertCurrentPreset();
         ImGui.SameLine();
-        if (UIMisc.Button("New", HaveUnsavedModifications, "Current preset is modified, save or discard changes"))
+        if (UIMisc.Button("新增###New", HaveUnsavedModifications, "請先儲存或捨棄目前方案的變更"))
             CreateNewPreset(-1, false);
         ImGui.SameLine();
-        if (UIMisc.Button("Copy", 0, (HaveUnsavedModifications, "Current preset is modified, save or discard changes"), (_selectedPresetIndex < 0, "No preset is selected")))
+        if (UIMisc.Button("複製###Copy", 0, (HaveUnsavedModifications, "請先儲存或捨棄目前方案的變更"), (_selectedPresetIndex < 0, "尚未選擇方案")))
             CreateNewPreset(_selectedPresetIndex, _selectedPresetDefault);
         ImGui.SameLine();
-        if (UIMisc.Button("Delete", 0, (_selectedPresetDefault, "Default presets can't be deleted. If you would like to hide the VBM ones, you can do so in Settings -> Autorotation."), (!ImGui.GetIO().KeyShift, "Hold shift to delete"), (_selectedPresetIndex < 0, "No preset is selected")))
+        if (UIMisc.Button("刪除###Delete", 0, (_selectedPresetDefault, "無法刪除內建方案。若要隱藏 VBM 方案，請到「設定 → 自動循環」調整。"), (!ImGui.GetIO().KeyShift, "按住 Shift 才能刪除"), (_selectedPresetIndex < 0, "尚未選擇方案")))
             DeleteCurrentPreset();
         ImGui.SameLine();
-        if (UIMisc.Button("Export", _selectedPreset == null, "No preset is selected"))
+        if (UIMisc.Button("匯出###Export", _selectedPreset == null, "尚未選擇方案"))
             ExportToClipboard();
         ImGui.SameLine();
-        if (UIMisc.Button("Import", HaveUnsavedModifications, "Current preset is modified, save or discard changes"))
+        if (UIMisc.Button("匯入###Import", HaveUnsavedModifications, "請先儲存或捨棄目前方案的變更"))
             ImportNewPresetFromClipboard();
     }
 
@@ -168,7 +165,7 @@ public sealed class UIPresetDatabaseEditor(RotationDatabase rotationDB)
         }
     }
 
-    private bool DrawSaveCurrentPresetButton() => UIMisc.Button("Save", 0, (!HaveUnsavedModifications, "Current preset is not modified"), (_selectedPreset?.NameConflict ?? false, "Current preset name is empty or duplicates name of other existing preset"));
+    private bool DrawSaveCurrentPresetButton() => UIMisc.Button("儲存###Save", 0, (!HaveUnsavedModifications, "目前方案沒有變更"), (_selectedPreset?.NameConflict ?? false, "方案名稱不可空白，也不能與現有方案同名"));
 
     private void RevertCurrentPreset() => _selectedPreset = new(PresetDB, _selectedPresetIndex, _selectedPresetDefault, _selectedModuleType);
 
@@ -272,7 +269,7 @@ public sealed class UIPresetDatabaseEditor(RotationDatabase rotationDB)
 
                 Service.Notifications.AddNotification(new()
                 {
-                    Content = $"Imported plan '{plan.Name}' for L{plan.Level} {plan.Class}"
+                    Content = $"已匯入「{plan.Name}」（等級 {plan.Level}，{plan.Class}）"
                 });
 
                 return;
@@ -293,7 +290,7 @@ public sealed class UIPresetDatabaseEditor(RotationDatabase rotationDB)
             Service.Logger.Warning(ex, $"Failed to parse preset");
             Service.Notifications.AddNotification(new()
             {
-                Title = "Error while importing preset",
+                Title = "匯入方案時發生錯誤",
                 Content = ex.Message,
                 Type = Dalamud.Interface.ImGuiNotification.NotificationType.Warning
             });

@@ -393,7 +393,7 @@ public abstract class ColumnPlannerTrack(Timeline timeline, StateMachineTree tre
 
     protected static string? FilterKey(Element e) => e.ConditionType switch
     {
-        StrategyCondition.AssignedRole => $"Role = {(PartyRolesConfig.Assignment)e.ConditionParam}",
+        StrategyCondition.AssignedRole => $"隊伍定位＝{(PartyRolesConfig.Assignment)e.ConditionParam}",
         _ => null
     };
 

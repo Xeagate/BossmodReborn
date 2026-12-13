@@ -128,3 +128,80 @@ if (!IsUpgrade("BossModReborn", repo, "0.1.0.6")
     || IsUpgrade("OtherPlugin", repo, "0.1.0.6"))
     throw new InvalidOperationException("Bad source, API or version filtering.");
 Console.WriteLine("Passed: Dalamud RemotePluginManifest and 5 update eligibility simulations.");
+
+// Display-only tests against the shipping assembly. These do not construct a game UI.
+var label = ui.GetMethod("Translate", BindingFlags.Public | BindingFlags.Static)!.CreateDelegate<Func<string, string>>();
+var trackText = typeof(UIStrategyValue).GetMethod("TrackText", BindingFlags.Static | BindingFlags.NonPublic)!
+    .CreateDelegate<Func<StrategyConfig, string>>();
+Equal("你正在攻擊無敵目標！", translate("Attacking invincible target!"));
+Equal("即將被擊退到牆上！", translate("About to be knocked into wall!"));
+Equal("魔法易傷，不要踩塔", translate("Magic Vuln - avoid towers"));
+Equal("看向雕像！", translate("LOOK AT Statue!"));
+Equal("背對雕像！", translate("LOOK AWAY from Statue!"));
+Equal("北側分攤死刑", translate("Stack North (Shared TB)"));
+Equal("引導雷射！", translate("Bait laser!"));
+Equal("逆時針", translate("counterclockwise"));
+Equal("順時針", translate("clockwise"));
+Equal("集合分攤直線攻擊！（剩餘 4.3 秒）", translate("Stack for the line! 4.3s left"));
+Equal("隊友 A: Spread!", translate("隊友 A: Spread!"));
+Equal("Late bait #123", translate("Late bait #123"));
+Equal("以鏡頭為準，向後", label("Camera-relative, backwards"));
+Equal("場地：一般安全區域", label("Arena: typical safe zone"));
+Equal("路徑搜尋偵錯顏色 6", label("Pathfinding debug colors 6"));
+Equal("自動避開視線", label("Automatically avoid gazes"));
+Equal("側面", label("Flank"));
+Equal("背面", label("Rear"));
+Equal("正面", label("Front"));
+Equal("Only used by AI!", label("Only used by AI!"));
+var displayTrack = new StrategyConfigTrack(typeof(ClassPLDUtility.ShelOption), "OriginalKey", "Targeting", 0, typeof(TrackRenderer));
+Equal("目標選擇", trackText(displayTrack));
+Equal("OriginalKey", displayTrack.InternalName);
+Equal("Targeting", displayTrack.DisplayName);
+Equal("Targeting", trackText(new StrategyConfigTrack(typeof(ClassPLDUtility.ShelOption), "Targeting", "", 0, typeof(TrackRenderer))));
+Equal("選項：不使用", Preview(displayTrack, "Do not use"));
+Equal("選項：自動", Preview(displayTrack, "Automatic"));
+Equal("選項：停用", Preview(displayTrack, "Disabled"));
+Equal("選項：UserPresetName", Preview(displayTrack, "UserPresetName"));
+Console.WriteLine("Passed: 12 module prompts, 8 settings strings, 4 track and 4 strategy display cases.");
+
+var mchDisplay = new StrategyConfigTrack(typeof(ClassPLDUtility.ShelOption), "WF", "Wildfire", 0, typeof(TrackRenderer));
+mchDisplay.AssociatedActions.Add(ActionID.MakeSpell(BossMod.MCH.AID.Wildfire));
+Equal("Wildfire（待核）", trackText(mchDisplay)); // no game sheet in CI
+mchDisplay.AssociatedActions[0] = ActionID.MakeSpell(BossMod.PLD.AID.Sheltron);
+Equal("Wildfire", trackText(mchDisplay)); // unrelated action is not silently substituted
+mchDisplay.AssociatedActions.Add(ActionID.MakeSpell(BossMod.MCH.AID.Wildfire));
+Equal("Wildfire", trackText(mchDisplay)); // do not collapse a multi-spell track
+Equal("選項：電量達 100 時召喚", Preview(mchDisplay, "Summon at 100 Battery"));
+Equal("選項：電量達 50 以上時召喚", Preview(mchDisplay, "Summon at 50+ Battery"));
+Equal("選項：配合團隊增益召喚", Preview(mchDisplay, "Summon with raid buffs"));
+Console.WriteLine("Passed: 3 spell-track guards and 3 battery option previews.");
+
+var tabCaption = typeof(ConfigUI).GetMethod("TabCaption", BindingFlags.Static | BindingFlags.NonPublic)!
+    .CreateDelegate<Func<string, string>>();
+Equal("支援的副本###Supported fights", tabCaption("Supported fights"));
+Equal("文字指令###Slash commands", tabCaption("Slash commands"));
+Equal("循環預設方案###Autorotation presets", tabCaption("Autorotation presets"));
+Equal("Other Plugin Settings", tabCaption("Other Plugin Settings"));
+Console.WriteLine("Passed: 4 classic tab caption and lookup checks.");
+
+Equal("遠離龍！", translate("Move away from dragons!"));
+Equal("死刑：單吃", translate("Tankbuster: solo"));
+Equal("死刑：分攤", translate("Tankbuster: shared"));
+Equal("承接玩家的螢幕攻擊！", translate("Soak player monitor!"));
+Equal("避開玩家的螢幕攻擊！", translate("GTFO from player monitor!"));
+Equal("選項：治療所有人", Preview(displayTrack, "Heal everyone"));
+Equal("選項：MP 低於 30% 時", Preview(displayTrack, "If MP is below 30%"));
+Equal("顯示平台編號", label("Show platform numbers"));
+Equal("扇形（順時針）", label("Cone (CW)"));
+Equal("扇形（逆時針）", label("Cone (CCW)"));
+Console.WriteLine("Passed: 5 additional Ultimate hints, 2 strategy options and 3 encounter settings.");
+
+Equal("立即減傷！", translate("Mitigate NOW!"));
+Equal("靠近連線對象！", translate("Move closer to tether partner!"));
+Equal("遠離連線對象！", translate("Move away from tether partner!"));
+Equal("首領即將反彈所有魔法傷害！", translate("Boss will reflect all magic damage!"));
+Equal("首領正在反彈所有魔法傷害！", translate("Boss reflects all magic damage!"));
+Equal("在光束中停止移動與所有動作！", translate("Stop everything while in beam!"));
+Equal("接著分攤", translate("Next: stack"));
+Equal("接著分散", translate("Next: spread"));
+Console.WriteLine("Passed: 8 fixed encounter hints including directional and state pairs.");
