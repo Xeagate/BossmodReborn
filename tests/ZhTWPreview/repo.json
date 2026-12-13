@@ -4,7 +4,7 @@
     "Name": "BossMod Reborn（繁中預覽）",
     "InternalName": "BossModReborn",
     "RepoUrl": "https://github.com/Xeagate/BossmodReborn",
-    "Description": "Xeagate 繁中預覽。新增供後續相容 Xaiver 使用的安全移動接管介面，不會自行啟用。與上游共用 BossModReborn 識別碼，請先備份設定、不可並用；跨來源須手動換裝。",
+    "Description": "Xeagate 繁中預覽。補譯循環預設、策略、設定與戰鬥提示，仍有部分原文。與上游共用 BossModReborn 識別碼，請先備份設定、不可並用；跨來源須手動換裝。",
     "ApplicableVersion": "any",
     "Tags": [
       "combat",
@@ -24,11 +24,11 @@
     "IconUrl": "https://raw.githubusercontent.com/FFXIV-CombatReborn/RebornAssets/main/IconAssets/BMR_Icon.png",
     "Punchline": "繁體中文介面、冷卻規劃器與部分機制提示預覽。",
     "AcceptsFeedback": false,
-    "AssemblyVersion": "0.1.0.7",
+    "AssemblyVersion": "0.1.0.8",
     "IsHide": false,
-    "DownloadLinkInstall": "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.7/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.7/latest.zip",
-    "LastUpdate": 1797188004,
-    "Changelog": "0.1.0.7：新增可驗證、限移動的接管介面；仍須相容的 Xaiver 正式版，未進遊戲驗證。保留 0.1.0.6 的「支援的副本」繁中名稱備援。"
+    "DownloadLinkInstall": "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.8/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.8/latest.zip",
+    "LastUpdate": 1797188716,
+    "Changelog": "0.1.0.8：新增 695 個繁中顯示對照，63 個單技能欄位須核對技能 ID 後才讀取繁中名稱；保留 0.1.0.7 的移動接管介面。未翻完，未進遊戲驗證。"
   }
 ]

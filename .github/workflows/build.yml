@@ -34,8 +34,8 @@ jobs:
       - name: Build Plugin
         run: >
           dotnet build --no-restore -c Release BossMod/BossModReborn.csproj
-          -p:AssemblyVersion=0.1.0.7 -p:FileVersion=0.1.0.7
-          -p:PackageVersion=0.1.0.7 -p:InformationalVersion=0.1.0.7
+          -p:AssemblyVersion=0.1.0.8 -p:FileVersion=0.1.0.8
+          -p:PackageVersion=0.1.0.8 -p:InformationalVersion=0.1.0.8
           --output .\build
 
       - name: Verify Traditional Chinese planner previews and encounter hint text
@@ -43,3 +43,24 @@ jobs:
 
       - name: Verify native movement ownership and guards
         run: dotnet run --project tests/ExternalMovementLease/ExternalMovementLease.csproj -c Release
+
+      - name: Package and verify BMR preview
+        shell: pwsh
+        run: ./scripts/package-localization-preview.ps1 -BuildDir ./build -OutDir ./preview -Version '0.1.0.8'
+
+      - name: Verify movement endpoints are in the exact ZIP
+        shell: python
+        run: |
+          import zipfile
+          with zipfile.ZipFile("preview/latest.zip") as pkg:
+              dll = pkg.read("BossModReborn.dll")
+              for name in ("Version", "TryStart", "Refresh", "Stop"):
+                  assert ("AI.ExternalMovement." + name).encode("utf-16-le") in dll, name
+
+      - name: Upload build for isolated testing (not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: BossModReborn-zh-TW-preview-${{ github.run_id }}
+          path: preview/*
+          if-no-files-found: error
+          retention-days: 7
