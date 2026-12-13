@@ -1,29 +1,17 @@
-# [![](https://raw.githubusercontent.com/FFXIV-CombatReborn/RebornAssets/main/IconAssets/BMR_Icon.png)](https://github.com/FFXIV-CombatReborn/BossmodReborn)
+# BossMod Reborn｜Xeagate 繁中預覽
 
-**BossmodReborn**
+Windows / Dalamud API 15，非上游正式版。這個分支只提供衛月訂閱資料，沒有修改上游發行來源。部分文字仍顯示原文，遊戲內顯示待驗。
 
-![Github Latest Releases](https://img.shields.io/github/downloads/FFXIV-CombatReborn/BossmodReborn/latest/total.svg?style=for-the-badge)
-![Github License](https://img.shields.io/github/license/FFXIV-CombatReborn/BossmodReborn.svg?label=License&style=for-the-badge)
-[![](https://dcbadge.limes.pink/api/server/p54TZMPnC9)](https://discord.gg/p54TZMPnC9)
+**0.1.0.5 已知問題：「支援的副本」頁面有機會顯示錯誤。**
 
-BossmodReborn is a community-driven fork of the original Bossmod plugin for Final Fantasy XIV. It aims to enhance your gameplay by providing real-time tactical guidance and tools that simplify complex raid mechanics. This tool is invaluable for optimizing in-game strategies, ensuring precise positioning, and enhancing overall raid performance.
+## 第一次使用
 
-## Features
+1. 若正在使用其他來源或開發插件版本，請先備份原設定及檔案。它們與本版都使用 `BossModReborn`，設定可能共用，不可並用。切換來源前須先停用並移除其他來源的同名插件，或移除該開發插件路徑。不要刪除原設定；若看到相關選項請先確認備份完整。
+2. 在衛月 `/xlsettings` → 實驗性功能 → 自訂插件庫加入以下網址並儲存。
 
-- **Advanced Radar System**: A sophisticated on-screen map displaying player and boss positions, imminent AOEs, and other crucial mechanics. This system helps players visualize the battlefield, simplifying decision-making processes.
-- **Mechanic Descriptors**: Near the radar, you’ll find clear, concise descriptions of upcoming mechanics, global hints for resolving current challenges, and personalized player advice to optimize your response to each situation.
-- **Cooldown Planner**: A tool for meticulous planning of ability usage, ensuring optimal timing for cooldowns and abilities in coordination with raid strategies.
-- **User-Friendly Interface**: Designed with accessibility in mind with a wonderful module viewer by Croizat, the interface is intuitive, allowing players of all skill levels to benefit from the plugin.
-- **Regular Updates**: Committed to staying current with the latest game patches, class updates, and community feedback. PRs will be reviewed, tested, and approved.
+   `https://raw.githubusercontent.com/Xeagate/BossmodReborn/plugin-dist/repo.json`
 
-## Want to contribute?
+3. 開啟 `/xlplugins`，重新整理後選擇 **BossMod Reborn（繁中預覽）**，確認來源為本庫再安裝。
+4. 此後同一來源有更高相容版號時，才會在插件安裝器出現更新。加入網址本身不會從其他來源或開發插件自動換裝，也不會將上游插件降版。需要回復時先停用並移除本版，再裝回原來源並視需要用備份復原設定。
 
-- Create a fork
-- Make your changes
-- Test the changes
-- Create a PR and point it to main
-
-## Fork for CN client
-- A fork for players on the CN client can be found on https://github.com/44451516-ff14/BossmodRebornCN.
-- It is not directly supported by the Combat Reborn Team, so any bugs exclusive to that fork need to be fixed by the fork maintainer.
-- Bugs that likely affect both BossmodReborn and the CN fork can still be reported to the Combat Reborn Team.
+[0.1.0.5 發行與校驗碼](https://github.com/Xeagate/BossmodReborn/releases/tag/0.1.0.5) · [原始程式](https://github.com/Xeagate/BossmodReborn/tree/0.1.0.5) · [上游專案](https://github.com/FFXIV-CombatReborn/BossmodReborn)
