@@ -96,11 +96,13 @@ sealed class AIManager : IDisposable
         ReferenceEquals(Beh, externalMovementBehaviour) && MayRunExternalMovement() &&
         externalMovement.Refresh(claim, Environment.TickCount64);
 
-    public bool StopExternalMovement(Guid claim)
+    // 1: our claim was stopped; 0: this claim no longer owns AI; -1: retry on the framework.
+    public int StopExternalMovement(Guid claim)
     {
-        if (!Service.Framework.IsInFrameworkUpdateThread || !externalMovement.OwnedBy(claim)) return false;
+        if (!Service.Framework.IsInFrameworkUpdateThread) return -1;
+        if (!externalMovement.OwnedBy(claim)) return 0;
         EndExternalMovement();
-        return true;
+        return 1;
     }
 
     private void EndExternalMovement()
