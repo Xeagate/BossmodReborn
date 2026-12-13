@@ -209,7 +209,7 @@ sealed class IPCProvider : IDisposable
         Register("AI.ExternalMovement.Version", () => 1);
         Register<Guid, bool>("AI.ExternalMovement.TryStart", ai.TryStartExternalMovement);
         Register<Guid, bool>("AI.ExternalMovement.Refresh", ai.RefreshExternalMovement);
-        Register<Guid, bool>("AI.ExternalMovement.Stop", ai.StopExternalMovement);
+        Register<Guid, int>("AI.ExternalMovement.Stop", ai.StopExternalMovement);
         Register("AI.PlayerSpeed", () => ai.WorldState.Client.MoveSpeed);
         // ---------------------------------
 
