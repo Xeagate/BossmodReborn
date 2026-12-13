@@ -8,7 +8,7 @@ namespace BossMod;
 public sealed class BossModulePrePullHintsWindow : RebornUI.RebornWindow
 {
     private const string WindowID = "###Boss module pre-pull hints";
-    private const string NeverShowTooltip = "You can turn this popup back on in this encounter's settings.";
+    private const string NeverShowTooltip = "你可以在此副本的設定中重新開啟提示。";
 
     private readonly BossModuleManager _mgr;
     private BossModule? _displayedModule;
@@ -41,7 +41,7 @@ public sealed class BossModulePrePullHintsWindow : RebornUI.RebornWindow
                 _lastTitleModule = module;
                 _lastTitleName = actorName;
                 var encounterName = string.IsNullOrEmpty(actorName) ? module.GetType().Name : actorName;
-                WindowName = $"Pre-fight hints: {encounterName}{WindowID}";
+                WindowName = $"開戰前提示：{encounterName}{WindowID}";
             }
         }
     }
@@ -66,7 +66,7 @@ public sealed class BossModulePrePullHintsWindow : RebornUI.RebornWindow
 
     private void DrawThemed(BossModule module)
     {
-        M3Text.Draw("Before the pull", M3TextStyle.Heading);
+        M3Text.Draw("開戰前提示", M3TextStyle.Heading);
         ImGui.Dummy(new(0f, M3.Space1));
         using (ImRaii.TextWrapPos(0f))
         {
@@ -74,19 +74,19 @@ public sealed class BossModulePrePullHintsWindow : RebornUI.RebornWindow
             var len = hints.Length;
             for (var i = 0; i < len; ++i)
             {
-                M3Text.Bullet(hints[i]);
+                M3Text.Bullet(RebornUI.TraditionalChineseUi.TranslateHint(hints[i]));
             }
         }
 
         M3Widgets.Divider(6f);
 
-        if (M3Widgets.Button("##dismiss", "Dismiss for now", M3ButtonStyle.Filled, FontAwesomeIcon.Check))
+        if (M3Widgets.Button("##dismiss", "這次先關閉", M3ButtonStyle.Filled, FontAwesomeIcon.Check))
         {
             Dismiss(module);
         }
 
         ImGui.SameLine(0f, M3.Space2);
-        if (M3Widgets.Button("##never", "Never show again", M3ButtonStyle.Text, FontAwesomeIcon.EyeSlash, tooltip: NeverShowTooltip))
+        if (M3Widgets.Button("##never", "不再顯示", M3ButtonStyle.Text, FontAwesomeIcon.EyeSlash, tooltip: NeverShowTooltip))
         {
             NeverShowAgain(module);
         }
@@ -94,7 +94,7 @@ public sealed class BossModulePrePullHintsWindow : RebornUI.RebornWindow
 
     private void DrawClassic(BossModule module)
     {
-        ImGui.TextWrapped("Before the pull:");
+        ImGui.TextWrapped("開戰前提示：");
         ImGui.Separator();
         using (ImRaii.TextWrapPos(0f))
         {
@@ -104,20 +104,20 @@ public sealed class BossModulePrePullHintsWindow : RebornUI.RebornWindow
             {
                 ImGui.Bullet();
                 ImGui.SameLine();
-                ImGui.TextUnformatted(hints[i]);
+                ImGui.TextUnformatted(RebornUI.TraditionalChineseUi.TranslateHint(hints[i]));
             }
         }
 
         ImGui.Spacing();
         ImGui.Separator();
 
-        if (ImGui.Button("Dismiss for now"))
+        if (ImGui.Button("這次先關閉###Dismiss for now"))
         {
             Dismiss(module);
         }
 
         ImGui.SameLine();
-        if (ImGui.Button("Never show again"))
+        if (ImGui.Button("不再顯示###Never show again"))
         {
             NeverShowAgain(module);
         }
@@ -146,7 +146,7 @@ public sealed class BossModulePrePullHintsWindow : RebornUI.RebornWindow
     public override void PostDraw()
     {
         base.PostDraw();
-        // Closing with the title-bar X should behave like "Dismiss for now" rather than reopening next frame.
+        // Closing with the title-bar X should behave like "這次先關閉" rather than reopening next frame.
         if (!IsOpen && _displayedModule != null && !_permanentlySuppressing)
         {
             _dismissedModule = _displayedModule;

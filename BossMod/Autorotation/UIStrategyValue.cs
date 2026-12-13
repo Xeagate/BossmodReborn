@@ -44,10 +44,92 @@ public static class UIStrategyValue
     };
 
     // Presentation only: keep internal names, enum values and priorities unchanged.
-    // Only translate fixed display labels. Never mutate UIName or identifiers used by plans and IPC.
-    internal static string TrackText(StrategyConfig cfg) => cfg.DisplayName.Length == 0
-        ? cfg.InternalName
-        : BossMod.RebornUI.TraditionalChineseUi.Translate(cfg.DisplayName);
+    // A label alone is not sufficient: require the exact spell in this track's metadata.
+    // Only direct single-spell labels declared by the standard strategy tracks are eligible.
+    private static ActionID TrackAction(StrategyConfig cfg)
+    {
+        if (cfg is not StrategyConfigTrack track || track.AssociatedActions.Count != 1)
+            return default;
+
+        var spell = cfg.DisplayName switch
+        {
+            "Ley Lines" => ActionID.MakeSpell(BLM.AID.LeyLines),
+            "Manafont" => ActionID.MakeSpell(BLM.AID.Manafont),
+            "Amplifier" => ActionID.MakeSpell(BLM.AID.Amplifier),
+            "Manaward" => ActionID.MakeSpell(BLM.AID.Manaward),
+            "Triplecast" => ActionID.MakeSpell(BLM.AID.Triplecast),
+            "Swiftcast" => ActionID.MakeSpell(ClassShared.AID.Swiftcast),
+            "Aetherial Manipulation" => ActionID.MakeSpell(BLM.AID.AetherialManipulation),
+            "Technical Step" => ActionID.MakeSpell(DNC.AID.TechnicalStep),
+            "Devilment" => ActionID.MakeSpell(DNC.AID.Devilment),
+            "Flourish" => ActionID.MakeSpell(DNC.AID.Flourish),
+            "Curing Waltz" => ActionID.MakeSpell(DNC.AID.CuringWaltz),
+            "Peloton" => ActionID.MakeSpell(DNC.AID.Peloton),
+            "Lance Charge" => ActionID.MakeSpell(DRG.AID.LanceCharge),
+            "Battle Litany" => ActionID.MakeSpell(DRG.AID.BattleLitany),
+            "Life Surge" => ActionID.MakeSpell(DRG.AID.LifeSurge),
+            "Wyrmwind Thrust" => ActionID.MakeSpell(DRG.AID.WyrmwindThrust),
+            "Piercing Talon" => ActionID.MakeSpell(DRG.AID.PiercingTalon),
+            "True North" => ActionID.MakeSpell(ClassShared.AID.TrueNorth),
+            "Winged Glide" => ActionID.MakeSpell(DRG.AID.WingedGlide),
+            "Barrel Stabilizer" => ActionID.MakeSpell(MCH.AID.BarrelStabilizer),
+            "Wildfire" => ActionID.MakeSpell(MCH.AID.Wildfire),
+            "Hypercharge" => ActionID.MakeSpell(MCH.AID.Hypercharge),
+            "Reassemble" => ActionID.MakeSpell(MCH.AID.Reassemble),
+            "Flamethrower" => ActionID.MakeSpell(MCH.AID.Flamethrower),
+            "Starry Muse" => ActionID.MakeSpell(PCT.AID.StarryMuse),
+            "Striking Muse" => ActionID.MakeSpell(PCT.AID.StrikingMuse),
+            "Subtractive Palette" => ActionID.MakeSpell(PCT.AID.SubtractivePalette),
+            "Lucid Dreaming" => ActionID.MakeSpell(ClassShared.AID.LucidDreaming),
+            "Fight or Flight" => ActionID.MakeSpell(PLD.AID.FightOrFlight),
+            "Goring Blade" => ActionID.MakeSpell(PLD.AID.GoringBlade),
+            "Intervene" => ActionID.MakeSpell(PLD.AID.Intervene),
+            "Arcane Circle" => ActionID.MakeSpell(RPR.AID.ArcaneCircle),
+            "Enshroud" => ActionID.MakeSpell(RPR.AID.Enshroud),
+            "Communio" => ActionID.MakeSpell(RPR.AID.Communio),
+            "Perfectio" => ActionID.MakeSpell(RPR.AID.Perfectio),
+            "Gluttony" => ActionID.MakeSpell(RPR.AID.Gluttony),
+            "Plentiful Harvest" => ActionID.MakeSpell(RPR.AID.PlentifulHarvest),
+            "Harvest Moon" => ActionID.MakeSpell(RPR.AID.HarvestMoon),
+            "Harpe" => ActionID.MakeSpell(RPR.AID.Harpe),
+            "Arcane Crest" => ActionID.MakeSpell(RPR.AID.ArcaneCrest),
+            "Soulsow" => ActionID.MakeSpell(RPR.AID.Soulsow),
+            "Hell's Ingress" => ActionID.MakeSpell(RPR.AID.HellsIngress),
+            "Meikyo Shisui" => ActionID.MakeSpell(SAM.AID.MeikyoShisui),
+            "Ikishoten" => ActionID.MakeSpell(SAM.AID.Ikishoten),
+            "Higanbana" => ActionID.MakeSpell(SAM.AID.Higanbana),
+            "Shoha" => ActionID.MakeSpell(SAM.AID.Shoha),
+            "Enpi" => ActionID.MakeSpell(SAM.AID.Enpi),
+            "Meditate" => ActionID.MakeSpell(SAM.AID.Meditate),
+            "Psyche" => ActionID.MakeSpell(SGE.AID.Psyche),
+            "Pneuma" => ActionID.MakeSpell(SGE.AID.Pneuma),
+            "Kardia" => ActionID.MakeSpell(SGE.AID.Kardia),
+            "Soteria" => ActionID.MakeSpell(SGE.AID.Soteria),
+            "Rhizomata" => ActionID.MakeSpell(SGE.AID.Rhizomata),
+            "Druochole" => ActionID.MakeSpell(SGE.AID.Druochole),
+            "Icarus" => ActionID.MakeSpell(SGE.AID.Icarus),
+            "Serpent's Ire" => ActionID.MakeSpell(VPR.AID.SerpentsIre),
+            "Uncoiled Fury" => ActionID.MakeSpell(VPR.AID.UncoiledFury),
+            "Writhing Snap" => ActionID.MakeSpell(VPR.AID.WrithingSnap),
+            "Slither" => ActionID.MakeSpell(VPR.AID.Slither),
+            "Presence of Mind" => ActionID.MakeSpell(WHM.AID.PresenceOfMind),
+            "Glare IV" => ActionID.MakeSpell(WHM.AID.GlareIV),
+            "Assize" => ActionID.MakeSpell(WHM.AID.Assize),
+            "Afflatus Misery" => ActionID.MakeSpell(WHM.AID.AfflatusMisery),
+            _ => default
+        };
+        return spell.ID != 0 && track.AssociatedActions[0] == spell ? spell : default;
+    }
+
+    internal static string TrackText(StrategyConfig cfg)
+    {
+        if (cfg.DisplayName.Length == 0)
+            return cfg.InternalName;
+
+        var action = TrackAction(cfg);
+        return action.ID == 0 ? BossMod.RebornUI.TraditionalChineseUi.Translate(cfg.DisplayName)
+            : BossMod.RebornUI.OfficialTraditionalNames.ActionName(action) ?? $"{cfg.DisplayName}（待核）";
+    }
 
     internal static string OptionText(StrategyConfigTrack cfg, string text)
     {
