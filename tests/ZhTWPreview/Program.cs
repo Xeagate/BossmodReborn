@@ -183,3 +183,15 @@ Equal("文字指令###Slash commands", tabCaption("Slash commands"));
 Equal("循環預設方案###Autorotation presets", tabCaption("Autorotation presets"));
 Equal("Other Plugin Settings", tabCaption("Other Plugin Settings"));
 Console.WriteLine("Passed: 4 classic tab caption and lookup checks.");
+
+Equal("遠離龍！", translate("Move away from dragons!"));
+Equal("死刑：單吃", translate("Tankbuster: solo"));
+Equal("死刑：分攤", translate("Tankbuster: shared"));
+Equal("承接玩家的螢幕攻擊！", translate("Soak player monitor!"));
+Equal("避開玩家的螢幕攻擊！", translate("GTFO from player monitor!"));
+Equal("選項：治療所有人", Preview(displayTrack, "Heal everyone"));
+Equal("選項：MP 低於 30% 時", Preview(displayTrack, "If MP is below 30%"));
+Equal("顯示平台編號", label("Show platform numbers"));
+Equal("扇形（順時針）", label("Cone (CW)"));
+Equal("扇形（逆時針）", label("Cone (CCW)"));
+Console.WriteLine("Passed: 5 additional Ultimate hints, 2 strategy options and 3 encounter settings.");
