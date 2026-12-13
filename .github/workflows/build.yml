@@ -1,66 +1,60 @@
-name: Build
+name: Verify public subscription after 0.1.0.10 rollout
 on:
-  pull_request:
+  push:
     branches:
-      - release/zh-tw-0.1.0.9
-permissions:
-  contents: read
+      - preview/zh-tw-0.1.0.10-candidate
+permissions: {}
 jobs:
-  Build:
-    runs-on: windows-latest
+  CheckLiveSubscription:
+    if: github.repository == 'Xeagate/BossmodReborn' && github.ref == 'refs/heads/preview/zh-tw-0.1.0.10-candidate'
+    permissions: {}
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v7
-        with:
-          submodules: true
-          persist-credentials: false
-
-      - name: Inventory display text candidates
-        run: python -X utf8 tests/ZhTWPreview/audit.py
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Download Dalamud Latest
-        run: |
-          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
-          Expand-Archive -Force latest.zip -DestinationPath "$env:AppData\XIVLauncher\addon\Hooks\dev"
-
-      - name: Restore NuGet Packages
-        run: dotnet restore     BossMod/BossModReborn.csproj
-
-      - name: Build Plugin
-        run: >
-          dotnet build --no-restore -c Release BossMod/BossModReborn.csproj
-          -p:AssemblyVersion=0.1.0.10 -p:FileVersion=0.1.0.10
-          -p:PackageVersion=0.1.0.10 -p:InformationalVersion=0.1.0.10
-          --output .\build
-
-      - name: Verify Traditional Chinese planner previews and encounter hint text
-        run: dotnet run --project tests/ZhTWPreview/ZhTWPreview.csproj -c Release
-
-      - name: Verify native movement ownership and guards
-        run: dotnet run --project tests/ExternalMovementLease/ExternalMovementLease.csproj -c Release
-
-      - name: Package and verify BMR preview
-        shell: pwsh
-        run: ./scripts/package-localization-preview.ps1 -BuildDir ./build -OutDir ./preview -Version '0.1.0.10'
-
-      - name: Verify movement endpoints are in the exact ZIP
+      - name: Read the public preview package without credentials and verify its digest and contents
         shell: python
         run: |
-          import zipfile
-          with zipfile.ZipFile("preview/latest.zip") as pkg:
+          import hashlib, io, json, urllib.request, zipfile
+          url = "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.10/"
+          def read(name):
+              with urllib.request.urlopen(url + name, timeout=60) as res:
+                  assert res.status == 200
+                  return res.read()
+          import time
+          for attempt in range(24):
+              request = urllib.request.Request("https://raw.githubusercontent.com/Xeagate/BossmodReborn/plugin-dist/repo.json", headers={"Accept": "application/json", "Cache-Control": "no-cache"})
+              with urllib.request.urlopen(request, timeout=40) as res:
+                  assert res.status == 200
+                  [entry] = json.load(res)
+              if entry["AssemblyVersion"] == "0.1.0.10":
+                  print("Verified anonymous live feed HTTP 200 for 0.1.0.10")
+                  break
+              assert entry["AssemblyVersion"] == "0.1.0.9"
+              time.sleep(15)
+          else:
+              raise RuntimeError("Live feed still serving previous release")
+          assert entry["DownloadLinkInstall"] == entry["DownloadLinkUpdate"] == url + "latest.zip"
+          assert not entry["IsTestingExclusive"] and not entry["IsHide"]
+          with urllib.request.urlopen("https://kamori.goats.dev/Plugin/PluginMaster", timeout=45) as r:
+              official = json.load(r)
+          assert official and not any(p["InternalName"].lower() == entry["InternalName"].lower() for p in official)
+          print("Official repo collision check passed, checked", len(official), "plugins")
+          with urllib.request.urlopen("https://raw.githubusercontent.com/Xeagate/BossmodReborn/9f2ef95b5918dd05337dc6294e36f4ee541c036d/tests/ZhTWPreview/repo.json", timeout=40) as staged:
+              assert [entry] == json.load(staged)
+          data = read("latest.zip")
+          sha = hashlib.sha256(data).hexdigest()
+          assert read("SHA256.txt").decode().split() == [sha, "latest.zip"]
+          assert sha == "8b5e99b263a4ee497a0152e672d116fc9f4155641a1af542e60fc034453c8459"
+          with zipfile.ZipFile(io.BytesIO(data)) as pkg:
+              assert pkg.testzip() is None
+              assert set(pkg.namelist()) == {"BossModReborn.dll", "BossModReborn.json", "RebornMaterial.dll", "DefaultRotationPresets.json", "RebornPresets.json", "LICENSE.txt", "RELEASE.zh-TW.md"}
+              manifest = json.loads(pkg.read("BossModReborn.json").decode("utf-8-sig"))
+              assert all(manifest[k] == entry[k] for k in ("Name", "InternalName", "AssemblyVersion", "DalamudApiLevel"))
+              assert not manifest.get("WorkingPluginId", "").strip("0-")
+              assert manifest["AssemblyVersion"] == "0.1.0.10"
+              assert manifest["DalamudApiLevel"] == 15
+              assert manifest["InternalName"] == "BossModReborn"
               dll = pkg.read("BossModReborn.dll")
-              for name in ("Version", "TryStart", "Refresh", "Stop"):
-                  assert ("AI.ExternalMovement." + name).encode("utf-16-le") in dll, name
-
-      - name: Upload build for isolated testing (not a release)
-        uses: actions/upload-artifact@v4
-        with:
-          name: BossModReborn-zh-TW-preview-${{ github.run_id }}
-          path: preview/*
-          if-no-files-found: error
-          retention-days: 7
+              for endpoint in ("Version", "TryStart", "Refresh", "Stop"):
+                  assert ("AI.ExternalMovement." + endpoint).encode("utf-16-le") in dll, endpoint
+              assert "不可同時載入" in pkg.read("RELEASE.zh-TW.md").decode("utf-8-sig")
+              print(f"Public ZIP verified: HTTP 200, {len(data)} bytes, 0.1.0.10, API 15, SHA256 {sha}")
