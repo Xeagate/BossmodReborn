@@ -67,8 +67,74 @@ sealed class AIManager : IDisposable
         Service.CommandManager.AddHandler("/bmrai", new Dalamud.Game.Command.CommandInfo(OnCommand) { HelpMessage = "切換自動走位模式" });
     }
 
+    // IPC callers provide their own unpredictable claim; no destination- or
+    // navigation-based ownership inference is permitted.
+    private ExternalMovementLease externalMovement;
+    private AIBehaviour? externalMovementBehaviour;
+    private AIMovementMode? externalMovementConfigMode;
+    private uint externalMovementTerritory;
+    private ulong externalMovementPlayer;
+
+    private bool MayRunExternalMovement() =>
+        !Service.ClientState.IsPvP && !WorldState.Client.Flying && !_config.ForbidMovement &&
+        MasterSlot == PartyState.PlayerSlot && _config.FollowSlot == PartyState.PlayerSlot && !_config.FocusTargetMaster &&
+        (externalMovementConfigMode is null || _config.MovementMode == externalMovementConfigMode) &&
+        AiPreset == null && Autorot.Preset == null && string.IsNullOrEmpty(_config.AIAutorotPresetName) &&
+        WorldState.Party.Player() is { InCombat: true, IsDead: false, InstanceID: > 0 } player &&
+        Service.ClientState.TerritoryType != 0 &&
+        (externalMovementBehaviour is null || externalMovementTerritory == Service.ClientState.TerritoryType &&
+            externalMovementPlayer == player.InstanceID) &&
+        !WorldState.Party.Members[PartyState.PlayerSlot].InCutscene;
+
+    public bool TryStartExternalMovement(Guid claim)
+    {
+        if (!Service.Framework.IsInFrameworkUpdateThread || Beh != null ||
+            MasterSlot != PartyState.PlayerSlot || Controller.NaviTargetPos != null ||
+            !MayRunExternalMovement() || !externalMovement.TryClaim(claim, Environment.TickCount64))
+            return false;
+        // Full is a property of this owned behavior, not a change to AIConfig.
+        externalMovementConfigMode = _config.MovementMode;
+        externalMovementTerritory = Service.ClientState.TerritoryType;
+        externalMovementPlayer = WorldState.Party.Player()!.InstanceID;
+        externalMovementBehaviour = Beh = new(Controller, Autorot, null, externalMovementOnly: true);
+        _wndAI.UpdateTitle();
+        return true;
+    }
+
+    public bool RefreshExternalMovement(Guid claim) =>
+        Service.Framework.IsInFrameworkUpdateThread && externalMovementBehaviour != null &&
+        ReferenceEquals(Beh, externalMovementBehaviour) && MayRunExternalMovement() &&
+        externalMovement.Refresh(claim, Environment.TickCount64);
+
+    // 1: our claim was stopped; 0: this claim no longer owns AI; -1: retry on the framework.
+    public int StopExternalMovement(Guid claim)
+    {
+        if (!Service.Framework.IsInFrameworkUpdateThread) return -1;
+        if (!externalMovement.OwnedBy(claim)) return 0;
+        EndExternalMovement();
+        return 1;
+    }
+
+    private void EndExternalMovement()
+    {
+        var ours = externalMovementBehaviour;
+        externalMovementBehaviour = null;
+        externalMovementConfigMode = null;
+        externalMovementTerritory = 0;
+        externalMovementPlayer = 0;
+        externalMovement.Clear();
+        if (ours == null) return;
+        ours.Dispose();
+        if (!ReferenceEquals(Beh, ours)) return;
+        Beh = null;
+        Controller.Clear();
+        _wndAI.UpdateTitle();
+        // Do not clear another component's autorotation preset or write AIConfig.
+    }
+
     public void SetAIPreset(Preset? p)
     {
+        if (externalMovementBehaviour != null) EndExternalMovement();
         AiPreset = p;
         _config.AIAutorotPresetName = p?.Name;
         Beh?.AIPreset = p;
@@ -84,6 +150,11 @@ sealed class AIManager : IDisposable
 
     public void Update()
     {
+        if (externalMovementBehaviour != null &&
+            (!ReferenceEquals(Beh, externalMovementBehaviour) ||
+             !externalMovement.Live(Environment.TickCount64) || !MayRunExternalMovement()))
+            EndExternalMovement();
+
         if (!WorldState.Party.Members[MasterSlot].IsValid() && (Beh != null || MasterSlot != PartyState.PlayerSlot))
         {
             SwitchToIdle();
@@ -110,6 +181,7 @@ sealed class AIManager : IDisposable
 
     public void SwitchToIdle()
     {
+        if (externalMovementBehaviour != null) EndExternalMovement();
         Beh?.Dispose();
         Beh = null;
         MasterSlot = PartyState.PlayerSlot;

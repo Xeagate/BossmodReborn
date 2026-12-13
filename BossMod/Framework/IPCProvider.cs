@@ -206,6 +206,10 @@ sealed class IPCProvider : IDisposable
             return pos.HasValue ? new Vector3(pos.Value.X, 0, pos.Value.Z) : (Vector3?)null;
         });
         Register("AI.IsNavigating", () => ai.Controller.NaviTargetPos != null);
+        Register("AI.ExternalMovement.Version", () => 1);
+        Register<Guid, bool>("AI.ExternalMovement.TryStart", ai.TryStartExternalMovement);
+        Register<Guid, bool>("AI.ExternalMovement.Refresh", ai.RefreshExternalMovement);
+        Register<Guid, int>("AI.ExternalMovement.Stop", ai.StopExternalMovement);
         Register("AI.PlayerSpeed", () => ai.WorldState.Client.MoveSpeed);
         // ---------------------------------
 

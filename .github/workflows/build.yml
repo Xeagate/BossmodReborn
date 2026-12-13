@@ -2,7 +2,7 @@ name: Build
 on:
   pull_request:
     branches:
-      - release/zh-tw-0.1.0.6
+      - release/zh-tw-0.1.0.7
 permissions:
   contents: read
 jobs:
@@ -34,9 +34,12 @@ jobs:
       - name: Build Plugin
         run: >
           dotnet build --no-restore -c Release BossMod/BossModReborn.csproj
-          -p:AssemblyVersion=0.1.0.6 -p:FileVersion=0.1.0.6
-          -p:PackageVersion=0.1.0.6 -p:InformationalVersion=0.1.0.6
+          -p:AssemblyVersion=0.1.0.7 -p:FileVersion=0.1.0.7
+          -p:PackageVersion=0.1.0.7 -p:InformationalVersion=0.1.0.7
           --output .\build
 
       - name: Verify Traditional Chinese planner previews and encounter hint text
         run: dotnet run --project tests/ZhTWPreview/ZhTWPreview.csproj -c Release
+
+      - name: Verify native movement ownership and guards
+        run: dotnet run --project tests/ExternalMovementLease/ExternalMovementLease.csproj -c Release
