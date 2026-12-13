@@ -195,3 +195,13 @@ Equal("顯示平台編號", label("Show platform numbers"));
 Equal("扇形（順時針）", label("Cone (CW)"));
 Equal("扇形（逆時針）", label("Cone (CCW)"));
 Console.WriteLine("Passed: 5 additional Ultimate hints, 2 strategy options and 3 encounter settings.");
+
+Equal("立即減傷！", translate("Mitigate NOW!"));
+Equal("靠近連線對象！", translate("Move closer to tether partner!"));
+Equal("遠離連線對象！", translate("Move away from tether partner!"));
+Equal("首領即將反彈所有魔法傷害！", translate("Boss will reflect all magic damage!"));
+Equal("首領正在反彈所有魔法傷害！", translate("Boss reflects all magic damage!"));
+Equal("在光束中停止移動與所有動作！", translate("Stop everything while in beam!"));
+Equal("接著分攤", translate("Next: stack"));
+Equal("接著分散", translate("Next: spread"));
+Console.WriteLine("Passed: 8 fixed encounter hints including directional and state pairs.");
