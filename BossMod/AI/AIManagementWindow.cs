@@ -23,7 +23,7 @@ sealed class AIManagementWindow : UIWindow
 
     public AIManagementWindow(AIManager manager) : base(_windowID, false, new(100f, 100f))
     {
-        WindowName = $"Automovement: Off{_windowID}";
+        WindowName = $"自動走位：關閉{_windowID}";
         _manager = manager;
         _subscriptions = new
         (
@@ -61,7 +61,7 @@ sealed class AIManagementWindow : UIWindow
 
     public override void OnClose() => SetVisible(false);
 
-    public void UpdateTitle() => WindowName = $"Automovement: {(_manager.Beh != null ? "On" : "Off")}{_windowID}";
+    public void UpdateTitle() => WindowName = $"自動走位：{(_manager.Beh != null ? "開啟" : "關閉")}{_windowID}";
 
     private void DrawThemed()
     {
@@ -262,7 +262,7 @@ sealed class AIManagementWindow : UIWindow
 
         var player = _manager.WorldState.Party.Player();
         return player != null
-            ? $"Moving to {destination.X:f1}, {destination.Z:f1} ({(destination - player.Position).Length():f1} y away)"
-            : $"Moving to {destination.X:f1}, {destination.Z:f1}";
+            ? $"移動至 {destination.X:f1}，{destination.Z:f1}（距離 {(destination - player.Position).Length():f1} y）"
+            : $"移動至 {destination.X:f1}，{destination.Z:f1}";
     }
 }

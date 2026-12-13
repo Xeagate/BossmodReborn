@@ -41,11 +41,11 @@ public sealed class ConfigUI : IDisposable
         _mv = new(rotationDB?.Plans, ws);
         _presets = rotationDB != null ? new(rotationDB) : null;
 
-        _tabs.Add("Settings", DrawSettings);
-        _tabs.Add("Supported fights", () => _mv.Draw(_tree, _ws));
-        _tabs.Add("Autorotation presets", () => _presets?.Draw());
-        _tabs.Add("Slash commands", DrawAvailableCommands);
-        _tabs.Add("About", _about.Draw);
+        _tabs.Add(TabCaption("Settings"), DrawSettings);
+        _tabs.Add(TabCaption("Supported fights"), () => _mv.Draw(_tree, _ws));
+        _tabs.Add(TabCaption("Autorotation presets"), () => _presets?.Draw());
+        _tabs.Add(TabCaption("Slash commands"), DrawAvailableCommands);
+        _tabs.Add(TabCaption("About"), _about.Draw);
 
         Dictionary<Type, UINode> nodes = [];
 
@@ -57,7 +57,7 @@ public sealed class ConfigUI : IDisposable
         foreach (var (t, n) in nodes)
         {
             var props = GeneratedConfigMetadata.Get(t).Display;
-            n.Name = props?.Name ?? GenerateNodeName(t);
+            n.Name = RebornUI.TraditionalChineseUi.Translate(props?.Name ?? GenerateNodeName(t));
             n.Order = props?.Order ?? 0;
             n.Parent = props?.Parent != null ? nodes.GetValueOrDefault(props.Parent) : null;
             n.Tags = props?.Tags ?? [];
@@ -107,7 +107,17 @@ public sealed class ConfigUI : IDisposable
 
     public void Dispose() => _mv.Dispose();
 
-    public void ShowTab(string name) => _tabs.Select(name);
+    private static string TabCaption(string name) => name switch
+    {
+        "Settings" => "設定###Settings",
+        "Supported fights" => "支援的副本###Supported fights",
+        "Autorotation presets" => "循環預設方案###Autorotation presets",
+        "Slash commands" => "文字指令###Slash commands",
+        "About" => "關於###About",
+        _ => name
+    };
+
+    public void ShowTab(string name) => _tabs.Select(TabCaption(name));
 
     public void Draw() => _tabs.Draw();
 
@@ -116,7 +126,7 @@ public sealed class ConfigUI : IDisposable
     private void DrawSettings()
     {
         ImGui.SetNextItemWidth(300f);
-        if (ImGui.InputTextEx("##ConfigSearch", "Search for a setting...", ref _searchText))
+        if (ImGui.InputTextEx("##ConfigSearch", "搜尋設定…", ref _searchText))
         {
             FilterNodes();
         }
@@ -124,7 +134,7 @@ public sealed class ConfigUI : IDisposable
         ImGui.SameLine();
         using (ImRaii.Disabled(_searchText.Length == 0))
         {
-            if (ImGui.Button("Clear"))
+            if (ImGui.Button("清除###Clear"))
             {
                 _searchText = "";
                 FilterNodes();
@@ -136,32 +146,32 @@ public sealed class ConfigUI : IDisposable
 
     private static readonly (string, string)[] _autorotationCommands =
     [
-        ( "ar clear", "Clear current preset; autorotation will do nothing unless plan is active" ),
-        ( "ar disable", "Force disable autorotation; no actions will be executed automatically even if plan is active." ),
-        ( "ar set Preset", "Start executing specified preset." ),
-        ( "ar toggle", "Force disable autorotation if not already; otherwise clear overrides." ),
-        ( "ar toggle Preset", "Start executing specified preset unless it's already active; clear otherwise" ),
-        ( "ar ui", "Toggle autorotation ui." ),
+        ( "ar clear", "清除目前的預設；沒有啟用規劃時不執行自動循環。" ),
+        ( "ar disable", "強制停用自動循環；即使規劃正在執行，也不會自動施放技能。" ),
+        ( "ar set Preset", "開始執行指定的預設。" ),
+        ( "ar toggle", "切換強制停用；若已強制停用，則清除覆寫。" ),
+        ( "ar toggle Preset", "切換指定的預設；若該預設已啟用，則清除。" ),
+        ( "ar ui", "顯示或隱藏自動循環視窗。" ),
     ];
 
     private static readonly (string, string)[] _availableOtherCommands =
     [
-        ( "restorerotation", "Toggle restore character orientation after action use setting." ),
-        ( "resetcolors", "Resets all colors to their default values." ),
-        ( "d", "Opens the debug menu." ),
-        ( "r", "Opens the replay menu." ),
-        ( "r on/off", "Starts/stops recording a replay." ),
-        ( "gc", "Triggers the garbage collection." ),
-        ( "radar", "toggles radar display" ),
-        ( "radar on/off", "Sets radar display to on or off." ),
-        ( "cfg", "Lists all configs." )
+        ( "restorerotation", "切換施放技能後恢復角色面向的設定。" ),
+        ( "resetcolors", "將所有配色恢復為預設值。" ),
+        ( "d", "開啟偵錯選單。" ),
+        ( "r", "開啟戰鬥回放選單。" ),
+        ( "r on/off", "開始或停止錄製戰鬥回放。" ),
+        ( "gc", "執行記憶體回收。" ),
+        ( "radar", "切換雷達顯示。" ),
+        ( "radar on/off", "開啟或關閉雷達顯示。" ),
+        ( "cfg", "列出所有設定；用 /bmr cfg <config> <field> <value> 修改指定設定。" )
     ];
 
     private static void DrawAvailableCommands()
     {
-        ImGui.Text("Available Commands:");
+        ImGui.Text("可用指令：");
         ImGui.Separator();
-        ImGui.Text("Automovement:");
+        ImGui.Text("自動走位：");
         ImGui.Separator();
         var aiCommands = AI.AIManager.Commands;
         for (var i = 0; i < aiCommands.Length; ++i)
@@ -170,7 +180,7 @@ public sealed class ConfigUI : IDisposable
             ImGui.Text($"/bmrai {text.Item1}: {text.Item2}");
         }
         ImGui.Separator();
-        ImGui.Text("Autorotation commands:");
+        ImGui.Text("自動循環指令：");
         ImGui.Separator();
         for (var i = 0; i < 6; ++i)
         {
@@ -178,7 +188,7 @@ public sealed class ConfigUI : IDisposable
             ImGui.Text($"/bmr {text.Item1}: {text.Item2}");
         }
         ImGui.Separator();
-        ImGui.Text("Other commands:");
+        ImGui.Text("其他指令：");
         ImGui.Separator();
         for (var i = 0; i < 9; ++i)
         {
@@ -232,7 +242,7 @@ public sealed class ConfigUI : IDisposable
             {
                 var field = fields[i];
                 var props = field.Display!;
-                if (Utils.TextMatch(props.Label, _searchText) || TagsMatch(props.Tags) || field.SectionStart is { Label.Length: > 0 } section && Utils.TextMatch(section.Label, _searchText))
+                if (Utils.TextMatch(props.Label, _searchText) || Utils.TextMatch(RebornUI.TraditionalChineseUi.Translate(props.Label), _searchText) || TagsMatch(props.Tags) || field.SectionStart is { Label.Length: > 0 } section && (Utils.TextMatch(section.Label, _searchText) || Utils.TextMatch(RebornUI.TraditionalChineseUi.Translate(section.Label), _searchText)))
                 {
                     var matchPath = new List<string>(path) { node.Name, props.Label };
                     results.Add(matchPath);
@@ -297,18 +307,20 @@ public sealed class ConfigUI : IDisposable
                 }
                 if (section.Label.Length > 0)
                 {
-                    ImGui.TextUnformatted(section.Label);
+                    ImGui.TextUnformatted(RebornUI.TraditionalChineseUi.Translate(section.Label));
                 }
             }
 
             var value = field.Getter(node);
             var enabled = IsPropertyEnabled(node, metadata, field);
+            var tooltip = RebornUI.TraditionalChineseUi.Translate(props.Tooltip);
+            using var fieldId = ImRaii.PushId(field.Name);
             bool modified;
             using (ImRaii.Disabled(!enabled))
             {
                 modified = props.Renderer is { } rendererType
                     ? GetPropertyRenderer(rendererType).Draw(props, false, node, value!, root, tree, ws)
-                    : DrawProperty(props.Label, root.IsTransient(node, field) ? TransientTooltip(props.Tooltip) : props.Tooltip, node, field, value, root, tree, ws);
+                    : DrawProperty(RebornUI.TraditionalChineseUi.Translate(props.Label), root.IsTransient(node, field) ? TransientTooltip(tooltip) : tooltip, node, field, value, root, tree, ws);
             }
             if (modified)
             {
@@ -327,7 +339,7 @@ public sealed class ConfigUI : IDisposable
 
     private static string TransientTooltip(string tooltip)
     {
-        const string note = "Temporarily changed by another plugin (e.g. AutoDuty). Your own value is kept in the config file and restored when that plugin is done; changing it here keeps your new value.";
+        const string note = "此設定暫時由其他插件（例如 AutoDuty）變更。原設定保留在設定檔，對方結束後會還原；若你在此修改，則保留新值。";
         return tooltip.Length > 0 ? $"{tooltip}\n\n{note}" : note;
     }
 
@@ -373,7 +385,7 @@ public sealed class ConfigUI : IDisposable
     private static PropertyRenderer GetPropertyRenderer(Type type)
         => _propertyRenderers.TryGetValue(type, out var renderer) ? renderer : (_propertyRenderers[type] = GeneratedFactories.CreatePropertyRenderer(type));
 
-    internal static void DrawPrePullHintSetting(BossModuleRegistry.Info info, string label = "Show pre-fight hint popup for this encounter")
+    internal static void DrawPrePullHintSetting(BossModuleRegistry.Info info, string label = "顯示此副本的開戰前提示")
     {
         var show = BossModuleManager.Config.ShowPrePullHintsFor(info.PrimaryActorOID);
         if (ImGui.Checkbox($"{label}##PrePullHints{info.PrimaryActorOID:X8}", ref show))
@@ -384,12 +396,12 @@ public sealed class ConfigUI : IDisposable
         if (!BossModuleManager.Config.ShowPrePullHints)
         {
             ImGui.SameLine();
-            ImGui.TextDisabled("(globally disabled)");
+            ImGui.TextDisabled("（已在全域設定停用）");
         }
     }
 
     private static string PrePullHintSettingLabel(BossModuleRegistry.Info info, bool disambiguate)
-        => disambiguate ? $"Show pre-fight hint popup for {GenerateNodeName(info.ModuleType)}" : "Show pre-fight hint popup for this encounter";
+        => disambiguate ? $"顯示 {GenerateNodeName(info.ModuleType)} 的開戰前提示" : "顯示此副本的開戰前提示";
 
     private static Type ExpansionConfigType(BossModuleInfo.Expansion expansion) => expansion switch
     {
@@ -579,7 +591,7 @@ public sealed class ConfigUI : IDisposable
     private static bool DrawProperty(string label, string tooltip, ConfigNode node, ConfigFieldMetadata member, Enum v)
     {
         DrawHelp(tooltip);
-        if (UICombo.Enum(label, member.FieldType, ref v))
+        if (UICombo.Enum(label, member.FieldType, ref v, option => RebornUI.TraditionalChineseUi.Translate(UICombo.EnumString(member.FieldType, option))))
         {
             member.Setter(node, v);
             return true;
@@ -703,7 +715,7 @@ public sealed class ConfigUI : IDisposable
         }
         if (ImGui.IsItemHovered())
         {
-            ImGui.SetTooltip("Select a preset");
+            ImGui.SetTooltip("選擇預設方案");
         }
 
         ImGui.SameLine();
@@ -760,7 +772,7 @@ public sealed class ConfigUI : IDisposable
             }
 
             ImGui.TableSetupColumn("----");
-            ImGui.TableSetupColumn("Name");
+            ImGui.TableSetupColumn("名稱###Name");
             ImGui.TableHeadersRow();
 
             var assignments = root.Get<PartyRolesConfig>().SlotsPerAssignment(ws.Party);

@@ -175,3 +175,11 @@ Equal("選項：電量達 100 時召喚", Preview(mchDisplay, "Summon at 100 Bat
 Equal("選項：電量達 50 以上時召喚", Preview(mchDisplay, "Summon at 50+ Battery"));
 Equal("選項：配合團隊增益召喚", Preview(mchDisplay, "Summon with raid buffs"));
 Console.WriteLine("Passed: 3 spell-track guards and 3 battery option previews.");
+
+var tabCaption = typeof(ConfigUI).GetMethod("TabCaption", BindingFlags.Static | BindingFlags.NonPublic)!
+    .CreateDelegate<Func<string, string>>();
+Equal("支援的副本###Supported fights", tabCaption("Supported fights"));
+Equal("文字指令###Slash commands", tabCaption("Slash commands"));
+Equal("循環預設方案###Autorotation presets", tabCaption("Autorotation presets"));
+Equal("Other Plugin Settings", tabCaption("Other Plugin Settings"));
+Console.WriteLine("Passed: 4 classic tab caption and lookup checks.");

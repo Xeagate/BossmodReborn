@@ -32,7 +32,7 @@ for path in sorted(root.rglob("*.cs")):
             sets["planner"].update(entries(code)[:1])
         if "[Track(" in code and rel.startswith("Autorotation/"):
             sets["track"].update(entries(code)[:1])
-        if rel.startswith(("Autorotation/UI","Autorotation/StrategyRenderer","RebornUI/","Timeline/","BossModule/BossModulePrePullHintsWindow")) and re.search(r'(?:ImGui|M3Widgets|UIMisc|ImRaii)\.(?:Button|Text\w*|RadioButton|Checkbox|InputText|Selectable|TableSetupColumn|RowSwitch|MenuItem|TreeNode|BeginMenu|CollapsingHeader)\(', code):
+        if rel.startswith(("Autorotation/UI","Autorotation/StrategyRenderer","RebornUI/","Timeline/","BossModule/BossModulePrePullHintsWindow","BossModule/BossModuleConfigWindow","AI/AIManagementWindow","Config/ConfigUI")) and re.search(r'(?:ImGui|M3Widgets|M3Text|UIMisc|ImRaii)\.(?:Button|Banner|Draw|Text\w*|RadioButton|Checkbox|InputText|Selectable|TableSetupColumn|RowSwitch|MenuItem|TreeNode|BeginMenu|CollapsingHeader)\(', code):
             sets["ui"].update(entries(code))
 
 for key, counts in sets.items():
@@ -48,6 +48,9 @@ for key, counts in sets.items():
 
 # Check the production call sites, not just the lookup function.
 checks = {
+    "AI/AIManagementWindow.cs": ["自動走位：關閉{_windowID}", "自動走位：{(_manager.Beh", "移動至 {destination.X:f1}"],
+    "RebornUI/Settings/HomePage.cs": ["提供戰鬥雷達、自動走位與技能冷卻規劃", "不要同時載入 VBM 和 BMR"],
+    "Config/ConfigUI.cs": ["_tabs.Select(TabCaption(name))", 'TabCaption("Supported fights")', "Translate(props.Label)", "Translate(props.Tooltip)"],
     "Util/UIText.cs": ["TraditionalChineseUi.TranslateHint(text)"],
     "BossModule/BossModule.cs": ["UIText.DrawHint(hints[i]", "UIText.DrawHint(hint.Item1"],
     "BossModule/ZoneModule.cs": ["UIText.DrawHint(hints[i]"],

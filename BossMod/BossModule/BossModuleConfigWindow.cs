@@ -16,8 +16,8 @@ public sealed class BossModuleConfigWindow : UIWindow
         _info = info;
         _node = info.ConfigType != null ? Service.Config.Get<ConfigNode>(info.ConfigType) : null;
         _ws = ws;
-        _tabs.Add("Encounter-specific config", DrawEncounterTab);
-        _tabs.Add("Party roles assignment", DrawPartyRolesAssignmentsTab);
+        _tabs.Add("副本專屬設定", DrawEncounterTab);
+        _tabs.Add("隊伍定位分配", DrawPartyRolesAssignmentsTab);
     }
 
     public static void Open(BossModuleRegistry.Info info, WorldState ws)
@@ -42,7 +42,7 @@ public sealed class BossModuleConfigWindow : UIWindow
         if (_node != null)
             ConfigUI.DrawNode(_node, Service.Config, _tree, _ws);
         else if (!_info.HasPrePullHints)
-            ImGui.TextUnformatted("This module does not expose any additional configuration");
+            ImGui.TextUnformatted("此模組沒有其他可調整的設定。");
     }
 
     private void DrawPartyRolesAssignmentsTab()
