@@ -2,7 +2,7 @@
 
 Windows / Dalamud API 15，非上游正式版。這個分支只提供衛月訂閱資料，沒有修改上游發行來源。部分文字仍顯示原文，遊戲內顯示待驗。
 
-**0.1.0.5 已知問題：「支援的副本」頁面有機會顯示錯誤。**
+**0.1.0.6** 改善「支援的副本」繁中名稱表缺失或空值時的顯示。原錯誤仍待實機確認，請更新後重新開啟該頁。
 
 ## 第一次使用
 
@@ -14,4 +14,4 @@ Windows / Dalamud API 15，非上游正式版。這個分支只提供衛月訂�
 3. 開啟 `/xlplugins`，重新整理後選擇 **BossMod Reborn（繁中預覽）**，確認來源為本庫再安裝。
 4. 此後同一來源有更高相容版號時，才會在插件安裝器出現更新。加入網址本身不會從其他來源或開發插件自動換裝，也不會將上游插件降版。需要回復時先停用並移除本版，再裝回原來源並視需要用備份復原設定。
 
-[0.1.0.5 發行與校驗碼](https://github.com/Xeagate/BossmodReborn/releases/tag/0.1.0.5) · [原始程式](https://github.com/Xeagate/BossmodReborn/tree/0.1.0.5) · [上游專案](https://github.com/FFXIV-CombatReborn/BossmodReborn)
+[0.1.0.6 發行與校驗碼](https://github.com/Xeagate/BossmodReborn/releases/tag/0.1.0.6) · [原始程式](https://github.com/Xeagate/BossmodReborn/tree/0.1.0.6) · [上游專案](https://github.com/FFXIV-CombatReborn/BossmodReborn)
