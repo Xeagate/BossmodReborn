@@ -48,11 +48,69 @@ public static class UIStrategyValue
     // Only direct single-spell labels declared by the standard strategy tracks are eligible.
     private static ActionID TrackAction(StrategyConfig cfg)
     {
-        if (cfg is not StrategyConfigTrack track || track.AssociatedActions.Count != 1)
+        if (cfg is not StrategyConfigTrack track || track.AssociatedActions.Count == 0)
             return default;
+
+        // A family track may carry upgrades or follow-ups. Match the complete declared
+        // sequence, not just the English heading or the first action in the list.
+        if (track.AssociatedActions.Count > 1)
+        {
+            var ids = track.AssociatedActions;
+            bool Matches(params ReadOnlySpan<ActionID> declared) => System.Runtime.InteropServices.CollectionsMarshal.AsSpan(ids).SequenceEqual(declared);
+            return cfg.DisplayName switch
+            {
+                "Dia" when Matches(ActionID.MakeSpell(WHM.AID.Dia), ActionID.MakeSpell(WHM.AID.AeroII), ActionID.MakeSpell(WHM.AID.Aero)) => ids[0],
+                "Reawaken" when Matches(ActionID.MakeSpell(VPR.AID.Reawaken), ActionID.MakeSpell(VPR.AID.FirstGeneration), ActionID.MakeSpell(VPR.AID.SecondGeneration), ActionID.MakeSpell(VPR.AID.ThirdGeneration), ActionID.MakeSpell(VPR.AID.FourthGeneration), ActionID.MakeSpell(VPR.AID.Ouroboros)) => ids[0],
+                "Eukrasian Dosis" when Matches(ActionID.MakeSpell(SGE.AID.Eukrasia), ActionID.MakeSpell(SGE.AID.EukrasianDosis), ActionID.MakeSpell(SGE.AID.EukrasianDosisII), ActionID.MakeSpell(SGE.AID.EukrasianDosisIII), ActionID.MakeSpell(SGE.AID.EukrasianDyskrasia)) => ids[1],
+                "Phlegma" when Matches(ActionID.MakeSpell(SGE.AID.Phlegma), ActionID.MakeSpell(SGE.AID.PhlegmaII), ActionID.MakeSpell(SGE.AID.PhlegmaIII)) => ids[0],
+                "Toxikon" when Matches(ActionID.MakeSpell(SGE.AID.Toxikon), ActionID.MakeSpell(SGE.AID.ToxikonII)) => ids[0],
+                "Sheltron" when Matches(ActionID.MakeSpell(PLD.AID.Sheltron), ActionID.MakeSpell(PLD.AID.HolySheltron)) => ids[0],
+                "Automaton Queen" when Matches(ActionID.MakeSpell(MCH.AID.AutomatonQueen), ActionID.MakeSpell(MCH.AID.RookAutoturret), ActionID.MakeSpell(MCH.AID.QueenOverdrive), ActionID.MakeSpell(MCH.AID.RookOverdrive)) => ids[0],
+                "Dragonfire Dive" when Matches(ActionID.MakeSpell(DRG.AID.DragonfireDive), ActionID.MakeSpell(DRG.AID.RiseOfTheDragon)) => ids[0],
+                "Stardiver" when Matches(ActionID.MakeSpell(DRG.AID.Stardiver), ActionID.MakeSpell(DRG.AID.Starcross)) => ids[0],
+                "Fan Dance" when Matches(ActionID.MakeSpell(DNC.AID.FanDance), ActionID.MakeSpell(DNC.AID.FanDanceII)) => ids[0],
+                "Atonement" when Matches(ActionID.MakeSpell(PLD.AID.Atonement), ActionID.MakeSpell(PLD.AID.Supplication), ActionID.MakeSpell(PLD.AID.Sepulchre)) => ids[0],
+                "Bloodfest" when Matches(ActionID.MakeSpell(GNB.AID.Bloodfest), ActionID.MakeSpell(GNB.AID.NoMercy)) => ids[0],
+                "Edge of Shadow" when Matches(ActionID.MakeSpell(DRK.AID.EdgeOfDarkness), ActionID.MakeSpell(DRK.AID.EdgeOfShadow), ActionID.MakeSpell(DRK.AID.FloodOfDarkness), ActionID.MakeSpell(DRK.AID.FloodOfShadow)) => ids[1],
+                "Bloodspiller" when Matches(ActionID.MakeSpell(DRK.AID.Bloodspiller), ActionID.MakeSpell(DRK.AID.Quietus)) => ids[0],
+                "Delirium" when Matches(ActionID.MakeSpell(DRK.AID.BloodWeapon), ActionID.MakeSpell(DRK.AID.Delirium)) => ids[1],
+                "Salted Earth" when Matches(ActionID.MakeSpell(DRK.AID.SaltedEarth), ActionID.MakeSpell(DRK.AID.SaltAndDarkness)) => ids[0],
+                "Carve & Spit" when Matches(ActionID.MakeSpell(DRK.AID.CarveAndSpit), ActionID.MakeSpell(DRK.AID.AbyssalDrain)) => ids[0],
+                "Queen" when Matches(ActionID.MakeSpell(MCH.AID.AutomatonQueen), ActionID.MakeSpell(MCH.AID.RookAutoturret)) => ids[0],
+                "Tech Step" when Matches(ActionID.MakeSpell(DNC.AID.TechnicalStep), ActionID.MakeSpell(DNC.AID.SingleTechnicalFinish), ActionID.MakeSpell(DNC.AID.DoubleTechnicalFinish), ActionID.MakeSpell(DNC.AID.TripleTechnicalFinish), ActionID.MakeSpell(DNC.AID.QuadrupleTechnicalFinish), ActionID.MakeSpell(DNC.AID.SingleTechnicalFinish2), ActionID.MakeSpell(DNC.AID.DoubleTechnicalFinish2), ActionID.MakeSpell(DNC.AID.TripleTechnicalFinish2), ActionID.MakeSpell(DNC.AID.QuadrupleTechnicalFinish2)) => ids[0],
+                "Soul Slice" when Matches(ActionID.MakeSpell(RPR.AID.SoulSlice), ActionID.MakeSpell(RPR.AID.SoulScythe)) => ids[0],
+                "Chain Stratagem" when Matches(ActionID.MakeSpell(SCH.AID.ChainStratagem), ActionID.MakeSpell(SCH.AID.Dissipation)) => ids[0],
+                _ => default
+            };
+        }
 
         var spell = cfg.DisplayName switch
         {
+            "Reawaken" => ActionID.MakeSpell(VPR.AID.Reawaken),
+            "Gyoten" => ActionID.MakeSpell(SAM.AID.HissatsuGyoten),
+            "Yaten" => ActionID.MakeSpell(SAM.AID.HissatsuYaten),
+            "Holy Spirit" => ActionID.MakeSpell(PLD.AID.HolySpirit),
+            "Unmend" => ActionID.MakeSpell(DRK.AID.Unmend),
+            "Living Shadow" => ActionID.MakeSpell(DRK.AID.LivingShadow),
+            "Disesteem" => ActionID.MakeSpell(DRK.AID.Disesteem),
+            "Shadowbringer" => ActionID.MakeSpell(DRK.AID.Shadowbringer),
+            "Forked Raiju" => ActionID.MakeSpell(NIN.AID.ForkedRaiju),
+            "Riddle of Fire" => ActionID.MakeSpell(MNK.AID.RiddleOfFire),
+            "Fire's Reply" => ActionID.MakeSpell(MNK.AID.FiresReply),
+            "Riddle of Wind" => ActionID.MakeSpell(MNK.AID.RiddleOfWind),
+            "Wind's Reply" => ActionID.MakeSpell(MNK.AID.WindsReply),
+            "Perfect Balance" => ActionID.MakeSpell(MNK.AID.PerfectBalance),
+            "Six-Sided Star" => ActionID.MakeSpell(MNK.AID.SixSidedStar),
+            "Form Shift" => ActionID.MakeSpell(MNK.AID.FormShift),
+            "Thunderclap" => ActionID.MakeSpell(MNK.AID.Thunderclap),
+            "Divination" => ActionID.MakeSpell(AST.AID.Divination),
+            "Variant Ultimatum" => ActionID.MakeSpell(ClassShared.AID.VariantUltimatum),
+            "Variant Eagle Eye Shot" => ActionID.MakeSpell(ClassShared.AID.VariantEagleEyeShot),
+            "Arms' Length" => ActionID.MakeSpell(ClassShared.AID.ArmsLength),
+            "Head Graze" => ActionID.MakeSpell(ClassShared.AID.HeadGraze),
+            "Second Wind" => ActionID.MakeSpell(ClassShared.AID.SecondWind),
+            "Feint" => ActionID.MakeSpell(ClassShared.AID.Feint),
+            "Addle" => ActionID.MakeSpell(ClassShared.AID.Addle),
             "Ley Lines" => ActionID.MakeSpell(BLM.AID.LeyLines),
             "Manafont" => ActionID.MakeSpell(BLM.AID.Manafont),
             "Amplifier" => ActionID.MakeSpell(BLM.AID.Amplifier),
@@ -191,6 +249,15 @@ public static class UIStrategyValue
         }
         return text switch
         {
+            "Standard usage: in burst, or to prevent overwriting buff" => "一般用法：爆發期間使用，或在增益即將被覆蓋時使用",
+            "Use both charges in burst" => "爆發期間用掉兩層充能",
+            "Use one charge in burst" => "爆發期間使用一層充能",
+            "Only use when out of melee range" => "只在近戰範圍外使用",
+            "Allow breaking combo if number of targets changes" => "目標數量改變時允許中斷連擊",
+            "Use ~3s before predicted damage" => "預計受到傷害前約 3 秒使用",
+            "Use 4s before predicted damage" => "預計受到傷害前 4 秒使用",
+            "Apply shield to matching party members, if missing; ensure shield lasts until plan entry end" => "為符合條件且沒有護盾的隊員施加護盾，確保護盾持續至規劃項目結束",
+            "Ensure specified targets are full HP by plan entry end" => "在規劃項目結束前將指定目標的 HP 補滿",
             "Faces the Forward direction relative to the Character" => "朝角色前方",
             "Faces the Backward direction relative to the Character" => "朝角色後方",
             "Faces the Forward direction relative to the Camera" => "朝鏡頭前方",
