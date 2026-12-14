@@ -441,6 +441,10 @@ public sealed unsafe class ActionManagerEx : IDisposable
         }
     }
 
+    internal bool ShouldHoldExternalActionForGaze(ulong actorId) =>
+        actorId != 0 && _ws.Party.Player() is { IsDeadOrDestroyed: false } player &&
+        actorId == player.InstanceID && _smartRotationTweak.HasActiveGazeWindow();
+
     private Angle? CalculateDesiredOrientation(bool actionImminent)
     {
         if (actionImminent && AutoQueue.FacingAngle != null)
