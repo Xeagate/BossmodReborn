@@ -445,6 +445,44 @@ public sealed unsafe class ActionManagerEx : IDisposable
         actorId != 0 && _ws.Party.Player() is { IsDeadOrDestroyed: false } player &&
         actorId == player.InstanceID && _smartRotationTweak.HasActiveGazeWindow();
 
+    // Read the same actor-scoped hints and action definitions as BMR's own queue.
+    // This is a veto only: no input, movement, targeting, or cast cancellation.
+    internal int GetExternalActionBlockReason(ulong actorId, uint actionId, ulong targetId)
+    {
+        if (actorId == 0 || actionId == 0 || _ws.Party.Player() is not { IsDeadOrDestroyed: false } player ||
+            player.InstanceID != actorId)
+            return 0;
+
+        var move = _hints.ImminentSpecialMode;
+        var pyretic = Config.PyreticThreshold > 0 && move.mode == AIHints.SpecialMode.Pyretic &&
+            move.activation != default && (move.finish == default || move.finish >= _ws.CurrentTime) &&
+            move.activation <= _ws.FutureTime(Config.PyreticThreshold + ApplicationDelay.Get(actionId));
+        var gaze = _smartRotationTweak.HasActiveGazeWindow();
+        var action = new ActionID(ActionType.Spell, actionId);
+        var castSeconds = GetAdjustedCastTime(action) * 0.001f;
+        var castHold = _hints.HoldCasts || _hints.ForceCancelCastMechanic;
+        var definition = ActionDefinitions.Instance[action];
+        var target = definition?.AllowedTargets == ActionTargets.Self ? player : _ws.Actors.Find(targetId);
+        var forbiddenTarget = Config.PreventForbiddenTargets &&
+            _hints.FindEnemy(target)?.Priority == AIHints.Enemy.PriorityForbidden;
+
+        var early = ExternalActionGuard.Evaluate(gaze, pyretic, castHold, castSeconds, _hints.MaxCastTime, forbiddenTarget, false);
+        if (early != 0) return early;
+
+        // Existing per-action safety predicates require a resolved target. Never
+        // guess a ground placement, mutate a request, or invent a missing target.
+        if (definition is { AllowExecute: { } allow } def &&
+            (def.AllowedTargets & ActionTargets.Area) == 0 &&
+            (target != null || def.AllowedTargets == ActionTargets.Self))
+        {
+            var knownTarget = target ?? player;
+            var entry = new ActionQueue.Entry(action, knownTarget, 0, float.MaxValue, 0, castSeconds, default, null, false, false);
+            if (!allow(_ws, player, entry, _hints))
+                return ExternalActionGuard.Evaluate(false, false, false, 0, float.MaxValue, false, true);
+        }
+        return 0;
+    }
+
     private Angle? CalculateDesiredOrientation(bool actionImminent)
     {
         if (actionImminent && AutoQueue.FacingAngle != null)

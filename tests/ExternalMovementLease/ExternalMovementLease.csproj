@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../BossMod/AI/ExternalMovementLease.cs" Link="ExternalMovementLease.cs" />
+    <Compile Include="../../BossMod/Framework/ExternalActionGuard.cs" Link="ExternalActionGuard.cs" />
   </ItemGroup>
 </Project>

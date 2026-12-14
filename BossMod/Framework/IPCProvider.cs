@@ -197,6 +197,7 @@ sealed class IPCProvider : IDisposable
         Register("Hints.PredictedDamagePlayers", () => hints.PredictedDamage.Count == 0 ? 0ul : hints.PredictedDamage[0].Players.Raw);
         Register("Hints.ForbiddenDirectionsCount", () => hints.ForbiddenDirections.Count);
         Register("Hints.ShouldHoldExternalActionForGaze", (ulong actorId) => amex.ShouldHoldExternalActionForGaze(actorId));
+        Register<ulong, uint, ulong, int>("Hints.GetExternalActionBlockReason", amex.GetExternalActionBlockReason);
         Register("Hints.ShouldCleansePlayers", () => hints.ShouldCleanse.Raw);
         Register("Hints.InteractWithTargetOID", () => hints.InteractWithTarget?.InstanceID ?? 0ul);
         Register("Hints.RecommendedPositional", () => (int)hints.RecommendedPositional.Pos);
