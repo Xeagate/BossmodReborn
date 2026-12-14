@@ -27,6 +27,17 @@ public sealed class SmartRotationTweak(WorldState ws, AIHints hints)
     private readonly DisjointSegmentList _forbidden = new();
     private static readonly Angle _minWindow = 5f.Degrees();
     public static bool Enabled => _config.Enabled;
+    private static bool AiControlsFacing => AI.AIManager.Instance?.Beh != null || Autorotation.MiscAI.NormalMovement.Instance != null;
+
+    internal bool HasActiveGazeWindow()
+    {
+        var aiEnabled = AiControlsFacing;
+        if ((!_config.Enabled && !aiEnabled) || (!_config.AvoidGazes && !aiEnabled))
+            return false;
+
+        var deadline = ws.FutureTime(_config.MinTimeToAvoid);
+        return hints.ForbiddenDirections.Any(d => d.activation <= deadline);
+    }
 
     // return 'ideal orientation' for a spell, or null if spell is not oriented (self-targeted or does not require facing)
     public Angle? GetSpellOrientation(uint spellId, WPos playerPos, bool targetIsSelf, WPos? targetPos, WPos targetLoc)
@@ -60,7 +71,7 @@ public sealed class SmartRotationTweak(WorldState ws, AIHints hints)
 
     public Angle? GetSafeRotation(Angle currentDirection, Angle? preferredDirection, Angle preferredHalfWidth)
     {
-        var aiEnabled = AI.AIManager.Instance?.Beh != null || Autorotation.MiscAI.NormalMovement.Instance != null;
+        var aiEnabled = AiControlsFacing;
         if (!_config.Enabled && !aiEnabled)
         {
             return null;
