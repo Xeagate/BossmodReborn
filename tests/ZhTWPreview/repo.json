@@ -24,11 +24,11 @@
     "IconUrl": "https://raw.githubusercontent.com/FFXIV-CombatReborn/RebornAssets/main/IconAssets/BMR_Icon.png",
     "Punchline": "繁體中文介面、冷卻規劃器與部分機制提示預覽。",
     "AcceptsFeedback": false,
-    "AssemblyVersion": "0.1.0.10",
+    "AssemblyVersion": "0.1.0.11",
     "IsHide": false,
-    "DownloadLinkInstall": "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.10/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.10/latest.zip",
-    "LastUpdate": 1797196388,
-    "Changelog": "0.1.0.10：新增 49 條副本提示及 9 個規劃選項的繁中翻譯。45 個技能欄位按關聯技能 ID 查詢遊戲繁中名稱。未改戰鬥與移動邏輯，仍有部分原文，尚未進遊戲驗證。"
+    "DownloadLinkInstall": "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.11/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.11/latest.zip",
+    "LastUpdate": 1797226496,
+    "Changelog": "0.1.0.11：補譯絕妖星與絕伊甸 90 個攻略設定文字及兩套介面的 4 組職責／方向選單。只改顯示，未改戰鬥、移動或設定邏輯；尚未進遊戲驗證。"
   }
 ]

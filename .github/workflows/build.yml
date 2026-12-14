@@ -3,6 +3,7 @@ on:
   pull_request:
     branches:
       - release/zh-tw-0.1.0.10
+      - release/zh-tw-0.1.0.11
 permissions:
   contents: read
 jobs:
@@ -34,8 +35,8 @@ jobs:
       - name: Build Plugin
         run: >
           dotnet build --no-restore -c Release BossMod/BossModReborn.csproj
-          -p:AssemblyVersion=0.1.0.10 -p:FileVersion=0.1.0.10
-          -p:PackageVersion=0.1.0.10 -p:InformationalVersion=0.1.0.10
+          -p:AssemblyVersion=0.1.0.11 -p:FileVersion=0.1.0.11
+          -p:PackageVersion=0.1.0.11 -p:InformationalVersion=0.1.0.11
           --output .\build
 
       - name: Verify Traditional Chinese planner previews and encounter hint text
@@ -46,7 +47,7 @@ jobs:
 
       - name: Package and verify BMR preview
         shell: pwsh
-        run: ./scripts/package-localization-preview.ps1 -BuildDir ./build -OutDir ./preview -Version '0.1.0.10'
+        run: ./scripts/package-localization-preview.ps1 -BuildDir ./build -OutDir ./preview -Version '0.1.0.11'
 
       - name: Verify movement endpoints are in the exact ZIP
         shell: python
