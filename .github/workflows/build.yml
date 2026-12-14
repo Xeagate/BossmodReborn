@@ -35,8 +35,8 @@ jobs:
       - name: Build Plugin
         run: >
           dotnet build --no-restore -c Release BossMod/BossModReborn.csproj
-          -p:AssemblyVersion=0.1.0.11 -p:FileVersion=0.1.0.11
-          -p:PackageVersion=0.1.0.11 -p:InformationalVersion=0.1.0.11
+          -p:AssemblyVersion=0.1.0.12 -p:FileVersion=0.1.0.12
+          -p:PackageVersion=0.1.0.12 -p:InformationalVersion=0.1.0.12
           --output .\build
 
       - name: Verify Traditional Chinese planner previews and encounter hint text
@@ -47,7 +47,7 @@ jobs:
 
       - name: Package and verify BMR preview
         shell: pwsh
-        run: ./scripts/package-localization-preview.ps1 -BuildDir ./build -OutDir ./preview -Version '0.1.0.11'
+        run: ./scripts/package-localization-preview.ps1 -BuildDir ./build -OutDir ./preview -Version '0.1.0.12'
 
       - name: Verify movement endpoints are in the exact ZIP
         shell: python
@@ -55,6 +55,7 @@ jobs:
           import zipfile
           with zipfile.ZipFile("preview/latest.zip") as pkg:
               dll = pkg.read("BossModReborn.dll")
+              assert "Hints.GetExternalActionBlockReason".encode("utf-16-le") in dll
               for name in ("Version", "TryStart", "Refresh", "Stop"):
                   assert ("AI.ExternalMovement." + name).encode("utf-16-le") in dll, name
 

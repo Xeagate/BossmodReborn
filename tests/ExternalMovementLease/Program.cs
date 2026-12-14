@@ -1,9 +1,21 @@
+using BossMod;
 using BossMod.AI;
 
 static void Require(bool condition, string name)
 {
     if (!condition) throw new InvalidOperationException(name);
 }
+
+Require(ExternalActionGuard.Evaluate(true, false, false, 0, float.MaxValue, false, false) == 1, "gaze protects against new instant auto-facing");
+Require(ExternalActionGuard.Evaluate(false, true, false, 0, float.MaxValue, false, false) == 2, "pyretic stops instant submissions");
+Require(ExternalActionGuard.Evaluate(false, false, true, 0, 0, false, false) == 0, "cast hold does not disable instant actions");
+Require(ExternalActionGuard.Evaluate(false, false, true, 1f, float.MaxValue, false, false) == 3, "cast hold disables new casts");
+Require(ExternalActionGuard.Evaluate(false, false, false, 1.1f, 1f, false, false) == 3, "cast that cannot fit is rejected");
+Require(ExternalActionGuard.Evaluate(false, false, false, 1f, 1.1f, false, false) == 0, "cast that fits is not rejected");
+Require(ExternalActionGuard.Evaluate(false, false, false, 1f, -1f, false, false) == 0, "invalid cast window is ignored");
+Require(ExternalActionGuard.Evaluate(false, false, false, 0f, float.MaxValue, true, false) == 4, "forbidden target is rejected");
+Require(ExternalActionGuard.Evaluate(false, false, false, 0f, float.MaxValue, false, true) == 5, "provider's action safety rejected request");
+Console.WriteLine("PASS: external action gate applies only the indicated mechanic or confirmed per-action veto");
 
 var lease = new ExternalMovementLease();
 var caller = Guid.NewGuid();
