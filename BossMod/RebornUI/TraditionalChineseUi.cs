@@ -328,6 +328,63 @@ internal static class TraditionalChineseUi
         ["The Bowl of Embers"] = "伊弗利特討伐戰",
     };
 
+    // Display-only aliases for clients whose Traditional Chinese sheet is missing these rows.
+    // Use CFC IDs so title case and punctuation in the English client cannot affect matching.
+    private static readonly Dictionary<uint, string> DutyAliases = new()
+    {
+        [86] = "武神羅波那討伐戰",
+        [87] = "極武神羅波那殲滅戰",
+        [88] = "雲神俾斯麥討伐戰",
+        [89] = "極雲神俾斯麥殲滅戰",
+        [90] = "圓桌騎士討伐戰",
+        [91] = "圓桌騎士幻想殲滅戰",
+        [112] = "亞歷山大機神城 啟動之章1",
+        [113] = "亞歷山大機神城 啟動之章2",
+        [114] = "亞歷山大機神城 啟動之章3",
+        [115] = "亞歷山大機神城 啟動之章4",
+        [134] = "魔神薩菲洛特討伐戰",
+        [135] = "極魔神薩菲洛特殲滅戰",
+        [136] = "亞歷山大機神城 律動之章1",
+        [169] = "尼德霍格討伐戰",
+        [170] = "尼德霍格傳奇殲滅戰",
+        [183] = "女神索菲婭討伐戰",
+        [184] = "極女神索菲婭殲滅戰",
+        [219] = "堅牢鐵壁巴埃薩長城",
+        [221] = "天山深處索姆阿爾靈峰",
+        [223] = "鬼神祖爾宛討伐戰",
+        [224] = "極鬼神祖爾宛殲滅戰",
+    };
+
+    internal static string DutyLabel(uint id, string english, string? traditionalName) =>
+        !string.IsNullOrWhiteSpace(traditionalName) && traditionalName.Any(c => c is >= '\u3400' and <= '\u9fff')
+            ? traditionalName
+            : DutyAliases.TryGetValue(id, out var alias) ? alias : DutyName(english);
+
+    internal static bool MatchesDutySearch(string english, string display, string search) =>
+        string.IsNullOrEmpty(search) || english.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+        display.Contains(search, StringComparison.OrdinalIgnoreCase);
+
+    // Keep the shared English sheet for action/module logic. Only the visible duty label reads TC.
+    internal static Lumina.Excel.ExcelSheet<Lumina.Excel.Sheets.ContentFinderCondition>? LoadDutySheet(Lumina.GameData? data)
+    {
+        if (data == null) return null;
+        var header = data.GetFile<Lumina.Data.Files.Excel.ExcelHeaderFile>("exd/ContentFinderCondition.exh");
+        if (header == null) return null;
+        foreach (var language in new[] { Lumina.Data.Language.TraditionalChinese, Lumina.Data.Language.ChineseTraditional })
+        {
+            if (!header.Languages.Contains(language)) continue;
+            try
+            {
+                return data.GetExcelSheet<Lumina.Excel.Sheets.ContentFinderCondition>(language);
+            }
+            catch (Lumina.Excel.Exceptions.UnsupportedLanguageException)
+            {
+                // A client may advertise a language that its active game data cannot load.
+            }
+        }
+        return null;
+    }
+
     public static string DutyName(string source) => DutyNames.TryGetValue(source, out var translated) ? translated : source;
 
     public static string Translate(string source) => Text.TryGetValue(source, out var translated) ? translated : source;

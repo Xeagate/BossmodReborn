@@ -194,8 +194,7 @@ public sealed partial class ModuleViewer
                         continue;
                     }
 
-                    if (!_searchText.IsNullOrEmpty() && !group.Info.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
-                        && !TraditionalChineseUi.DutyName(group.Info.Name).Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                    if (!TraditionalChineseUi.MatchesDutySearch(group.Info.Name, group.Info.DisplayName, _searchText))
                     {
                         continue;
                     }
@@ -243,7 +242,7 @@ public sealed partial class ModuleViewer
         x += hit + M3.Space1;
 
         ImGui.SetCursorScreenPos(new(x, start.Y));
-        using var node = M3Tree.Node(group.NodeLabel, TraditionalChineseUi.DutyName(group.Info.Name), trailing: moduleOIDs.Count > 1 ? moduleOIDs.Count.ToString() : null);
+        using var node = M3Tree.Node(group.NodeLabel, group.Info.DisplayName, trailing: moduleOIDs.Count > 1 ? moduleOIDs.Count.ToString() : null);
         if (!node.Open)
         {
             return;

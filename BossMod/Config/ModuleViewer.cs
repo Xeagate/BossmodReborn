@@ -1,4 +1,4 @@
-﻿using BossMod.Autorotation;
+using BossMod.Autorotation;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
@@ -37,9 +37,10 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
         }
     }
 
-    private readonly struct ModuleGroupInfo(string name, uint id, uint sortOrder, uint icon = default) : IEquatable<ModuleGroupInfo>
+    private readonly struct ModuleGroupInfo(string name, uint id, uint sortOrder, uint icon = default, string? displayName = null) : IEquatable<ModuleGroupInfo>
     {
         public readonly string Name = name;
+        public readonly string DisplayName = displayName ?? RebornUI.TraditionalChineseUi.DutyName(name);
         public readonly uint Id = id;
         public readonly uint SortOrder = sortOrder;
         public readonly uint Icon = icon;
@@ -59,7 +60,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
         public readonly List<uint> ModuleOIDs = [];
         public readonly List<uint> NonDummyModuleOIDs = [];
         public readonly string EnableID = $"##enable-group-{expansion}-{category}-{info.Id:X8}";
-        public readonly string NodeLabel = $"{info.Name}###{expansion}/{category}/{info.Id}";
+        public readonly string NodeLabel = $"{info.DisplayName}###{expansion}/{category}/{info.Id}";
         public List<ModuleInfo>? Modules;
     }
 
@@ -83,6 +84,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
     private uint _iconFATE;
     private uint _iconHunt;
     private List<ModuleGroup>?[,]? _groups;
+    private Lumina.Excel.ExcelSheet<ContentFinderCondition>? _traditionalDuties;
     private bool _initialized;
     private readonly Vector2 _iconSize = new(30f, 30f);
 
@@ -154,6 +156,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
         _iconHunt = (uint)playStyle.GetRow(10u).Icon;
 
         _groups = new List<ModuleGroup>?[(int)BossModuleInfo.Expansion.Count, (int)BossModuleInfo.Category.Count];
+        _traditionalDuties = RebornUI.TraditionalChineseUi.LoadDutySheet(Service.LuminaGameData);
         var groupInfoCache = new Dictionary<GroupClassificationKey, ModuleGroupInfo>();
         var groupCache = new Dictionary<(int Expansion, int Category, uint ID), ModuleGroup>();
 
@@ -459,7 +462,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
                         continue;
                     }
 
-                    if (!_searchText.IsNullOrEmpty() && !group.Info.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                    if (!RebornUI.TraditionalChineseUi.MatchesDutySearch(group.Info.Name, group.Info.DisplayName, _searchText))
                     {
                         continue;
                     }
@@ -600,7 +603,9 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
                 groupId |= module.GroupID;
                 var cfcRow = Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value;
                 var cfcSort = cfcRow.SortKey;
-                return new(FixCase(cfcRow.Name), groupId, cfcSort != 0 ? cfcSort : groupId);
+                var traditionalName = _traditionalDuties?.GetRowOrDefault(module.GroupID)?.Name.ToString();
+                return new(FixCase(cfcRow.Name), groupId, cfcSort != 0 ? cfcSort : groupId,
+                    displayName: RebornUI.TraditionalChineseUi.DutyLabel(module.GroupID, FixCase(cfcRow.Name), traditionalName));
             case BossModuleInfo.GroupType.MaskedCarnivale:
                 groupId |= module.GroupID;
                 var mcRow = Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value;
