@@ -179,3 +179,26 @@ for file, markers in savage_hint_producers.items():
         if marker not in data:
             raise AssertionError(f"{file}: Savage hint source no longer matches {marker!r}")
 print(f"Passed: {len(savage_hint_producers)} Savage hint producers match the display-only localization scope.")
+
+# Classic ModuleViewer labels and stable state/configuration entry points.
+viewer = (root / "Config/ModuleViewer.cs").read_text(encoding="utf-8-sig")
+viewer_checks = (
+    'ImGui.InputTextWithHint("##search", "例如「沙斯塔夏」"',
+    'CalcTextSize("啟用")',
+    'TableSetupColumn("啟用###Enabled"',
+    'ImGui.TableSetupColumn("##showExpac"',
+    'ImGui.TableSetupColumn("##showType"',
+    'ImGui.TableSetupColumn("##fight"',
+    'ImGui.TextUnformatted(TraditionalChineseUi.Translate(maturityDescription))',
+    '冷卻規劃：{planning}',
+    '貢獻者：{info.Contributors}',
+    '###edit-plan-{plan.Guid}',
+    '###new-module-plan',
+    'UIPlanDatabaseEditor.StartPlanEditor(_planDB, plan)',
+    'group.Info.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)',
+    'group.Info.DisplayName.Contains(_searchText, StringComparison.OrdinalIgnoreCase)',
+)
+for marker in viewer_checks:
+    if marker not in viewer:
+        raise AssertionError(f"ModuleViewer: expected display/identity marker {marker!r}")
+print(f"Passed: {len(viewer_checks)} classic ModuleViewer display, search, and widget route checks.")

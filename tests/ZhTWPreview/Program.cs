@@ -540,3 +540,11 @@ Equal("Add facing ?, Support", translate("Add facing ?, Support"));
 Equal("Assignment: Other", translate("Assignment: Other"));
 Equal("清除 既有中文", translate("清除 既有中文"));
 Console.WriteLine("Passed: 33 exact Savage hints and 6 countdown, fallback, and compatibility checks.");
+
+// Classic encounter browser uses this display lookup for maturity descriptions.
+Equal("僅供開發使用的測試模組。", label("Dummy modules, dev work only."));
+Equal("仍在開發，功能可能不完整或有嚴重錯誤。", label("Work in progress; might be incomplete or have severe bugs."));
+Equal("未經插件作者驗證的第三方模組，可能正常運作，也可能與其他模組的行為不一致。", label("Third-party contributed module that wasn't verified by the plugin author; might be working fine, might have any sorts of inconsistencies with other modules - YMMV."));
+Equal("由插件作者開發，或經完整驗證的第三方模組。", label("First-party module created by the plugin author, or a third-party contributed module that was thoroughly verified."));
+Equal("已驗證可配合 AI 正常運作的模組。", label("Module that has been verified to work well with AI enabled."));
+Console.WriteLine("Passed: 5 classic encounter maturity descriptions via the production display lookup.");

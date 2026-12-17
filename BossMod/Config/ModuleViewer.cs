@@ -285,12 +285,12 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
 
     private void DrawSearchBar()
     {
-        ImGui.InputTextWithHint("##search", "e.g. \"Ultimate\"", ref _searchText, 100, ImGuiInputTextFlags.CallbackCompletion);
+        ImGui.InputTextWithHint("##search", "例如「沙斯塔夏」", ref _searchText, 100, ImGuiInputTextFlags.CallbackCompletion);
 
         if (ImGui.IsItemHovered() && !ImGui.IsItemFocused())
         {
             ImGui.BeginTooltip();
-            ImGui.Text("Type here to search for any specific instance by its respective title.");
+            ImGui.Text("輸入副本的中文或英文名稱來搜尋。");
             ImGui.EndTooltip();
         }
     }
@@ -298,7 +298,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
     private static float EnabledColumnWidth()
     {
         var style = ImGui.GetStyle();
-        return ImGui.CalcTextSize("Enabled").X + style.CellPadding.X * 2f + style.FramePadding.X * 2f;
+        return ImGui.CalcTextSize("啟用").X + style.CellPadding.X * 2f + style.FramePadding.X * 2f;
     }
 
     private static void CenterEnableCheckbox()
@@ -319,7 +319,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
             return;
         }
 
-        ImGui.TableSetupColumn("Enabled", ImGuiTableColumnFlags.WidthFixed, EnabledColumnWidth());
+        ImGui.TableSetupColumn("啟用###Enabled", ImGuiTableColumnFlags.WidthFixed, EnabledColumnWidth());
         ImGui.TableSetupColumn("##showExpac", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableHeadersRow();
 
@@ -347,7 +347,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
             }
             if (ImGui.IsItemHovered())
             {
-                ImGui.SetTooltip(anyEnabled != allEnabled ? "Some modules in this expansion are disabled. Click to enable all." : enabled ? "Disable all modules in this expansion." : "Enable all modules in this expansion.");
+                ImGui.SetTooltip(anyEnabled != allEnabled ? "此資料片有部分模組未啟用，點一下即可全部啟用。" : enabled ? "停用此資料片的所有模組。" : "啟用此資料片的所有模組。");
             }
 
             ImGui.TableNextColumn();
@@ -373,7 +373,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
             return;
         }
 
-        ImGui.TableSetupColumn("Enabled", ImGuiTableColumnFlags.WidthFixed, EnabledColumnWidth());
+        ImGui.TableSetupColumn("啟用###Enabled", ImGuiTableColumnFlags.WidthFixed, EnabledColumnWidth());
         ImGui.TableSetupColumn("##showType", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableHeadersRow();
 
@@ -401,7 +401,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
             }
             if (ImGui.IsItemHovered())
             {
-                ImGui.SetTooltip(anyEnabled != allEnabled ? "Some modules in this category are disabled. Click to enable all." : enabled ? "Disable all modules in this category." : "Enable all modules in this category.");
+                ImGui.SetTooltip(anyEnabled != allEnabled ? "此類型有部分模組未啟用，點一下即可全部啟用。" : enabled ? "停用此類型的所有模組。" : "啟用此類型的所有模組。");
             }
 
             ImGui.TableNextColumn();
@@ -428,7 +428,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
         }
 
         ImGui.TableSetupColumn("##type", ImGuiTableColumnFlags.WidthFixed, 80f);
-        ImGui.TableSetupColumn("Enabled", ImGuiTableColumnFlags.WidthFixed, EnabledColumnWidth());
+        ImGui.TableSetupColumn("啟用###Enabled", ImGuiTableColumnFlags.WidthFixed, EnabledColumnWidth());
         ImGui.TableSetupColumn("##fight", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableHeadersRow();
 
@@ -496,7 +496,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
                     }
                     if (ImGui.IsItemHovered())
                     {
-                        ImGui.SetTooltip(groupAnyEnabled != groupAllEnabled ? "Some modules in this group are disabled. Click to enable all." : groupEnabled ? "Disable all modules in this group." : "Enable all modules in this group.");
+                        ImGui.SetTooltip(groupAnyEnabled != groupAllEnabled ? "此副本有部分模組未啟用，點一下即可全部啟用。" : groupEnabled ? "停用此副本的所有模組。" : "啟用此副本的所有模組。");
                     }
 
                     ImGui.TableNextColumn();
@@ -525,7 +525,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
                             }
                             if (ImGui.IsItemHovered())
                             {
-                                ImGui.SetTooltip(moduleEnabled ? "Disable this module." : "Enable this module.");
+                                ImGui.SetTooltip(moduleEnabled ? "停用此模組。" : "啟用此模組。");
                             }
 
                             ImGui.TableNextColumn();
@@ -783,21 +783,21 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
         using var tooltip = ImRaii.Tooltip();
         using var wrap = ImRaii.TextWrapPos(ImGui.GetFontSize() * 35f);
         var maturityDescription = GeneratedEnumMetadata.For(info.Maturity).Attribute<PropertyDisplayAttribute>()?.Label ?? info.Maturity.ToString();
-        ImGui.TextUnformatted("Maturity: ");
+        ImGui.TextUnformatted("完成度：");
         ImGui.SameLine(0f, 0f);
         using (ImRaii.PushColor(ImGuiCol.Text, MaturityColor(info.Maturity)))
         {
-            ImGui.TextUnformatted(maturityDescription);
+            ImGui.TextUnformatted(TraditionalChineseUi.Translate(maturityDescription));
         }
         ImGui.TextUnformatted(helpText);
     }
 
     private static string BuildModuleHelpText(BossModuleRegistry.Info info)
     {
-        var planning = info.PlanLevel > 0 ? $"L{info.PlanLevel}" : "not supported";
+        var planning = info.PlanLevel > 0 ? $"L{info.PlanLevel}" : "不支援";
         return info.Contributors.Length > 0
-            ? $"Cooldown planning: {planning}\nContributors: {info.Contributors}\n"
-            : $"Cooldown planning: {planning}\n";
+            ? $"冷卻規劃：{planning}\n貢獻者：{info.Contributors}\n"
+            : $"冷卻規劃：{planning}\n";
     }
 
     private void ModulePlansPopup(BossModuleRegistry.Info info)
@@ -815,7 +815,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
             for (var i = 0; i < count; ++i)
             {
                 var plan = plansL[i];
-                if (ImGui.Selectable($"Edit {cls} '{plan.Name}' ({plan.Guid})"))
+                if (ImGui.Selectable($"編輯 {cls}「{plan.Name}」###edit-plan-{plan.Guid}"))
                 {
                     UIPlanDatabaseEditor.StartPlanEditor(_planDB, plan);
                 }
@@ -825,7 +825,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
         var player = _ws.Party.Player();
         if (player != null)
         {
-            if (ImGui.Selectable($"New plan for {player.Class}..."))
+            if (ImGui.Selectable($"為 {player.Class} 新增規劃…###new-module-plan"))
             {
                 var plans = mplans.GetOrAdd(player.Class);
                 var plan = new Plan($"New {plans.Plans.Count + 1}", info.ModuleType) { Guid = Guid.NewGuid().ToString(), Class = player.Class, Level = info.PlanLevel };
