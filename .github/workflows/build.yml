@@ -1,9 +1,13 @@
 name: Build
 on:
+  push:
+    branches:
+      - draft/zh-tw-savage-hints
   pull_request:
     branches:
       - release/zh-tw-0.1.0.10
       - release/zh-tw-0.1.0.11
+      - release/zh-tw-0.1.0.12
 permissions:
   contents: read
 jobs:

@@ -125,3 +125,57 @@ for duty in ("DMU", "FRU"):
 for path, marker in (("Config/ConfigUI.cs", "UICombo.Bool(label, RebornUI.TraditionalChineseUi.DisplayChoices(combo.Values), ref v)"),
                      ("RebornUI/Settings/SettingsRenderer.cs", "DrawComboRow(row, ref index, TraditionalChineseUi.DisplayChoices(options))")):
     assert marker in (root / path).read_text(encoding="utf-8-sig"), path
+
+# Exact producers for the M09S–M12S additions; the global/shadow hint routes are verified above.
+savage_hint_producers = {
+    "M09SVampFatale/SanguineScratch.cs": [
+        "hints.Add(\"Too far from bat!\")"
+    ],
+    "M10STheXtremes/FlameFloater.cs": [
+        "hints.Add(\"Stretch tether further!\")"
+    ],
+    "M10STheXtremes/M10STheXtremes.cs": [
+        "hints.Add(\"Fire debuff\"",
+        "hints.Add(\"Water debuff\""
+    ],
+    "M11STheTyrant/AssaultEvolved.cs": [
+        "hints.Add(\"Party stack\")",
+        "hints.Add(\"Spread cones, stay in donut\")"
+    ],
+    "M12SP1Lindwurm/GrotesquerieAct2.cs": [
+        "spawnIndex < 4 ? \"Boss\" : \"Chain\"",
+        "var towerNum = (spawnIndex % 4) + 1;",
+        "hints.Add($\"Soak {towerType} Tower #{towerNum}\""
+    ],
+    "M12SP1Lindwurm/GrotesquerieAct3.cs": [
+        "\"Cardinals Safe\" : \"Intercardinals Safe\"",
+        "DirNorth => \"North\"",
+        "DirEast => \"East\"",
+        "DirSouth => \"South\"",
+        "DirWest => \"West\"",
+        "isSupport ? \"Support\" : \"DPS\"",
+        "hints.Add($\"Add facing {dirName}, {role}\""
+    ],
+    "M12SP1Lindwurm/Slaughtershed.cs": [
+        "Next: Cleave West -> East",
+        "Next: Cleave East -> West",
+        "Next: Knockback West -> East",
+        "Next: Knockback East -> West",
+        "hints.Add(_hintText)"
+    ],
+    "M12SP2Lindwurm/Replication1.cs": [
+        "hints.Add(\"Avoid baiting fire!\")",
+        "hints.Add(\"Avoid baiting dark!\")",
+        "hints.Add($\"Assignment: {assignment}\"",
+        "Assignment.None"
+    ],
+    "M12SP2Lindwurm/StagingAssignments.cs": [
+        "hints.Add(\"Grab correct tether!\")"
+    ]
+}
+for file, markers in savage_hint_producers.items():
+    data = (root / "Modules/Dawntrail/Savage" / file).read_text(encoding="utf-8-sig")
+    for marker in markers:
+        if marker not in data:
+            raise AssertionError(f"{file}: Savage hint source no longer matches {marker!r}")
+print(f"Passed: {len(savage_hint_producers)} Savage hint producers match the display-only localization scope.")
