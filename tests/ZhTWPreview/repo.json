@@ -24,11 +24,11 @@
     "IconUrl": "https://raw.githubusercontent.com/FFXIV-CombatReborn/RebornAssets/main/IconAssets/BMR_Icon.png",
     "Punchline": "繁體中文介面、冷卻規劃器與部分機制提示預覽。",
     "AcceptsFeedback": false,
-    "AssemblyVersion": "0.1.0.12",
+    "AssemblyVersion": "0.1.0.13",
     "IsHide": false,
-    "DownloadLinkInstall": "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.12/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.12/latest.zip",
-    "LastUpdate": 1797226496,
-    "Changelog": "提供 Xaiver 共用凝視、禁止攻擊、詠唱窗口及既有技能安全否決；未進遊戲驗收。"
+    "DownloadLinkInstall": "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.13/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/Xeagate/BossmodReborn/releases/download/0.1.0.13/latest.zip",
+    "LastUpdate": 1797500223,
+    "Changelog": "0.1.0.13：補譯 M09S～M12S 的 33 個副本顯示字串與傳統副本列表、冷卻規劃入口。保留 Xaiver 接線、戰鬥、移動及設定行為；尚未進遊戲驗證。"
   }
 ]
