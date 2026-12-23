@@ -67,3 +67,70 @@ Check(true, lease.TryClaim(stranger, 4100), "new claimant after release");
 Check(false, lease.Refresh(owner, 4500), "stale claimant");
 Check(false, lease.Live(4099), "backwards clock denied");
 Console.WriteLine($"Passed {count} combined action and lease policy checks.");
+
+// Exercise both configuration IPC paths against one tracked native-field backend.
+var nativeValues = new Dictionary<string,bool>(StringComparer.Ordinal) { ["AllowActions"] = false, ["ManualTarget2"] = true, ["UseObstacleMaps"] = true };
+var persisted = new Dictionary<string,bool>(nativeValues, StringComparer.Ordinal);
+var temporary = new Dictionary<string,(bool original, bool value)>(StringComparer.Ordinal);
+var calls = 0;
+var invokedField = "";
+List<string> Native(List<string> requestArgs, bool save, bool transient)
+{
+    ++calls;
+    invokedField = requestArgs.Count > 1 ? requestArgs[1] : "";
+    if (requestArgs.Count < 2 || requestArgs[0] != "AIConfig" || !nativeValues.TryGetValue(requestArgs[1], out var current)) return ["unknown"];
+    if (requestArgs.Count == 2) return transient ? ["missing value"] : [current.ToString()];
+    if (requestArgs.Count != 3 || !bool.TryParse(requestArgs[2], out var value)) return ["invalid"];
+    if (transient)
+    {
+        var original = temporary.TryGetValue(requestArgs[1], out var previous) ? previous.original : current;
+        temporary[requestArgs[1]] = (original, value);
+    }
+    else
+    {
+        temporary.Remove(requestArgs[1]);
+        if (save) persisted[requestArgs[1]] = value;
+    }
+    nativeValues[requestArgs[1]] = value;
+    return [];
+}
+List<string> Query(List<string> requestArgs, bool save = false, bool transient = false) =>
+    LegacyAiConfigurationAliases.Invoke(requestArgs, transient, mapped => Native(mapped, save, transient));
+string Read(string field) => Query(["AIConfig", field])[0];
+Check("True", Read("ForbidActions"), "alias inverse read defaults to no actions");
+Check("AllowActions", invokedField, "maps the exact legacy field");
+Check("True", Read("ManualTarget"), "alias direct manual target");
+Check("False", Read("DisableObstacleMaps"), "alias inverse obstacle maps");
+var request = new List<string> { "AIConfig", "ForbidActions", "False" };
+Check(0, Query(request, save:true).Count, "write legacy false");
+Check("ForbidActions", request[1], "does not mutate caller arguments");
+Check("False", request[2], "does not mutate caller value");
+Check(true, persisted["AllowActions"], "persistent native write reverses");
+Check("False", Read("ForbidActions"), "legacy write reflected");
+Check("True", Read("AllowActions"), "native field reflects legacy write");
+Check(0, Query(["AIConfig","ForbidActions","True"], transient:true).Count, "transient inverse write");
+Check(false, nativeValues["AllowActions"], "transient guard disables actions");
+Check(true, persisted["AllowActions"], "transient does not persist");
+Check(0, Query(["AIConfig","AllowActions","True"], transient:true).Count, "native and legacy share same transient field");
+Check((true,true), temporary["AllowActions"], "retains original native value across aliases");
+Check(0, Query(["AIConfig","ManualTarget","False"], save:true).Count, "direct alias native write");
+Check(false, persisted["ManualTarget2"], "manual target same polarity");
+Check(0, Query(["AIConfig","DisableObstacleMaps","True"], transient:true).Count, "obstacle maps transient inverted");
+Check(false, nativeValues["UseObstacleMaps"], "obstacle maps live value");
+Check(true, persisted["UseObstacleMaps"], "obstacle maps persistent state unchanged");
+Check(0, Query(["AIConfig","UseObstacleMaps","True"], save:true).Count, "user native write wins over alias temporary");
+Check(false, temporary.ContainsKey("UseObstacleMaps"), "native write releases temporary receipt");
+var before = calls;
+Check(true, Query(["AIConfig","ForbidActions","garbage"], transient:true).Count > 0, "invalid alias value fails closed");
+Check(before, calls, "bad value never reaches native setter");
+Check(true, Query(["AIConfig","ManualTarget"], transient:true).Count > 0, "missing transient value rejected");
+Check(before, calls, "missing value never reaches native setter");
+Check(true, Query(["AIConfig","MinDistance","3"], save:true).Count > 0, "legacy min range cannot overwrite per-role distances");
+Check(true, Query(["AIConfig","MaxDistanceToTarget","3"], transient:true).Count > 0, "legacy max range cannot overwrite per-role distances");
+Check(before, calls, "legacy distances never reach native setter");
+Check("unknown", Query(["AIConfig","ForbidAction"])[0], "similar unknown field not aliased");
+Check("ForbidAction", invokedField, "exact-only legacy mapping");
+Check("unknown", Query(["OtherConfig","ForbidActions"])[0], "same field outside AIConfig passes through");
+Check("unknown", LegacyAiConfigurationAliases.Invoke(["AIConfig","ForbidActions"],false,_ => ["unknown"])[0], "native read failure preserved");
+Check(true, LegacyAiConfigurationAliases.Invoke(["AIConfig","ForbidActions"],false,_ => []).Count > 0, "empty native read cannot fake success");
+Console.WriteLine($"Passed {count} combined action, lease and config-alias checks.");

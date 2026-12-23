@@ -5,6 +5,7 @@ on:
       - preview/zh-hant-upstream-7.5.8.34-data-only
       - preview/zh-hant-upstream-7.5.8.34-readonly-ipc
       - preview/zh-hant-upstream-7.5.8.34-owned-movement-ipc
+      - preview/zh-hant-upstream-7.5.8.34-xaiver-config-abi
 permissions:
   contents: read
 jobs:
@@ -55,6 +56,8 @@ jobs:
           --output .\build
       - name: Verify actor scope, gaze gates, action veto and owned movement lease
         run: dotnet run --project tests/ExternalActionSafety/ExternalActionSafety.csproj -c Release
+      - name: Verify native legacy configuration alias wiring
+        run: python -X utf8 tests/ExternalActionSafety/audit_config_aliases.py
       - name: Verify native movement lifecycle and non-interference wiring
         run: python -X utf8 tests/ExternalActionSafety/audit_movement.py
       - name: Verify manifest and packaged locale data (not installable release)

@@ -8,5 +8,6 @@
   <ItemGroup>
     <Compile Include="../../BossMod/Game/ExternalActionGuard.cs" Link="ExternalActionGuard.cs" />
     <Compile Include="../../BossMod/Automation/Movement/ExternalMovementLease.cs" Link="ExternalMovementLease.cs" />
+    <Compile Include="../../BossMod/Integrations/LegacyAiConfigurationAliases.cs" Link="LegacyAiConfigurationAliases.cs" />
   </ItemGroup>
 </Project>
