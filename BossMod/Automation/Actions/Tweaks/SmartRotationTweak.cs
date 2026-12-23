@@ -28,6 +28,16 @@ public sealed class SmartRotationTweak(WorldState ws, AIHints hints)
     private static readonly Angle _minWindow = 5f.Degrees();
     public static bool Enabled => _config.Enabled;
 
+    // Read-only view of the same native gating and activation window used below.
+    internal bool HasActiveGazeWindow()
+    {
+        var aiEnabled = AI.AIManager.Instance?.Beh != null;
+        if (!ExternalActionGuard.GazeEnabled(_config.Enabled, _config.AvoidGazes, aiEnabled))
+            return false;
+        var deadline = ws.FutureTime(_config.MinTimeToAvoid);
+        return hints.ForbiddenDirections.Any(d => d.activation <= deadline);
+    }
+
     // return 'ideal orientation' for a spell, or null if spell is not oriented (self-targeted or does not require facing)
     public Angle? GetSpellOrientation(uint spellId, WPos playerPos, bool targetIsSelf, WPos? targetPos, WPos targetLoc)
     {

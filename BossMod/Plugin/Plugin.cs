@@ -126,7 +126,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _planner = new(_planDB, _bossmod, _hints, rotationSolverActive: () => _rsr.IsAutorotationActive);
         _ai = new(_ws, _hints, _bossmod, _presetDB, _planner, _amex, _movementOverride);
         _broadcast = new();
-        _ipc = new(_bossmod, _hints, _planner, _movementOverride, _ai, _hintsBuilder.Obstacles);
+        _ipc = new(_bossmod, _hints, _planner, _movementOverride, _ai, _hintsBuilder.Obstacles, _amex);
         _dtr = new(_planner, _ai);
         _mbox = new(_presetDB, _ws);
         _partyRoles = new(_ws);

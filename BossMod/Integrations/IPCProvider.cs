@@ -10,10 +10,12 @@ sealed partial class IPCProvider : IDisposable
     private static readonly JsonSerializerOptions _jsonOptions = Serialization.BuildSerializationOptions();
     private Action? _disposeActions;
 
-    public IPCProvider(BossModuleManager bossmod, AIHints hints, PlanManager autorotation, MovementOverride movement, AIManager ai, ObstacleMapManager obstacles)
+    public IPCProvider(BossModuleManager bossmod, AIHints hints, PlanManager autorotation, MovementOverride movement, AIManager ai, ObstacleMapManager obstacles, ActionManagerEx amex)
     {
         RegisterTimeline(bossmod);
         RegisterHints(bossmod, hints, autorotation);
+        Register("Hints.ShouldHoldExternalActionForGaze", (ulong actorId) => amex.ShouldHoldExternalActionForGaze(actorId));
+        Register<ulong, uint, ulong, int>("Hints.GetExternalActionBlockReason", amex.GetExternalActionBlockReason);
         RegisterMovement(hints, movement, ai);
         RegisterConfiguration();
         RegisterPresets(autorotation, ai);
