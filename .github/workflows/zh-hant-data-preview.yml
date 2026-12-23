@@ -60,7 +60,14 @@ jobs:
         run: python -X utf8 tests/ExternalActionSafety/audit_config_aliases.py
       - name: Verify native movement lifecycle and non-interference wiring
         run: python -X utf8 tests/ExternalActionSafety/audit_movement.py
-      - name: Verify manifest and packaged locale data (not installable release)
+      - name: Verify actual built DLL assembly version
+        shell: pwsh
+        run: |
+          $dll = Join-Path $pwd 'build/BossModReborn.dll'
+          $version = [System.Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString()
+          if ($version -ne '7.5.8.34') { throw "Unexpected assembly version: $version" }
+          Write-Host "Built assembly version: $version"
+      - name: Verify generated manifest and isolated dev-test archive (not a release)
         shell: python
         run: |
           import json, hashlib, zipfile
@@ -69,6 +76,13 @@ jobs:
           manifest = json.loads(source.read_text(encoding="utf-8-sig"))
           assert manifest["InternalName"] == "BossModReborn"
           assert manifest["DalamudApiLevel"] == 15
+          generated = Path("build/BossModReborn.json")
+          assert generated.is_file(), "DalamudPackager generated manifest missing"
+          actual_manifest = json.loads(generated.read_text(encoding="utf-8-sig"))
+          assert actual_manifest["InternalName"] == "BossModReborn"
+          assert actual_manifest["DalamudApiLevel"] == 15
+          assert actual_manifest["AssemblyVersion"] == "7.5.8.34", actual_manifest.get("AssemblyVersion")
+          print("Generated manifest: internal name BossModReborn, API15, AssemblyVersion 7.5.8.34")
           dll = Path("build/BossModReborn.dll")
           raw = dll.read_bytes()
           assert b"BossMod.Localization.zh-Hant.json" in raw
@@ -83,19 +97,24 @@ jobs:
           required = ["BossModReborn.dll","RebornMaterial.dll","RebornPresets.json"]
           out = Path("ci-artifacts")
           out.mkdir()
-          package = out / "upstream-data-only-NOT-A-RELEASE.zip"
+          package = out / "BMR-7.5.8.34-xaiver-ABI-DEV-TEST-NOT-A-RELEASE.zip"
           with zipfile.ZipFile(package,"w",zipfile.ZIP_DEFLATED) as z:
               for name in required:
                   z.write(Path("build") / name, name)
-              z.write(source,"BossModReborn.json")
+              z.write(generated,"BossModReborn.json")
+              for name in ("DefaultRotationPresets.json", "PInvoke.User32.dll"):
+                  optional = Path("build") / name
+                  if optional.is_file(): z.write(optional, name)
           with zipfile.ZipFile(package) as z:
               assert z.testzip() is None
               assert z.read("BossModReborn.dll") == raw
-              assert json.loads(z.read("BossModReborn.json").decode("utf-8-sig"))["DalamudApiLevel"] == 15
+              built = json.loads(z.read("BossModReborn.json").decode("utf-8-sig"))
+              assert built["DalamudApiLevel"] == 15 and built["AssemblyVersion"] == "7.5.8.34"
+              assert z.read("BossModReborn.json") == generated.read_bytes()
           print("Candidate archive SHA256",hashlib.sha256(package.read_bytes()).hexdigest())
       - uses: actions/upload-artifact@v4
         with:
-          name: upstream-zhHant-data-only-NOT-A-RELEASE
+          name: upstream-xaiver-ABI-DEV-TEST-NOT-A-RELEASE
           path: ci-artifacts/*
           if-no-files-found: error
           retention-days: 7
