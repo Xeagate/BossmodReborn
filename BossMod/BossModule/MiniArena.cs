@@ -80,6 +80,7 @@ public sealed partial class MiniArena(WPos center, ArenaBounds bounds, Func<Acto
     private float _frameScreenHalfSize;
     private float _frameScreenMarginSize;
     private float _frameCardinalsFontSize;
+    private ImDrawListPtr _frameCardinalDrawList;
     private float _frameWorldTextFontSize;
     private float _frameWorldIconFontSize;
     private float _frameBillboardYOffset;
@@ -204,6 +205,7 @@ public sealed partial class MiniArena(WPos center, ArenaBounds bounds, Func<Acto
         _worldPathOwner = null;
         _worldPathCommands.Clear();
         _frameDraw2D = draw2D;
+        _frameCardinalDrawList = default;
 
         // Snapshot renderer-facing configuration once per arena frame. Most primitive methods are hot
         // and do not need to re-read the config object for values that cannot meaningfully change halfway through one Begin/End pair
@@ -368,7 +370,10 @@ public sealed partial class MiniArena(WPos center, ArenaBounds bounds, Func<Acto
             var wmax = wmin + ImGui.GetWindowSize();
             drawList.PushClipRect(Vector2.Max(cursor, wmin), Vector2.Min(cursor + fullSize, wmax));
 
-            Dx11ArenaRenderer.BeginArena(drawList, arenaShape, renderCenter.X, renderCenter.Y, _scaledCos, _scaledSin, screenScale);
+            if (Dx11ArenaRenderer.BeginArena(drawList, arenaShape, renderCenter.X, renderCenter.Y, _scaledCos, _scaledSin, screenScale))
+            {
+                _frameCardinalDrawList = drawList;
+            }
 
             if (Config.OpaqueArenaBackground)
             {
@@ -1584,17 +1589,55 @@ public sealed partial class MiniArena(WPos center, ArenaBounds bounds, Func<Acto
         }
     }
 
-    public void CardinalNames()
+    public unsafe void CardinalNames()
     {
+        if (_frameSuppress2DZoneRendering || _frameCardinalDrawList.Handle == null)
+        {
+            return;
+        }
+
         var center = ScreenCenter;
         var fontSetting = _frameCardinalsFontSize;
         var offCenterSizeOffset = (_frameScreenHalfSize + _frameScreenMarginSize * 0.5f) * _bounds.ScaleFactor + fontSetting - 17f;
         var offS = RotatedCoords(new(default, offCenterSizeOffset));
         var offE = RotatedCoords(new(offCenterSizeOffset, default));
+        var size = fontSetting * _frameArenaScale;
+        if (!(size > 0))
+        {
+            return;
+        }
+
+        // The immutable MSDF atlas has no CJK glyphs. Use the current ImGui font only when it has all four.
+        var font = ImGui.GetFont();
+        if (font.Handle != null && font.FontSize > 0)
+        {
+            var north = font.FindGlyphNoFallback('北');
+            var south = font.FindGlyphNoFallback('南');
+            var east = font.FindGlyphNoFallback('東');
+            var west = font.FindGlyphNoFallback('西');
+            // Preserve layer order: flush earlier radar packets before inserting into the same clipped draw list.
+            if (north != null && south != null && east != null && west != null && Dx11ArenaRenderer.Flush())
+            {
+                var scale = size / font.FontSize;
+                DrawCardinalGlyph(_frameCardinalDrawList, font, size, scale, center - offS, Colors.CardinalN, "北", north);
+                DrawCardinalGlyph(_frameCardinalDrawList, font, size, scale, center + offS, Colors.CardinalS, "南", south);
+                DrawCardinalGlyph(_frameCardinalDrawList, font, size, scale, center + offE, Colors.CardinalE, "東", east);
+                DrawCardinalGlyph(_frameCardinalDrawList, font, size, scale, center - offE, Colors.CardinalW, "西", west);
+                return;
+            }
+        }
+
+        // Keep a complete, readable compass on clients whose currently selected UI font lacks CJK.
         TextScreen(center - offS, "N", Colors.CardinalN, fontSetting);
         TextScreen(center + offS, "S", Colors.CardinalS, fontSetting);
         TextScreen(center + offE, "E", Colors.CardinalE, fontSetting);
-        TextScreen(center - offE * 1.02f, "W", Colors.CardinalW, fontSetting); // w is slightly wider, so we are putting it 2% farther away than the E
+        TextScreen(center - offE, "W", Colors.CardinalW, fontSetting);
+    }
+
+    private static unsafe void DrawCardinalGlyph(ImDrawListPtr drawList, ImFontPtr font, float size, float scale, Vector2 center, uint color, string text, ImFontGlyph* glyph)
+    {
+        var offset = new Vector2(glyph->X0 + glyph->X1, glyph->Y0 + glyph->Y1) * (0.5f * scale);
+        drawList.AddText(font, size, center - offset, color, text);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1928,5 +1971,6 @@ public sealed partial class MiniArena(WPos center, ArenaBounds bounds, Func<Acto
         // Flush the final contiguous run while the arena clip rect is still active
         Dx11ArenaRenderer.EndArena();
         ImGui.GetWindowDrawList().PopClipRect();
+        _frameCardinalDrawList = default;
     }
 }
