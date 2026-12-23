@@ -35,7 +35,12 @@ public sealed class SmartRotationTweak(WorldState ws, AIHints hints)
         if (!ExternalActionGuard.GazeEnabled(_config.Enabled, _config.AvoidGazes, aiEnabled))
             return false;
         var deadline = ws.FutureTime(_config.MinTimeToAvoid);
-        return hints.ForbiddenDirections.Any(d => d.activation <= deadline);
+        foreach (var direction in hints.ForbiddenDirections)
+        {
+            if (direction.activation <= deadline)
+                return true;
+        }
+        return false;
     }
 
     // return 'ideal orientation' for a spell, or null if spell is not oriented (self-targeted or does not require facing)
