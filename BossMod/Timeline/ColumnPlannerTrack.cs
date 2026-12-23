@@ -232,21 +232,21 @@ public abstract class ColumnPlannerTrack(Timeline timeline, StateMachineTree tre
         var modified = false;
 
         var startGlobal = e.Window.TimeSinceGlobalStart(Tree);
-        if (ImGui.InputFloat("Press at (relative to pull)", ref startGlobal))
+        if (ImGui.InputFloat("使用時間（開戰後）###Press at (relative to pull)", ref startGlobal))
         {
             (e.Window.AttachNode, e.Window.Delay) = Tree.AbsoluteTimeToNodeAndDelay(startGlobal, PhaseBranches);
             modified = true;
         }
 
         var startPhase = e.Window.TimeSincePhaseStart();
-        if (ImGui.InputFloat("Press at (relative to phase)", ref startPhase))
+        if (ImGui.InputFloat("使用時間（階段開始後）###Press at (relative to phase)", ref startPhase))
         {
             (e.Window.AttachNode, e.Window.Delay) = Tree.PhaseTimeToNodeAndDelay(startPhase, e.Window.AttachNode.PhaseID, PhaseBranches);
             modified = true;
         }
 
-        modified |= ImGui.InputFloat("Press at (relative to state)", ref e.Window.Delay);
-        modified |= ImGui.InputFloat("Window length", ref e.WindowLength);
+        modified |= ImGui.InputFloat("使用時間（狀態開始後）###Press at (relative to state)", ref e.Window.Delay);
+        modified |= ImGui.InputFloat("可使用時長###Window length", ref e.WindowLength);
 
         modified |= DrawConditionEditor(e);
 
@@ -328,25 +328,25 @@ public abstract class ColumnPlannerTrack(Timeline timeline, StateMachineTree tre
         switch (element.ConditionType)
         {
             case StrategyCondition.AssignedRole:
-                tooltip.Add($"If: Role = {(PartyRolesConfig.Assignment)element.ConditionParam}");
+                tooltip.Add($"條件：隊伍定位＝{(PartyRolesConfig.Assignment)element.ConditionParam}");
                 break;
         }
 
-        tooltip.Add($"Press at: {tStart:f1}s ({element.Window.TimeSincePhaseStart():f1}s since phase start, {element.Window.Delay:f1}s after state start)");
+        tooltip.Add($"使用時間：{tStart:f1} 秒（階段開始後 {element.Window.TimeSincePhaseStart():f1} 秒，狀態開始後 {element.Window.Delay:f1} 秒）");
         if (element.Window.AttachNode.Predecessor != null)
         {
-            tooltip.Add($"Attached: {element.Window.Delay:f1}s after {element.Window.AttachNode.Predecessor.State.ID:X} '{element.Window.AttachNode.Predecessor.State.Name}' ({element.Window.AttachNode.Predecessor.State.Comment})");
+            tooltip.Add($"錨點：狀態 {element.Window.AttachNode.Predecessor.State.ID:X} 開始後 {element.Window.Delay:f1} 秒 '{element.Window.AttachNode.Predecessor.State.Name}' ({element.Window.AttachNode.Predecessor.State.Comment})");
         }
         else
         {
-            tooltip.Add($"Attached: {element.Window.Delay:f1}s after pull");
+            tooltip.Add($"錨點：開戰後 {element.Window.Delay:f1} 秒");
         }
 
-        tooltip.Add($"Next state: {element.Window.AttachNode.State.Duration - element.Window.Delay:f1}s before {element.Window.AttachNode.State.ID:X} '{element.Window.AttachNode.State.Name}' ({element.Window.AttachNode.State.Comment})");
-        tooltip.Add($"Window: {element.WindowLength:f1}s");
+        tooltip.Add($"距下一狀態 {element.Window.AttachNode.State.ID:X}：{element.Window.AttachNode.State.Duration - element.Window.Delay:f1} 秒 '{element.Window.AttachNode.State.Name}' ({element.Window.AttachNode.State.Comment})");
+        tooltip.Add($"可使用時長：{element.WindowLength:f1} 秒");
         if (element.Disabled)
         {
-            tooltip.Add("*** DISABLED *** (right-click to reenable, shift-right-click to delete)");
+            tooltip.Add("已停用（右鍵重新啟用，Shift＋右鍵刪除）");
         }
 
         Timeline.AddTooltip(tooltip);
@@ -358,13 +358,18 @@ public abstract class ColumnPlannerTrack(Timeline timeline, StateMachineTree tre
 
     protected bool DrawConditionEditor(Element e)
     {
-        var modified = UICombo.Enum("Condition type", ref e.ConditionType);
+        var modified = UICombo.Enum("###Condition type", ref e.ConditionType);
+        ImGui.SameLine();
+        ImGui.TextUnformatted("條件類型");
 
         switch (e.ConditionType)
         {
             case StrategyCondition.AssignedRole:
                 var raw = (PartyRolesConfig.Assignment)e.ConditionParam;
-                if (UICombo.Enum("Role", ref raw))
+                var roleModified = UICombo.Enum("###Role", ref raw);
+                ImGui.SameLine();
+                ImGui.TextUnformatted("隊伍定位");
+                if (roleModified)
                 {
                     e.ConditionParam = (int)raw;
                     modified = true;
