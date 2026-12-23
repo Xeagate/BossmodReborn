@@ -1,0 +1,87 @@
+name: Validate isolated upstream zh-Hant data candidate
+on:
+  push:
+    branches:
+      - preview/zh-hant-upstream-7.5.8.34-data-only
+permissions:
+  contents: read
+jobs:
+  Validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Validate exact locale keys and format placeholders
+        shell: python
+        run: |
+          import json, re
+          from pathlib import Path
+          def unique_pairs(pairs):
+              result = {}
+              for key, value in pairs:
+                  assert key not in result, key
+                  result[key] = value
+              return result
+          def load(p):
+              return json.loads(Path(p).read_text(encoding="utf-8-sig"), object_pairs_hook=unique_pairs)
+          english = load("Localization/en.json")
+          traditional = load("Localization/zh-Hant.json")
+          assert traditional.keys() == english.keys()
+          changed = {k: v for k,v in traditional.items() if v != english[k]}
+          assert len(english) == 1599 and len(changed) == 467
+          for key, value in changed.items():
+              assert isinstance(value, str) and value
+              assert sorted(re.findall(r"\{(\d+)(?:[^{}]*)\}", key)) == sorted(re.findall(r"\{(\d+)(?:[^{}]*)\}", value)), key
+          print(f"Traditional Chinese: {len(changed)} exact-key translations; {len(english)-len(changed)} untranslated")
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Download Dalamud Latest
+        run: |
+          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
+          Expand-Archive -Force latest.zip -DestinationPath "$env:AppData\XIVLauncher\addon\Hooks\dev"
+      - name: Restore NuGet Packages
+        run: dotnet restore BossMod/BossModReborn.csproj
+      - name: Build isolated Windows API15 candidate
+        run: >
+          dotnet build --no-restore -c Release BossMod/BossModReborn.csproj
+          -p:AssemblyVersion=7.5.8.34 -p:FileVersion=7.5.8.34
+          -p:PackageVersion=7.5.8.34 -p:InformationalVersion=7.5.8.34-data-preview
+          --output .\build
+      - name: Verify manifest and packaged locale data (not installable release)
+        shell: python
+        run: |
+          import json, hashlib, zipfile
+          from pathlib import Path
+          source = Path("BossMod/BossModReborn.json")
+          manifest = json.loads(source.read_text(encoding="utf-8-sig"))
+          assert manifest["InternalName"] == "BossModReborn"
+          assert manifest["DalamudApiLevel"] == 15
+          dll = Path("build/BossModReborn.dll")
+          raw = dll.read_bytes()
+          assert b"BossMod.Localization.zh-Hant.json" in raw
+          # Verify exact unchanged UTF-8 resource content, not merely resource name.
+          locale = Path("Localization/zh-Hant.json").read_bytes()
+          # Git checkout may normalize CRLF; compare against both forms.
+          assert locale in raw or locale.replace(b"\r\n",b"\n") in raw or locale.replace(b"\n",b"\r\n") in raw
+          required = ["BossModReborn.dll","RebornMaterial.dll","RebornPresets.json"]
+          out = Path("ci-artifacts")
+          out.mkdir()
+          package = out / "upstream-data-only-NOT-A-RELEASE.zip"
+          with zipfile.ZipFile(package,"w",zipfile.ZIP_DEFLATED) as z:
+              for name in required:
+                  z.write(Path("build") / name, name)
+              z.write(source,"BossModReborn.json")
+          with zipfile.ZipFile(package) as z:
+              assert z.testzip() is None
+              assert z.read("BossModReborn.dll") == raw
+              assert json.loads(z.read("BossModReborn.json").decode("utf-8-sig"))["DalamudApiLevel"] == 15
+          print("Candidate archive SHA256",hashlib.sha256(package.read_bytes()).hexdigest())
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upstream-zhHant-data-only-NOT-A-RELEASE
+          path: ci-artifacts/*
+          if-no-files-found: error
+          retention-days: 7
