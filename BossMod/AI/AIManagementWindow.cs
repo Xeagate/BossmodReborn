@@ -9,12 +9,12 @@ sealed class AIManagementWindow : UIWindow
 {
     private static readonly AIConfig _config = Service.Config.Get<AIConfig>();
     private const string _windowID = "###AI debug window";
-    private static readonly string[] _positionals = ["Any", "Flank", "Rear", "Front"];
-    private static readonly M3Segment[] _positionalSegments = [new("Any"), new("Flank"), new("Rear"), new("Front")];
+    private static readonly string[] _positionals = ["不限", "側面", "背面", "正面"];
+    private static readonly M3Segment[] _positionalSegments = [new("不限"), new("側面"), new("背面"), new("正面")];
     private static readonly M3Segment[] _modeSegments =
     [
-        new("Full", FontAwesomeIcon.Running, "Dodges mechanics, follows and goes to positionals."),
-        new("Positional only", FontAwesomeIcon.Crosshairs, "Only moves you to your target's flank or rear while you're in melee range. Never dodges mechanics or follows."),
+        new("完整走位", FontAwesomeIcon.Running, "閃避機制、跟隨隊員並移動到技能要求的身位。"),
+        new("僅身位", FontAwesomeIcon.Crosshairs, "在近戰範圍內移動到目標的側面或背面；不閃避機制，也不跟隨。"),
     ];
 
     private readonly AIManager _manager;
@@ -81,15 +81,15 @@ sealed class AIManagementWindow : UIWindow
 
         AIControls.PresetRow(_manager, null);
 
-        M3Widgets.SectionLabel("Quick toggles");
+        M3Widgets.SectionLabel("快速開關");
         var flow = new M3Flow();
-        modified |= ToggleChip(ref flow, "##ai_pause", "Pause movement", FontAwesomeIcon.Pause, ref _config.ForbidMovement, nameof(AIConfig.ForbidMovement));
-        modified |= ToggleChip(ref flow, "##ai_follow_target", "Follow target", FontAwesomeIcon.Crosshairs, ref _config.FollowTarget, nameof(AIConfig.FollowTarget), full);
-        modified |= ToggleChip(ref flow, "##ai_mounted", "Idle while mounted", FontAwesomeIcon.Horse, ref _config.ForbidAIMovementMounted, nameof(AIConfig.ForbidAIMovementMounted));
-        modified |= ToggleChip(ref flow, "##ai_no_actions", "No actions", FontAwesomeIcon.Ban, ref _config.ForbidActions, nameof(AIConfig.ForbidActions));
-        modified |= ToggleChip(ref flow, "##ai_manual_target", "Manual targeting", FontAwesomeIcon.MousePointer, ref _config.ManualTarget, nameof(AIConfig.ManualTarget));
+        modified |= ToggleChip(ref flow, "##ai_pause", "暫停走位", FontAwesomeIcon.Pause, ref _config.ForbidMovement, nameof(AIConfig.ForbidMovement));
+        modified |= ToggleChip(ref flow, "##ai_follow_target", "跟隨目標", FontAwesomeIcon.Crosshairs, ref _config.FollowTarget, nameof(AIConfig.FollowTarget), full);
+        modified |= ToggleChip(ref flow, "##ai_mounted", "騎乘時暫停", FontAwesomeIcon.Horse, ref _config.ForbidAIMovementMounted, nameof(AIConfig.ForbidAIMovementMounted));
+        modified |= ToggleChip(ref flow, "##ai_no_actions", "不施放技能", FontAwesomeIcon.Ban, ref _config.ForbidActions, nameof(AIConfig.ForbidActions));
+        modified |= ToggleChip(ref flow, "##ai_manual_target", "手動選擇目標", FontAwesomeIcon.MousePointer, ref _config.ManualTarget, nameof(AIConfig.ManualTarget));
 
-        M3Widgets.SectionLabel("Positional");
+        M3Widgets.SectionLabel("身位");
         var positional = (int)_config.DesiredPositional;
         if (M3Widgets.RowSegmented($"{AIControls.Label(nameof(AIConfig.DesiredPositional))}###ai_positional", ref positional, _positionalSegments, enabled: positionalsUsed) && positional != (int)_config.DesiredPositional)
         {
@@ -98,7 +98,7 @@ sealed class AIManagementWindow : UIWindow
         }
         modified |= M3Widgets.RowSwitch($"{AIControls.Label(nameof(AIConfig.FollowRSRDesiredPositional))}###ai_rsr", ref _config.FollowRSRDesiredPositional, enabled: positionalsUsed);
 
-        using (var card = M3ExpandableCard.Begin("ai_distances", "Distances and timing", ref _distancesExpanded, FontAwesomeIcon.RulerHorizontal))
+        using (var card = M3ExpandableCard.Begin("ai_distances", "距離與時機", ref _distancesExpanded, FontAwesomeIcon.RulerHorizontal))
         {
             if (card.Expanded)
             {
@@ -146,7 +146,7 @@ sealed class AIManagementWindow : UIWindow
         var modified = false;
 
         var on = _manager.Beh != null;
-        if (ImGui.Checkbox("Automovement", ref on))
+        if (ImGui.Checkbox("自動走位", ref on))
         {
             AIControls.SetEnabled(_manager, on);
         }
@@ -160,13 +160,13 @@ sealed class AIManagementWindow : UIWindow
         ImGui.TextUnformatted(AIControls.Label(nameof(AIConfig.MovementMode)));
         ClassicHint(nameof(AIConfig.MovementMode));
         ImGui.SameLine();
-        if (ImGui.RadioButton("Full", full) && !full)
+        if (ImGui.RadioButton("完整走位", full) && !full)
         {
             _config.MovementMode = AIMovementMode.Full;
             modified = true;
         }
         ImGui.SameLine();
-        if (ImGui.RadioButton("Positional only", !full) && full)
+        if (ImGui.RadioButton("僅身位", !full) && full)
         {
             _config.MovementMode = AIMovementMode.PositionalOnly;
             modified = true;
@@ -176,19 +176,19 @@ sealed class AIManagementWindow : UIWindow
         AIControls.ClassicPresetCombo(_manager);
 
         ImGui.Separator();
-        modified |= ClassicCheckbox("Pause movement", ref _config.ForbidMovement, nameof(AIConfig.ForbidMovement));
+        modified |= ClassicCheckbox("暫停走位", ref _config.ForbidMovement, nameof(AIConfig.ForbidMovement));
         ImGui.SameLine();
         using (ImRaii.Disabled(!full))
         {
-            modified |= ClassicCheckbox("Follow target", ref _config.FollowTarget, nameof(AIConfig.FollowTarget));
+            modified |= ClassicCheckbox("跟隨目標", ref _config.FollowTarget, nameof(AIConfig.FollowTarget));
         }
         ImGui.SameLine();
-        modified |= ClassicCheckbox("Idle while mounted", ref _config.ForbidAIMovementMounted, nameof(AIConfig.ForbidAIMovementMounted));
-        modified |= ClassicCheckbox("No actions", ref _config.ForbidActions, nameof(AIConfig.ForbidActions));
+        modified |= ClassicCheckbox("騎乘時暫停", ref _config.ForbidAIMovementMounted, nameof(AIConfig.ForbidAIMovementMounted));
+        modified |= ClassicCheckbox("不施放技能", ref _config.ForbidActions, nameof(AIConfig.ForbidActions));
         ImGui.SameLine();
-        modified |= ClassicCheckbox("Manual targeting", ref _config.ManualTarget, nameof(AIConfig.ManualTarget));
+        modified |= ClassicCheckbox("手動選擇目標", ref _config.ManualTarget, nameof(AIConfig.ManualTarget));
         ImGui.SameLine();
-        modified |= ClassicCheckbox("Don't load obstacle maps", ref _config.DisableObstacleMaps, nameof(AIConfig.DisableObstacleMaps));
+        modified |= ClassicCheckbox("不載入障礙地圖", ref _config.DisableObstacleMaps, nameof(AIConfig.DisableObstacleMaps));
 
         ImGui.Separator();
         using (ImRaii.Disabled(full && !_config.FollowTarget))
@@ -202,10 +202,10 @@ sealed class AIManagementWindow : UIWindow
             }
             ClassicHint(nameof(AIConfig.DesiredPositional));
             ImGui.SameLine();
-            modified |= ClassicCheckbox("Use RSR's positional", ref _config.FollowRSRDesiredPositional, nameof(AIConfig.FollowRSRDesiredPositional));
+            modified |= ClassicCheckbox("採用 RSR 的身位建議", ref _config.FollowRSRDesiredPositional, nameof(AIConfig.FollowRSRDesiredPositional));
         }
 
-        if (ImGui.CollapsingHeader("Distances and timing"))
+        if (ImGui.CollapsingHeader("距離與時機"))
         {
             var followTarget = full && _config.FollowTarget;
             modified |= ClassicSlider(nameof(AIConfig.MaxDistanceToTarget), ref _config.MaxDistanceToTarget, 30f, "%.1f y", followTarget);
@@ -257,7 +257,7 @@ sealed class AIManagementWindow : UIWindow
     {
         if (_manager.Controller.NaviTargetPos is not { } destination)
         {
-            return "Not moving";
+            return "未移動";
         }
 
         var player = _manager.WorldState.Party.Player();
