@@ -12,12 +12,13 @@ public struct Targeting(AIHints.Enemy target, float preferredRange = 3f, Positio
 }
 
 // constantly follow master
-sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossModuleManager bmm) : IDisposable
+sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossModuleManager bmm, bool externalMovementOnly = false) : IDisposable
 {
     public WorldState WorldState => ws;
     public float ForceMovementIn = float.MaxValue; // TODO: reconsider
     public bool AfkMode => _afkMode;
     private static readonly AIConfig _config = Service.Config.Get<AIConfig>();
+    private AIMovementMode MovementMode => externalMovementOnly ? AIMovementMode.Full : _config.EffectiveMovementMode;
     private bool _hasPreset;
     private PresetMovement _presetMovement;
     private NavigationDecision.Context _buildCtx = new();
@@ -48,8 +49,8 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
             return;
         }
 
-        _hasPreset = hasPreset;
-        _presetMovement = presetMovement;
+        _hasPreset = !externalMovementOnly && hasPreset;
+        _presetMovement = externalMovementOnly ? default : presetMovement;
         ForceMovementIn = float.MaxValue;
         if (player.IsDead)
         {
@@ -57,7 +58,7 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
         }
 
         // keep master in focus
-        if (_config.FocusTargetMaster)
+        if (!externalMovementOnly && _config.FocusTargetMaster)
         {
             FocusMaster(master);
         }
@@ -68,7 +69,7 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
         var pyreticImminent = hints.ImminentSpecialMode.mode == AIHints.SpecialMode.Pyretic && hints.ImminentSpecialMode.activation <= WorldState.FutureTime(1d);
         var pyreticHold = specialModes && pyreticImminent;
         var misdirectionMode = specialModes && hints.ImminentSpecialMode.mode == AIHints.SpecialMode.Misdirection && hints.ImminentSpecialMode.activation <= WorldState.CurrentTime;
-        var forbidTargeting = !_config.AllowActions || _afkMode || gazeImminent || pyreticImminent;
+        var forbidTargeting = externalMovementOnly || !_config.AllowActions || _afkMode || gazeImminent || pyreticImminent;
         var hadNavi = _naviDecision.Destination != null;
         var playerTarget = ws.Actors.Find(player.TargetID);
         Targeting target = default;
@@ -95,7 +96,7 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
         }
 
         var followTarget = _config.FollowTarget;
-        _followMaster = master != player && _config.EffectiveMovementMode == AIMovementMode.Full;
+        _followMaster = master != player && MovementMode == AIMovementMode.Full;
         var primaryTarget = hints.ForcedTarget ?? playerTarget;
 
         // note: if there are pending knockbacks, don't update navigation decision to avoid fucking up positioning
@@ -327,7 +328,7 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
             return new() { LeewaySeconds = float.MaxValue };
         }
 
-        if (_config.EffectiveMovementMode == AIMovementMode.PositionalOnly)
+        if (MovementMode == AIMovementMode.PositionalOnly)
         {
             return PlanPositional(player, playerTarget);
         }
@@ -355,7 +356,7 @@ sealed class AIBehaviour(AIController ctrl, WorldState ws, AIHints hints, BossMo
         var primaryTarget = hints.ForcedTarget ?? playerTarget;
 
         Actor? forceDestination = null;
-        var interactTarget = hints.InteractWithTarget;
+        var interactTarget = externalMovementOnly ? null : hints.InteractWithTarget;
         if (interactTarget != null)
         {
             forceDestination = interactTarget;

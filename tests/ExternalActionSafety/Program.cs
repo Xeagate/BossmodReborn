@@ -1,4 +1,5 @@
 using BossMod;
+using BossMod.AI;
 
 var count = 0;
 void Check<T>(T expected, T actual, string name)
@@ -33,3 +34,36 @@ Check(0, ExternalActionGuard.Evaluate(false,false,true,float.NaN,0,false,false),
 Check(0, ExternalActionGuard.Evaluate(false,false,false,1,-1,false,false), "invalid limit");
 Check(0, ExternalActionGuard.Evaluate(false,false,false,1,float.NaN,false,false), "unknown limit");
 Console.WriteLine($"Passed {count} isolated read-only action safety checks.");
+
+var eligible = new ExternalMovementEligibility(true,true,true,true,true,true,true,true,true);
+Check(true, eligible.Allowed, "all gate conditions");
+Check(false, default(ExternalMovementEligibility).Allowed, "unknown state");
+Check(false, (eligible with { FrameworkThread = false }).Allowed, "wrong thread");
+Check(false, (eligible with { WorldAllowed = false }).Allowed, "world restriction");
+Check(false, (eligible with { NativePreferenceIdle = false }).Allowed, "native or external mode change");
+Check(false, (eligible with { ExternalPathInactive = false }).Allowed, "external navigation");
+Check(false, (eligible with { ManualInputIdle = false }).Allowed, "manual input");
+Check(false, (eligible with { NoPreset = false }).Allowed, "preset takeover");
+Check(false, (eligible with { NoCompetingHint = false }).Allowed, "competing plan/preset hint");
+Check(false, (eligible with { ValidActorAndTerritory = false }).Allowed, "invalid actor/world");
+Check(false, (eligible with { IdentityAndModeMatch = false }).Allowed, "identity or mode change");
+var lease = new ExternalMovementLease();
+var owner = Guid.NewGuid();
+var stranger = Guid.NewGuid();
+Check(false, lease.TryClaim(Guid.Empty, 1000), "empty claim");
+Check(true, lease.TryClaim(owner, 1000), "first claim");
+Check(false, lease.TryClaim(stranger, 1000), "second claimant");
+Check(false, lease.OwnedBy(stranger), "foreign stop denied");
+Check(false, lease.Refresh(stranger, 1200), "foreign heartbeat");
+Check(true, lease.Live(2499), "strict TTL before boundary");
+Check(false, lease.Live(2500), "strict TTL boundary");
+Check(true, lease.Refresh(owner, 2499), "owner refresh");
+Check(true, lease.Live(3998), "updated TTL");
+Check(false, lease.Refresh(owner, 3999), "expired refresh denied");
+Check(false, lease.TryClaim(stranger, 4000), "expired behavior must be released first");
+lease.Clear();
+Check(false, lease.OwnedBy(owner), "release invalidates owner");
+Check(true, lease.TryClaim(stranger, 4100), "new claimant after release");
+Check(false, lease.Refresh(owner, 4500), "stale claimant");
+Check(false, lease.Live(4099), "backwards clock denied");
+Console.WriteLine($"Passed {count} combined action and lease policy checks.");

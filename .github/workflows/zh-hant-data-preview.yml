@@ -4,6 +4,7 @@ on:
     branches:
       - preview/zh-hant-upstream-7.5.8.34-data-only
       - preview/zh-hant-upstream-7.5.8.34-readonly-ipc
+      - preview/zh-hant-upstream-7.5.8.34-owned-movement-ipc
 permissions:
   contents: read
 jobs:
@@ -52,8 +53,10 @@ jobs:
           -p:AssemblyVersion=7.5.8.34 -p:FileVersion=7.5.8.34
           -p:PackageVersion=7.5.8.34 -p:InformationalVersion=7.5.8.34-data-preview
           --output .\build
-      - name: Verify actor scope, gaze gates, action veto and precedence
+      - name: Verify actor scope, gaze gates, action veto and owned movement lease
         run: dotnet run --project tests/ExternalActionSafety/ExternalActionSafety.csproj -c Release
+      - name: Verify native movement lifecycle and non-interference wiring
+        run: python -X utf8 tests/ExternalActionSafety/audit_movement.py
       - name: Verify manifest and packaged locale data (not installable release)
         shell: python
         run: |
@@ -69,7 +72,7 @@ jobs:
           for endpoint in ("Hints.ShouldHoldExternalActionForGaze", "Hints.GetExternalActionBlockReason"):
               assert endpoint.encode("utf-16-le") in raw, endpoint
           for endpoint in ("Version", "TryStart", "Refresh", "Stop"):
-              assert ("AI.ExternalMovement." + endpoint).encode("utf-16-le") not in raw, endpoint
+              assert ("AI.ExternalMovement." + endpoint).encode("utf-16-le") in raw, endpoint
           # Verify exact unchanged UTF-8 resource content, not merely resource name.
           locale = Path("Localization/zh-Hant.json").read_bytes()
           # Git checkout may normalize CRLF; compare against both forms.

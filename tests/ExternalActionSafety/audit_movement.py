@@ -1,0 +1,42 @@
+from pathlib import Path
+import re
+def read(path): return Path(path).read_text(encoding="utf-8-sig")
+manager = read("BossMod/Automation/Movement/AIManager.cs")
+lease = read("BossMod/Automation/Movement/AIManager.ExternalMovement.cs")
+behavior = read("BossMod/Automation/Movement/AIBehaviour.cs")
+provider = read("BossMod/Integrations/IPCProvider.Movement.cs")
+controller = read("BossMod/Automation/Movement/AIController.cs")
+native = read("BossMod/Game/MovementOverride.cs")
+def block(src, start, end): return src.split(start, 1)[1].split(end, 1)[0]
+def require(value, name):
+    assert value, name
+    print("PASS:", name)
+start = block(lease, "public bool TryStartExternalMovement", "public bool RefreshExternalMovement")
+refresh = block(lease, "public bool RefreshExternalMovement", "public int StopExternalMovement")
+stop = block(lease, "public int StopExternalMovement", "private void EndExternalMovement")
+end = lease.split("private void EndExternalMovement", 1)[1]
+gate = block(lease, "private bool MayRunExternalMovement", "public bool TryStartExternalMovement")
+update = block(manager, "public void Update()", "public void SwitchToIdle()")
+preset = block(manager, "public void SetPreset(", "public Preset? FindPreset")
+idle = block(manager, "public void SwitchToIdle()", "public void SwitchToFollow")
+require("IsInFrameworkUpdateThread" in start and "Beh != null" in start and "Controller.NaviTargetPos != null" in start and "Controller.NaviTargetVertical != null" in start and "_movement.DesiredDirection != null" in start and "_hints.ForcedMovement != null" in start, "claim only with idle native controller and no pre-existing movement")
+require("externalMovement.TryClaim" in start and "externalMovementOnly: true" in start and "externalMovementBehaviour = Beh = behaviour" in start, "claim creates an exact owned behavior")
+require("catch" in start and "EndExternalMovement();" in start, "failed claim construction clears lease")
+require("ReferenceEquals(Beh, externalMovementBehaviour)" in refresh and "externalMovement.OwnedBy(claim)" in refresh and "externalMovement.Refresh" in refresh, "refresh exact behavior and claimant")
+require("IsInFrameworkUpdateThread" in stop and "return -1" in stop and "!externalMovement.OwnedBy(claim)" in stop, "off-thread and unauthorized stop rejected")
+require("externalMovement.Clear()" in end and "ours.Dispose()" in end and "if (ReferenceEquals(Beh, ours))" in end and "finally" in end and "Controller.Clear()" in end and "SwitchToIdle()" not in end, "release disposes only owned behavior and clears controller only if reference still matches")
+require(not re.search(r"_config\.[A-Za-z]+\s*=(?!=)", lease) and "SetPreset(" not in lease and "_presetModules.Clear" not in lease, "lease never writes global config or clears unrelated presets")
+require("_movement.FollowPathActive()" in gate and "_config.MovementModeOverride == null" in gate and "_movement.IsMoveRequested()" in gate, "known external navigation, override, manual movement revoke eligibility")
+require("HintSource.Preset or HintSource.Plan" in gate and "NoCompetingHint:" in gate and "NoPreset:" in gate, "competing preset and plan hints revoke eligibility")
+require("IsDeadOrDestroyed: false" in gate and "InCombat: true" in gate and "MountId: 0" in gate and "!FFXIVClientStructs.FFXIV.Client.Game.GameMain.IsInPvPArea()" in gate and "!WorldState.IsPvPArea" in gate and "WorldState.CurrentZone == territory" in gate and "!WorldState.Client.Flying" in gate and "InCutscene" in gate, "world, actor, combat and cutscene gates")
+require("externalMovementTerritory == territory" in gate and "externalMovementPlayer == player?.InstanceID" in gate and "_config.MovementMode == externalMovementConfigMode" in gate and "_config.FollowTarget == externalMovementFollowTarget" in gate, "world identity and native preference checked per refresh/frame")
+require(update.index("!externalMovement.Live") < update.index("Beh.Execute") and "!MayRunExternalMovement()" in update and "EndExternalMovement()" in update, "expiry and takeover revoked before native execution")
+require("if (!externalOwned)" in update and "_presetModules.Execute" in update and "!externalOwned && Preset != null" in update, "owned behavior does not execute preset modules")
+require(preset.index("EndExternalMovement()") < preset.index("Preset = p") and "EndExternalMovement()" in idle and "SwitchToIdle();" in block(manager, "public void SwitchToFollow", "Beh = new"), "preset and manual mode changes revoke ownership")
+require("SwitchToIdle();" in block(manager, "public void Dispose()", "public void Update()"), "disposal releases lease")
+require("externalMovementOnly ? AIMovementMode.Full : _config.EffectiveMovementMode" in behavior and "!externalMovementOnly && _config.FocusTargetMaster" in behavior and "externalMovementOnly || !_config.AllowActions" in behavior, "private Full mode, no focus/target changes")
+require("externalMovementOnly ? null : hints.InteractWithTarget" in behavior and "!forbidTargeting ? hints.ActionsToExecute : null" in behavior and "queueForSprint?.Push" in behavior, "no interact goal or Sprint/action queue from lease")
+require("++_pathfindGeneration;" in block(behavior, "public void Dispose()", "public void Execute") and "_pathfindTaskGeneration != _pathfindGeneration" in behavior, "native dispose invalidates pending path result")
+require("!FollowPathActive()" in native and "hints.SetForcedMovement(" in controller and "HintSource.Automovement" in controller, "native external navigation safety and scoped hint priority remain in use")
+for endpoint in ('Version', 'TryStart', 'Refresh', 'Stop'):
+    require('"AI.ExternalMovement.'+endpoint+'"' in provider, "registered "+endpoint)

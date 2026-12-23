@@ -2,7 +2,7 @@ using BossMod.Autorotation;
 
 namespace BossMod.AI;
 
-sealed class AIManager : IDisposable
+sealed partial class AIManager : IDisposable
 {
     public static AIManager? Instance;
     public readonly PresetDatabase Presets;
@@ -48,6 +48,7 @@ sealed class AIManager : IDisposable
 
     public void SetPreset(Preset? p, bool toggleAutomovement)
     {
+        if (externalMovementBehaviour != null) EndExternalMovement();
         Preset = p;
         _config.PresetName = p?.Name;
         if (!toggleAutomovement)
@@ -91,6 +92,7 @@ sealed class AIManager : IDisposable
     {
         if (prev != null && prev == Preset)
         {
+            if (externalMovementBehaviour != null) EndExternalMovement();
             Preset = curr;
             _config.PresetName = curr?.Name;
         }
@@ -109,6 +111,10 @@ sealed class AIManager : IDisposable
 
     public void Update()
     {
+        if (externalMovementBehaviour != null &&
+            (!ReferenceEquals(Beh, externalMovementBehaviour) || !externalMovement.Live(Environment.TickCount64) || !MayRunExternalMovement()))
+            EndExternalMovement();
+
         if (!WorldState.Party.Members[MasterSlot].IsValid() && (Beh != null || MasterSlot != PartyState.PlayerSlot))
         {
             SwitchToIdle();
@@ -124,9 +130,13 @@ sealed class AIManager : IDisposable
         PresetMovement movement = default;
         if (player != null && master != null && !WorldState.Party.Members[PartyState.PlayerSlot].InCutscene)
         {
-            var allowTargeting = _config.AllowActions && !Beh.AfkMode && !(_config.ForbidAIMovementMounted && player.MountId != default);
-            movement = _presetModules.Execute(Preset, allowTargeting, _amex.AnimationLockDelayEstimate, _movement.IsMoving());
-            Beh.Execute(player, master, Preset != null, movement);
+            var externalOwned = ReferenceEquals(Beh, externalMovementBehaviour);
+            if (!externalOwned)
+            {
+                var allowTargeting = _config.AllowActions && !Beh.AfkMode && !(_config.ForbidAIMovementMounted && player.MountId != default);
+                movement = _presetModules.Execute(Preset, allowTargeting, _amex.AnimationLockDelayEstimate, _movement.IsMoving());
+            }
+            Beh.Execute(player, master, !externalOwned && Preset != null, movement);
         }
         else
         {
@@ -138,6 +148,7 @@ sealed class AIManager : IDisposable
 
     public void SwitchToIdle()
     {
+        if (externalMovementBehaviour != null) EndExternalMovement();
         Beh?.Dispose();
         Beh = null;
         MasterSlot = PartyState.PlayerSlot;
