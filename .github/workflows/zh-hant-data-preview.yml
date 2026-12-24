@@ -2,7 +2,7 @@ name: Validate isolated upstream zh-Hant data candidate
 on:
   push:
     branches:
-      - preview/independent-zh-hant-bmr-localization-next
+      - preview/independent-zh-hant-bmr-brand-3602
 permissions:
   contents: read
 jobs:
@@ -48,8 +48,8 @@ jobs:
       - name: Build isolated Windows API15 candidate
         run: >
           dotnet build --no-restore -c Release BossMod/BossModReborn.csproj
-          -p:AssemblyVersion=7.5.8.3601 -p:FileVersion=7.5.8.3601
-          -p:PackageVersion=7.5.8.3601 -p:InformationalVersion=7.5.8.3601-localization-next-preview
+          -p:AssemblyVersion=7.5.8.3602 -p:FileVersion=7.5.8.3602
+          -p:PackageVersion=7.5.8.3602 -p:InformationalVersion=7.5.8.3602-localization-next-preview
           --output .\build
       - name: Verify actor scope, gaze gates, action veto and owned movement lease
         run: dotnet run --project tests/ExternalActionSafety/ExternalActionSafety.csproj -c Release
@@ -66,7 +66,7 @@ jobs:
         run: |
           $dll = Join-Path $pwd 'build/XaiverBossModReborn.dll'
           $version = [System.Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString()
-          if ($version -ne '7.5.8.3601') { throw "Unexpected assembly version: $version" }
+          if ($version -ne '7.5.8.3602') { throw "Unexpected assembly version: $version" }
           Write-Host "Built assembly version: $version"
       - name: Verify generated manifest and isolated dev-test archive (not a release)
         shell: python
@@ -76,16 +76,16 @@ jobs:
           source = Path("BossMod/XaiverBossModReborn.json")
           manifest = json.loads(source.read_text(encoding="utf-8-sig"))
           assert manifest["InternalName"] == "XaiverBossModReborn"
-          assert manifest["Name"] == "Xaiver BossMod" and manifest["Author"] == "The Combat Reborn Team"
+          assert manifest["Name"] == "Xaiver BossMod Reborn 小夜版" and manifest["Author"] == "The Combat Reborn Team"
           assert manifest["DalamudApiLevel"] == 15
           generated = Path("build/XaiverBossModReborn.json")
           assert generated.is_file(), "DalamudPackager generated manifest missing"
           actual_manifest = json.loads(generated.read_text(encoding="utf-8-sig"))
           assert actual_manifest["InternalName"] == "XaiverBossModReborn"
-          assert actual_manifest["Name"] == "Xaiver BossMod"
+          assert actual_manifest["Name"] == "Xaiver BossMod Reborn 小夜版"
           assert actual_manifest["DalamudApiLevel"] == 15
-          assert actual_manifest["AssemblyVersion"] == "7.5.8.3601", actual_manifest.get("AssemblyVersion")
-          print("Generated manifest: internal name XaiverBossModReborn, API15, AssemblyVersion 7.5.8.3601")
+          assert actual_manifest["AssemblyVersion"] == "7.5.8.3602", actual_manifest.get("AssemblyVersion")
+          print("Generated manifest: internal name XaiverBossModReborn, API15, AssemblyVersion 7.5.8.3602")
           dll = Path("build/XaiverBossModReborn.dll")
           raw = dll.read_bytes()
           assert b"BossMod.Localization.zh-Hant.json" in raw
@@ -100,7 +100,7 @@ jobs:
           required = ["XaiverBossModReborn.dll","RebornMaterial.dll","RebornPresets.json"]
           out = Path("ci-artifacts")
           out.mkdir()
-          package = out / "XaiverBossModReborn-7.5.8.3601-localization-next-DEV-TEST-NOT-A-RELEASE.zip"
+          package = out / "XaiverBossModReborn-7.5.8.3602-localization-next-DEV-TEST-NOT-A-RELEASE.zip"
           with zipfile.ZipFile(package,"w",zipfile.ZIP_DEFLATED) as z:
               for name in required:
                   z.write(Path("build") / name, name)
@@ -114,7 +114,7 @@ jobs:
               assert z.testzip() is None
               assert z.read("XaiverBossModReborn.dll") == raw
               built = json.loads(z.read("XaiverBossModReborn.json").decode("utf-8-sig"))
-              assert built["DalamudApiLevel"] == 15 and built["AssemblyVersion"] == "7.5.8.3601"
+              assert built["DalamudApiLevel"] == 15 and built["AssemblyVersion"] == "7.5.8.3602"
               assert z.read("XaiverBossModReborn.json") == generated.read_bytes()
           print("Candidate archive SHA256",hashlib.sha256(package.read_bytes()).hexdigest())
       - uses: actions/upload-artifact@v4

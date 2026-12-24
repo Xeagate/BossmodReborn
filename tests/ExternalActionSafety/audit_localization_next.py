@@ -46,7 +46,7 @@ assert "###{info.ModuleType.Name} config" in src("BossMod/UI/Settings/EncounterS
 fonts=src("BossMod/UI/StableChineseFonts.cs")
 assert "_warmup.FailOpen()" in fonts
 manifest=json.loads(src("BossMod/XaiverBossModReborn.json"))
-assert manifest["Name"]=="Xaiver BossMod" and manifest["InternalName"]=="XaiverBossModReborn"
+assert manifest["Name"]=="Xaiver BossMod Reborn 小夜版" and manifest["InternalName"]=="XaiverBossModReborn"
 assert manifest["Author"]=="The Combat Reborn Team" and "繁體中文" in manifest["Description"]
 ui=src("BossMod/UI/MaterialUI.cs")
 assert "M3Fonts.GetDefaultFont(scale)" in fonts and "M3Fonts.GetFont(role * scale * dpi)" in fonts

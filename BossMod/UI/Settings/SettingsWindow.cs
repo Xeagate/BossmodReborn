@@ -80,7 +80,7 @@ internal sealed partial class SettingsWindow : RebornShellWindow
 
     private static float Scale => M3.Scale;
 
-    public SettingsWindow(ConfigRoot config, WorldState ws, DirectoryInfo? replayDir, PresetDatabase presets, PlanDatabase plans) : base("Xaiver BossMod###BMRConfig", "bmr", "BMR - Main", DefaultSize, DefaultSizeConstraints)
+    public SettingsWindow(ConfigRoot config, WorldState ws, DirectoryInfo? replayDir, PresetDatabase presets, PlanDatabase plans) : base("Xaiver BossMod Reborn 小夜版###BMRConfig", "bmr", "BMR - Main", DefaultSize, DefaultSizeConstraints)
     {
         _root = config;
         _ws = ws;
