@@ -1,0 +1,212 @@
+name: Publish independent Traditional Chinese BossMod 7.5.8.36
+on:
+  push:
+    branches:
+      - release/independent-bmr-7.5.8.36
+permissions:
+  contents: read
+jobs:
+  Validate:
+    if: github.repository == 'Xeagate/BossmodReborn' && github.ref == 'refs/heads/release/independent-bmr-7.5.8.36' && github.event.created
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 2b8301405e00a888fff0a26d03b61866ed037fa8
+          submodules: true
+          persist-credentials: false
+      - name: Verify exact approved source commit and tree
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -ne '2b8301405e00a888fff0a26d03b61866ed037fa8') { throw "Wrong source commit" }
+          if ((git rev-parse 'HEAD^{tree}') -ne '3cb1c605fd21b3c80ce1925118b56b8e0154a54f') { throw "Wrong source tree" }
+      - name: Validate exact locale keys and format placeholders
+        shell: python
+        run: |
+          import json, re
+          from pathlib import Path
+          def unique_pairs(pairs):
+              result = {}
+              for key, value in pairs:
+                  assert key not in result, key
+                  result[key] = value
+              return result
+          def load(p):
+              return json.loads(Path(p).read_text(encoding="utf-8-sig"), object_pairs_hook=unique_pairs)
+          english = load("Localization/en.json")
+          traditional = load("Localization/zh-Hant.json")
+          assert traditional.keys() == english.keys()
+          changed = {k: v for k,v in traditional.items() if v != english[k]}
+          assert len(english) == 1617 and len(changed) == 1528
+          for key, value in changed.items():
+              assert isinstance(value, str) and value
+              assert sorted(re.findall(r"\{(\d+(?:[^{}]*))\}", key)) == sorted(re.findall(r"\{(\d+(?:[^{}]*))\}", value)), key
+          assert set(english) - set(changed) == set(["A","Alt","Anemos","B","BossMod","Bozja","C","CODCAR","Ctrl+D","DD","DN","E","E1","E2","E3","E4","GCD={0:f3}, AnimLock={1:f3}+{2:f3}, Combo={3:f3}, RBIn={4:f3}","Garuda","H1","H1 -> R2 -> M1","H2","H2 + R1","H2 H1 MT OT M1 M2 R1 R2","HHTT/RRMM","HHTTMMRR","HRMTTMRH","HTTH/RMMR","Hector","Hydatos","Idyll/game8","Ifrit","L1","L2","L3","L4","LPDU","L{0}-{1} {2}","M1","M1 -> M2 -> OT","M2","MT","N","N1","N2","N3","N4","NA","NAUR P4 Akh Morn","NAUR P4 Somber Dance","NE","NE/SW","NW","OT","PF","PF/Hector","Pagos","Pyros","R1","R1 + R2 (NA)","R2","R3","R4","Raidplan (Aurelia/wfJ/o1Z)","Rotation Solver Reborn","S","S1","S2","S3","S4","S>D>A","SE","SW","Shift","TMRH","TMRH/TMRH","TTHH/MMRR","Titan","W","W1","W2","W3","W4","WTFDIG P1 Arrows","WTFDIG P2 Forsaken","WTFDIG P3 Black Hole","WTFDIG P3 Bowels/LC","X","Z","Zadnor"])
+          print(f"Traditional Chinese: {len(changed)} translated locale values; {len(english)-len(changed)} intentional source-language names or codes")
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Download Dalamud Latest
+        run: |
+          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
+          Expand-Archive -Force latest.zip -DestinationPath "$env:AppData\XIVLauncher\addon\Hooks\dev"
+      - name: Restore NuGet Packages
+        run: dotnet restore BossMod/BossModReborn.csproj
+      - name: Build approved Windows API15 independent release
+        run: >
+          dotnet build --no-restore -c Release BossMod/BossModReborn.csproj
+          -p:AssemblyVersion=7.5.8.36 -p:FileVersion=7.5.8.36
+          -p:PackageVersion=7.5.8.36 -p:InformationalVersion=7.5.8.36
+          --output .\build
+      - name: Verify actor scope, gaze gates, action veto and owned movement lease
+        run: dotnet run --project tests/ExternalActionSafety/ExternalActionSafety.csproj -c Release
+      - name: Verify independent identity, migration and packaging wiring
+        run: python -X utf8 tests/ExternalActionSafety/audit_independent_identity.py
+      - name: Verify native legacy configuration alias wiring
+        run: python -X utf8 tests/ExternalActionSafety/audit_config_aliases.py
+      - name: Verify native movement lifecycle and non-interference wiring
+        run: python -X utf8 tests/ExternalActionSafety/audit_movement.py
+      - name: Verify actual built DLL assembly version
+        shell: pwsh
+        run: |
+          $dll = Join-Path $pwd 'build/XaiverBossModReborn.dll'
+          $version = [System.Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString()
+          if ($version -ne '7.5.8.36') { throw "Unexpected assembly version: $version" }
+          Write-Host "Built assembly version: $version"
+      - name: Verify generated manifest and independent release archive
+        shell: python
+        run: |
+          import json, hashlib, zipfile
+          from pathlib import Path
+          source = Path("BossMod/XaiverBossModReborn.json")
+          manifest = json.loads(source.read_text(encoding="utf-8-sig"))
+          assert manifest["InternalName"] == "XaiverBossModReborn"
+          assert manifest["Author"] == "The Combat Reborn Team"
+          assert manifest["DalamudApiLevel"] == 15
+          generated = Path("build/XaiverBossModReborn.json")
+          assert generated.is_file(), "DalamudPackager generated manifest missing"
+          actual_manifest = json.loads(generated.read_text(encoding="utf-8-sig"))
+          assert actual_manifest["InternalName"] == "XaiverBossModReborn"
+          assert actual_manifest["Author"] == "The Combat Reborn Team"
+          assert actual_manifest["Name"] == manifest["Name"]
+          assert actual_manifest["DalamudApiLevel"] == 15
+          assert actual_manifest["AssemblyVersion"] == "7.5.8.36", actual_manifest.get("AssemblyVersion")
+          print("Generated manifest: internal name XaiverBossModReborn, API15, AssemblyVersion 7.5.8.36")
+          dll = Path("build/XaiverBossModReborn.dll")
+          raw = dll.read_bytes()
+          assert b"BossMod.Localization.zh-Hant.json" in raw
+          assert "XaiverBossModReborn.".encode("utf-16-le") in raw
+          assert "Provider.Identity".encode("utf-16-le") in raw
+          assert b"BossModReborn.Pathfinding.ObstacleMaps." in raw or "BossModReborn.Pathfinding.ObstacleMaps.".encode("utf-16-le") in raw
+          assert not Path("build/BossModReborn.dll").exists()
+          assert not Path("build/BossModReborn.json").exists()
+          for endpoint in ("Hints.ShouldHoldExternalActionForGaze", "Hints.GetExternalActionBlockReason"):
+              assert endpoint.encode("utf-16-le") in raw, endpoint
+          for endpoint in ("Version", "TryStart", "Refresh", "Stop"):
+              assert ("AI.ExternalMovement." + endpoint).encode("utf-16-le") in raw, endpoint
+          # Verify exact unchanged UTF-8 resource content, not merely resource name.
+          locale = Path("Localization/zh-Hant.json").read_bytes()
+          # Git checkout may normalize CRLF; compare against both forms.
+          assert locale in raw or locale.replace(b"\r\n",b"\n") in raw or locale.replace(b"\n",b"\r\n") in raw
+          required = ["XaiverBossModReborn.dll","RebornMaterial.dll","RebornPresets.json"]
+          out = Path("ci-artifacts")
+          out.mkdir()
+          package = out / "XaiverBossModReborn.zip"
+          with zipfile.ZipFile(package,"w",zipfile.ZIP_DEFLATED) as z:
+              for name in required:
+                  z.write(Path("build") / name, name)
+              z.write(generated,"XaiverBossModReborn.json")
+              for notice in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+                  z.write(notice, notice)
+              for name in ("DefaultRotationPresets.json", "PInvoke.User32.dll"):
+                  optional = Path("build") / name
+                  if optional.is_file(): z.write(optional, name)
+          with zipfile.ZipFile(package) as z:
+              assert z.testzip() is None
+              assert z.read("XaiverBossModReborn.dll") == raw
+              built = json.loads(z.read("XaiverBossModReborn.json").decode("utf-8-sig"))
+              assert built["DalamudApiLevel"] == 15 and built["AssemblyVersion"] == "7.5.8.36"
+              assert z.read("XaiverBossModReborn.json") == generated.read_bytes()
+              assert z.read("LICENSE") == Path("LICENSE").read_bytes()
+              assert b"BSD 3-Clause License" in z.read("LICENSE")
+              assert z.read("THIRD_PARTY_NOTICES.md") == Path("THIRD_PARTY_NOTICES.md").read_bytes()
+          digest = hashlib.sha256(package.read_bytes()).hexdigest()
+          (out / "SHA256.txt").write_text(digest + "  XaiverBossModReborn.zip\n", encoding="ascii")
+          print("Validated release SHA256", digest)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xaiver-bmr-7.5.8.36-verified-release
+          path: ci-artifacts/*
+          if-no-files-found: error
+          retention-days: 7
+
+  Publish:
+    needs: Validate
+    if: github.repository == 'Xeagate/BossmodReborn' && github.ref == 'refs/heads/release/independent-bmr-7.5.8.36' && github.event.created
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: xaiver-bmr-7.5.8.36-verified-release
+          path: release
+      - name: Recheck immutable asset checksum
+        working-directory: release
+        run: tr -d '\r' < SHA256.txt | sha256sum --check -
+      - name: Release exact approved source commit with unique new tag only
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://api.github.com/repos/Xeagate/BossmodReborn"
+          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$base/git/ref/tags/xaiver-bmr-7.5.8.36")" = 404
+          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$base/releases/tags/xaiver-bmr-7.5.8.36")" = 404
+          cat > release-notes.md <<'NOTES'
+          上游 7.5.8.36 繁中獨立相容版，獨立安裝識別 XaiverBossModReborn。
+          請先備份舊設定並解除安裝原版（兩個更新來源可以保留，但不可同時安裝兩個插件）。
+          舊配置僅在獨立版配置不存在時複製。新版 Xaiver IPC 採獨立命名空間。
+          保留原作者與 BSD 3-Clause 授權；此版已通過 Windows API15 離線驗證，實機載入仍需確認。
+          NOTES
+          gh release create xaiver-bmr-7.5.8.36 release/XaiverBossModReborn.zip release/SHA256.txt \
+            --repo Xeagate/BossmodReborn --target 2b8301405e00a888fff0a26d03b61866ed037fa8 \
+            --title '小夜｜BossMod Reborn 繁體中文獨立版 7.5.8.36' --notes-file release-notes.md --latest=false
+
+  VerifyPublicAsset:
+    needs: Publish
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify public release checksum and independent manifest
+        shell: python
+        run: |
+          import hashlib, io, json, urllib.request, zipfile
+          url = "https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.36/"
+          def read(name):
+              with urllib.request.urlopen(url + name, timeout=60) as response:
+                  assert response.status == 200
+                  return response.read()
+          api = "https://api.github.com/repos/Xeagate/BossmodReborn"
+          with urllib.request.urlopen(api + "/git/ref/tags/xaiver-bmr-7.5.8.36", timeout=30) as res:
+              obj = json.load(res)["object"]
+          if obj["type"] == "tag":
+              with urllib.request.urlopen(api + "/git/tags/" + obj["sha"], timeout=30) as res:
+                  obj = json.load(res)["object"]
+          assert obj["type"] == "commit" and obj["sha"] == "2b8301405e00a888fff0a26d03b61866ed037fa8"
+          data = read("XaiverBossModReborn.zip")
+          digest = hashlib.sha256(data).hexdigest()
+          assert read("SHA256.txt").decode().split() == [digest, "XaiverBossModReborn.zip"]
+          with zipfile.ZipFile(io.BytesIO(data)) as pkg:
+              assert pkg.testzip() is None
+              assert "BossModReborn.json" not in pkg.namelist()
+              assert "BossModReborn.dll" not in pkg.namelist()
+              assert {"XaiverBossModReborn.dll","XaiverBossModReborn.json","RebornMaterial.dll","RebornPresets.json","LICENSE","THIRD_PARTY_NOTICES.md"} <= set(pkg.namelist())
+              m = json.loads(pkg.read("XaiverBossModReborn.json").decode("utf-8-sig"))
+              assert (m["InternalName"],m["AssemblyVersion"],m["DalamudApiLevel"]) == ("XaiverBossModReborn","7.5.8.36",15)
+              assert m["Author"] == "The Combat Reborn Team"
+              assert b"BSD 3-Clause License" in pkg.read("LICENSE")
+              raw = pkg.read("XaiverBossModReborn.dll")
+              assert "XaiverBossModReborn.".encode("utf-16-le") in raw
+              assert "Provider.Identity".encode("utf-16-le") in raw
+              print("Public independent ZIP verified", len(data), digest)
