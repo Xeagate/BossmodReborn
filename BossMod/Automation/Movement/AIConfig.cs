@@ -34,13 +34,13 @@ readonly record struct RoleDistanceThresholds(TargetDistanceRange Tank, TargetDi
 sealed class AIConfig : ConfigNode
 {
     [SectionStart("Interface", icon: FontAwesomeIcon.Desktop)]
-    [PropertyDisplay("Show automovement window", tooltip: "A small window to turn automovement on and off and change the settings you use most. Also /bmrai ui.")]
+    [PropertyDisplay("Show automovement window", tooltip: "A small window to turn automovement on and off and change the settings you use most. Also /xbmrai ui.")]
     public bool DrawUI = false;
 
     [PropertyDisplay("Show status in the server info bar", tooltip: "Shows whether automovement is on. Click it to turn automovement on or off.")]
     public bool ShowDTR = false;
 
-    [PropertyDisplay("Confirm /bmrai commands in chat")]
+    [PropertyDisplay("Confirm /xbmrai commands in chat")]
     public bool EchoToChat = true;
 
     [SectionStart("Automovement", icon: FontAwesomeIcon.Robot)]

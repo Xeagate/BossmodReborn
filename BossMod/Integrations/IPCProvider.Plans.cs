@@ -22,7 +22,7 @@ sealed partial class IPCProvider
         });
 
         // push notification: fired whenever the active plan changes
-        var plannedActionsChangedProvider = Service.PluginInterface.GetIpcProvider<object>("BossMod.Plan.ActionsChanged");
+        var plannedActionsChangedProvider = Service.PluginInterface.GetIpcProvider<object>(IndependentIdentity.Ipc("Plan.ActionsChanged"));
         void OnPlannedActionsChanged() => plannedActionsChangedProvider.SendMessage();
         autorotation.PlannedActionsChanged += OnPlannedActionsChanged;
         _disposeActions += () => autorotation.PlannedActionsChanged -= OnPlannedActionsChanged;

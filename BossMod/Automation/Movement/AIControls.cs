@@ -115,7 +115,7 @@ internal static class AIControls
     public static void EnabledRow(AIManager ai, bool showStatus)
     {
         var on = ai.Beh != null;
-        var supporting = !showStatus ? null : on ? Status(ai).Text : Loc.T("Turn on to start following the selected party member. Also /bmrai on, or click the entry in the server info bar.");
+        var supporting = !showStatus ? null : on ? Status(ai).Text : Loc.T("Turn on to start following the selected party member. Also /xbmrai on, or click the entry in the server info bar.");
         if (M3Widgets.RowSwitch($"{Loc.T("Automovement")}###ai_enabled", ref on, supporting))
         {
             SetEnabled(ai, on);

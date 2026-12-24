@@ -20,7 +20,7 @@ sealed partial class IPCProvider
             return true;
         });
 
-        var changed = Service.PluginInterface.GetIpcProvider<string, object>("BossMod.Config.Changed");
+        var changed = Service.PluginInterface.GetIpcProvider<string, object>(IndependentIdentity.Ipc("Config.Changed"));
         var subscription = config.Changed.Subscribe(changed.SendMessage);
         _disposeActions += subscription.Dispose;
 

@@ -212,3 +212,47 @@ finally
     Directory.Delete(directory, recursive: true);
 }
 Console.WriteLine($"Passed {count} combined action, lease, config alias, legacy migration and synthetic file roundtrip checks.");
+
+Check(true, IndependentIdentity.Conflicts(["BossModReborn"]), "stock installed disabled or loaded");
+Check(true, IndependentIdentity.Conflicts(["bossmodreborn", "XaiverBossModReborn"]), "both installed regardless load order");
+Check(true, IndependentIdentity.Conflicts(null), "missing list fails closed");
+Check(false, IndependentIdentity.Conflicts(["XaiverBossModReborn", "Other"]), "independent alone");
+Check("XaiverBossModReborn.AI.ExternalMovement.Version", IndependentIdentity.Ipc("AI.ExternalMovement.Version"), "separate IPC");
+var migrationRoot = Path.Combine(Path.GetTempPath(), "xbmr-test-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(migrationRoot);
+try
+{
+    var oldConfig = Path.Combine(migrationRoot, "BossModReborn.json");
+    var oldDir = Path.Combine(migrationRoot, "BossModReborn");
+    var forkConfig = Path.Combine(migrationRoot, "XaiverBossModReborn.json");
+    var forkDir = Path.Combine(migrationRoot, "XaiverBossModReborn");
+    Check(false, IndependentConfigMigration.CopyIfAbsent(forkConfig, forkDir), "clean install no source");
+    Directory.CreateDirectory(Path.Combine(oldDir, "autorot", "presets"));
+    Directory.CreateDirectory(Path.Combine(oldDir, "autorot", "plans"));
+    Directory.CreateDirectory(Path.Combine(oldDir, "replays"));
+    File.WriteAllText(Path.Combine(oldDir, "autorot", "presets", "named.json"), "preset");
+    File.WriteAllText(Path.Combine(oldDir, "autorot", "plans", "named.json"), "plan");
+    File.WriteAllText(Path.Combine(oldDir, "replays", "private.log"), "not migrated");
+    File.WriteAllText(oldConfig, "[broken");
+    try { IndependentConfigMigration.CopyIfAbsent(forkConfig, forkDir); Check(false,true,"reject invalid JSON"); }
+    catch (JsonException) { Check(false, File.Exists(forkConfig), "invalid source does not create target"); }
+    File.WriteAllText(oldConfig, """{"Payload":{"Keep":true}}""");
+    var oldBytes = File.ReadAllBytes(oldConfig);
+    Check(true, IndependentConfigMigration.CopyIfAbsent(forkConfig, forkDir), "copy once");
+    Check(true, oldBytes.SequenceEqual(File.ReadAllBytes(forkConfig)), "fork exact bytes");
+    Check(true, oldBytes.SequenceEqual(File.ReadAllBytes(oldConfig)), "stock exact untouched bytes");
+    Check("preset", File.ReadAllText(Path.Combine(forkDir, "autorot", "presets", "named.json")), "preset copied");
+    Check("plan", File.ReadAllText(Path.Combine(forkDir, "autorot", "plans", "named.json")), "plan copied");
+    Check(false, Directory.Exists(Path.Combine(forkDir, "replays")), "private replay excluded");
+    File.WriteAllText(forkConfig, """{"Fork":true}""");
+    File.WriteAllText(oldConfig, """{"Stock":true}""");
+    File.WriteAllText(Path.Combine(forkDir, "autorot", "plans", "named.json"), "fork plan");
+    Check(false, IndependentConfigMigration.CopyIfAbsent(forkConfig, forkDir), "existing fork never overwritten");
+    Check("""{"Fork":true}""", File.ReadAllText(forkConfig), "fork config remains");
+    Check("""{"Stock":true}""", File.ReadAllText(oldConfig), "stock remains");
+    Check("fork plan", File.ReadAllText(Path.Combine(forkDir, "autorot", "plans", "named.json")), "fork plan remains");
+    try { IndependentConfigMigration.CopyIfAbsent(oldConfig, oldDir); Check(false,true,"reject stock destination"); }
+    catch (InvalidOperationException) { Check(true, File.Exists(oldConfig), "stock destination rejected"); }
+}
+finally { Directory.Delete(migrationRoot, true); }
+Console.WriteLine($"Passed {count} combined checks including independent identity, conflict and copy-only migration.");

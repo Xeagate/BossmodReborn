@@ -91,10 +91,10 @@ sealed class AICommands : IDisposable
     public AICommands(AIManager ai)
     {
         _ai = ai;
-        Service.CommandManager.AddHandler("/bmrai", new Dalamud.Game.Command.CommandInfo(OnCommand) { HelpMessage = "Toggle AI mode" });
+        Service.CommandManager.AddHandler("/xbmrai", new Dalamud.Game.Command.CommandInfo(OnCommand) { HelpMessage = "Toggle AI mode" });
     }
 
-    public void Dispose() => Service.CommandManager.RemoveHandler("/bmrai");
+    public void Dispose() => Service.CommandManager.RemoveHandler("/xbmrai");
 
     private static void Echo(string message)
     {

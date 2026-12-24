@@ -1043,7 +1043,7 @@ public sealed class ConfigRoot
         setting = default;
         if (args.Length == 0)
         {
-            result.Add($"Usage: /bmr {ConfigCommand.Usage}");
+            result.Add($"Usage: /xbmr {ConfigCommand.Usage}");
             return false;
         }
 

@@ -28,14 +28,14 @@ internal sealed partial class SettingsWindow
         ( "radar", Loc.N("Toggles radar display.") ),
         ( "radar on/off", Loc.N("Sets radar display to on or off.") ),
         ( "radar reset", Loc.N("Moves the radar window back to the middle of the screen.") ),
-        ( "cfg", Loc.N("Lists all configs; /bmr cfg <config> <field> <value> changes a setting.") )
+        ( "cfg", Loc.N("Lists all configs; /xbmr cfg <config> <field> <value> changes a setting.") )
     ];
 
     private static void DrawCommands()
     {
-        DrawCommandCard("cmd_general", Loc.T("General"), FontAwesomeIcon.Terminal, "/bmr", _availableOtherCommands, 0);
-        DrawCommandCard("cmd_ai", Loc.T("Automovement"), FontAwesomeIcon.Robot, "/bmrai", AI.AICommands.Help, 1);
-        DrawCommandCard("cmd_ar", Loc.T("Presets and plans"), FontAwesomeIcon.Bolt, "/bmr", _autorotationCommands, 2);
+        DrawCommandCard("cmd_general", Loc.T("General"), FontAwesomeIcon.Terminal, "/xbmr", _availableOtherCommands, 0);
+        DrawCommandCard("cmd_ai", Loc.T("Automovement"), FontAwesomeIcon.Robot, "/xbmrai", AI.AICommands.Help, 1);
+        DrawCommandCard("cmd_ar", Loc.T("Presets and plans"), FontAwesomeIcon.Bolt, "/xbmr", _autorotationCommands, 2);
     }
 
     private static void DrawCommandCard(string id, string title, FontAwesomeIcon icon, string prefix, (string, string)[] commands, int index)

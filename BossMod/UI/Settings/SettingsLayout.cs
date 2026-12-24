@@ -58,7 +58,7 @@ internal static class SettingsLayout
             SectionExtras = static (node, section, _, _) =>
             {
                 if (section == "Radar window" && M3Widgets.RowButton($"{Loc.T("Radar window position")}###recenter", Loc.T("Recenter"),
-                    Loc.T("Moves the radar window back to the middle of the screen. Also available as /bmr radar reset."), icon: FontAwesomeIcon.Crosshairs))
+                    Loc.T("Moves the radar window back to the middle of the screen. Also available as /xbmr radar reset."), icon: FontAwesomeIcon.Crosshairs))
                 {
                     Service.BossModWindow?.RecenterWindow();
                 }

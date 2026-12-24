@@ -12,8 +12,8 @@ internal sealed class DTRProvider : IDisposable
 {
     private readonly PlanManager _mgr;
     private readonly AIManager _ai;
-    private readonly IDtrBarEntry _autorotationEntry = Service.DtrBar.Get("bmr-autorotation");
-    private readonly IDtrBarEntry _aiEntry = Service.DtrBar.Get("bmr-ai");
+    private readonly IDtrBarEntry _autorotationEntry = Service.DtrBar.Get("xaiver-bmr-autorotation");
+    private readonly IDtrBarEntry _aiEntry = Service.DtrBar.Get("xaiver-bmr-ai");
     private static readonly AIConfig _aiConfig = Service.Config.Get<AIConfig>();
     private bool _wantOpenPopup;
     private bool _popupOpen;

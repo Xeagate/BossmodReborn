@@ -18,7 +18,7 @@ internal static class ConfigCommand
             "set" => Set(root, rest),
             "reset" => Reset(root, rest),
             "clear-temp" => [$"Cleared {root.ClearTemporary(ConfigRoot.CommandOwner)} temporary values."],
-            _ => [$"Usage: /bmr {Usage}"]
+            _ => [$"Usage: /xbmr {Usage}"]
         };
     }
 
@@ -66,7 +66,7 @@ internal static class ConfigCommand
         var parts = arguments.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (parts.Length < 2)
         {
-            return ["Usage: /bmr cfg set <path> <value> [--temp]"];
+            return ["Usage: /xbmr cfg set <path> <value> [--temp]"];
         }
 
         var (found, error) = ResolveSetting(root, parts[0]);
@@ -135,7 +135,7 @@ internal static class ConfigCommand
         return matches.Count switch
         {
             1 => (matches[0], []),
-            0 => (null, [$"No settings node matches '{name}'. Use /bmr cfg list to see them."]),
+            0 => (null, [$"No settings node matches '{name}'. Use /xbmr cfg list to see them."]),
             _ => (null, [$"'{name}' matches several nodes: {JoinKeys(matches)}"])
         };
     }

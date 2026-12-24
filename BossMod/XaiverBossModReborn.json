@@ -1,9 +1,9 @@
 {
   "Author": "The Combat Reborn Team",
-  "Name": "BossMod Reborn",
-  "InternalName": "BossModReborn",
-  "RepoUrl": "https://github.com/FFXIV-CombatReborn/BossmodReborn",
-  "Description": "A bunch of utilities to simplify boss mechanics",
+  "Name": "小夜｜BossMod Reborn 繁體中文版",
+  "InternalName": "XaiverBossModReborn",
+  "RepoUrl": "https://github.com/Xeagate/BossmodReborn",
+  "Description": "BossMod Reborn 繁體中文獨立版，保留原作者及 BSD 3-Clause 授權。不可與原版同時安裝。",
   "ApplicableVersion": "any",
   "Tags": [
     "combat",
@@ -21,8 +21,8 @@
   "LoadPriority": 0,
   "IsTestingExclusive": false,
   "IconUrl": "https://raw.githubusercontent.com/FFXIV-CombatReborn/RebornAssets/main/IconAssets/BMR_Icon.png",
-  "Punchline": "Don't fail at raid mechanics anymore",
-  "AcceptsFeedback": true,
+  "Punchline": "繁體中文副本機制與 Xaiver 相容介面",
+  "AcceptsFeedback": false,
   "ImageUrls": [
     "https://raw.githubusercontent.com/FFXIV-CombatReborn/BossmodReborn/master/Data/image1.png",
     "https://raw.githubusercontent.com/FFXIV-CombatReborn/BossmodReborn/master/Data/image2.png",

@@ -14,7 +14,7 @@ namespace BossMod;
 
 public sealed class Plugin : IAsyncDalamudPlugin
 {
-    public static string Name => "BossMod Reborn";
+    public static string Name => "小夜｜BossMod Reborn 繁體中文版";
 
     private readonly IDalamudPluginInterface _dalamud;
     private readonly string _gameVersion = "unknown";
@@ -56,6 +56,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
     public Plugin(IDalamudPluginInterface dalamud, ISigScanner sigScanner, IDataManager dataManager)
     {
         _dalamud = dalamud;
+        EnsureIndependent();
+        IndependentConfigMigration.CopyIfAbsent(dalamud.ConfigFile.FullName, dalamud.ConfigDirectory.FullName);
 
         if (!dalamud.ConfigDirectory.Exists)
         {
@@ -71,16 +73,16 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
         InteropGenerator.Runtime.Resolver.GetInstance.Setup(sigScanner.SearchBase, _gameVersion, new(dalamud.ConfigDirectory.FullName + "/cs.json"));
         FFXIVClientStructs.Interop.Generated.Addresses.Register();
-        Dx11ArenaRenderer.Initialize(_dalamud.UiBuilder.DeviceHandle);
         dalamud.Create<Service>();
         Service.LogHandlerDebug = msg => Service.Logger.Debug(msg);
         Service.LogHandlerVerbose = msg => Service.Logger.Verbose(msg);
         Service.LuminaGameData = dataManager.GameData;
-        Service.WindowSystem = new("bmr");
+        Service.WindowSystem = new("xaiver-bmr");
     }
 
     public async Task LoadAsync(CancellationToken cancellationToken)
     {
+        EnsureIndependent();
         await Task.Run(InteropGenerator.Runtime.Resolver.GetInstance.Resolve, cancellationToken);
 
         await Task.Run(() =>
@@ -102,6 +104,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
     private unsafe void InitOnFrameworkThread()
     {
+        EnsureIndependent();
+        Dx11ArenaRenderer.Initialize(_dalamud.UiBuilder.DeviceHandle);
+        _initialized = true;
         Service.Condition.ConditionChange += OnConditionChanged;
         MultiboxUnlock.Exec();
         Camera.Instance = new();
@@ -147,21 +152,36 @@ public sealed class Plugin : IAsyncDalamudPlugin
         _frame = new(_ws, _hints, _wsSync, _partyRoles, _bossmod, _zonemod, _hintsBuilder, _amex, _movementOverride, _planner, _ai, _broadcast, _dtr, new(_ws, _hints, _movementOverride, _amex, _cancelCastTweak));
 
         _dalamud.UiBuilder.DisableAutomaticUiHide = true;
-        _dalamud.UiBuilder.Draw += _frame.Run;
+        _dalamud.UiBuilder.Draw += RunIndependentFrame;
         _dalamud.UiBuilder.Draw += UpdateConfig;
         _dalamud.ActivePluginsChanged += OnActivePluginsChanged;
-        _dalamud.UiBuilder.OpenMainUi += () => OpenSettings("");
-        _dalamud.UiBuilder.OpenConfigUi += () => OpenSettings("");
+        _dalamud.UiBuilder.OpenMainUi += OpenIndependentSettings;
+        _dalamud.UiBuilder.OpenConfigUi += OpenIndependentSettings;
     }
 
-    public async ValueTask DisposeAsync()
+    private int _disposed;
+    private bool _initialized;
+    private Task? _disposeTask;
+    private readonly object _disposeLock = new();
+
+    public ValueTask DisposeAsync()
     {
+        lock (_disposeLock)
+            return new ValueTask(_disposeTask ??= DisposeCoreAsync());
+    }
+
+    private async Task DisposeCoreAsync()
+    {
+        Interlocked.Exchange(ref _disposed, 1);
+        if (!_initialized) return;
         await Service.Framework.RunOnFrameworkThread(() =>
         {
-            _dalamud.UiBuilder.Draw -= _frame.Run;
+            _dalamud.UiBuilder.Draw -= RunIndependentFrame;
             _dalamud.UiBuilder.Draw -= UpdateConfig;
             _dalamud.ActivePluginsChanged -= OnActivePluginsChanged;
-            _wndBossmod.Dispose();
+            _dalamud.UiBuilder.OpenMainUi -= OpenIndependentSettings;
+            _dalamud.UiBuilder.OpenConfigUi -= OpenIndependentSettings;
+            _wndBossmod?.Dispose();
             Service.Condition.ConditionChange -= OnConditionChanged;
             Dx11ArenaRenderer.SetWorldOverlayNode(null);
             _worldOverlayNode?.Dispose();
@@ -171,35 +191,78 @@ public sealed class Plugin : IAsyncDalamudPlugin
             Dx11ArenaRenderer.Shutdown();
             RebornUI.MaterialUI.Stop();
         });
-        _commands.Dispose();
+        _commands?.Dispose();
         Replays.Visualization.GaugeVisualizer.Dispose();
-        _wndDebug.Dispose();
-        _wndPlan.Dispose();
-        _wndReplay.Dispose();
-        _wndZone.Dispose();
-        _wndBossmodPrePullHints.Dispose();
-        _wndBossmodHints.Dispose();
-        _partyRoles.Dispose();
-        _mbox.Dispose();
-        _dtr.Dispose();
-        _ipc.Dispose();
-        _ai.Dispose();
-        _planner.Dispose();
-        _wsSync.Dispose();
-        _amex.Dispose();
-        _movementOverride.Dispose();
-        _hintsBuilder.Dispose();
-        _zonemod.Dispose();
-        _bossmod.Dispose();
-        _rsr.Dispose();
+        _wndDebug?.Dispose();
+        _wndPlan?.Dispose();
+        _wndReplay?.Dispose();
+        _wndZone?.Dispose();
+        _wndBossmodPrePullHints?.Dispose();
+        _wndBossmodHints?.Dispose();
+        _partyRoles?.Dispose();
+        _mbox?.Dispose();
+        _dtr?.Dispose();
+        _ipc?.Dispose();
+        _ai?.Dispose();
+        _planner?.Dispose();
+        await Service.Framework.RunOnFrameworkThread(() =>
+        {
+            _wsSync?.Dispose();
+            _amex?.Dispose();
+            _movementOverride?.Dispose();
+        });
+        _hintsBuilder?.Dispose();
+        _zonemod?.Dispose();
+        _bossmod?.Dispose();
+        _rsr?.Dispose();
         Service.Config.Flush();
         GarbageCollection();
     }
 
     private static void UpdateConfig() => Service.Config.Update(ImGui.IsAnyItemActive());
 
-    private static void OnActivePluginsChanged(IActivePluginsChangedEventArgs args)
+    private bool HasStock()
     {
+        try
+        {
+            if (_dalamud.InstalledPlugins is not { } plugins) return true;
+            foreach (var plugin in plugins)
+                if (IndependentIdentity.IsStock(plugin.InternalName)) return true;
+            return false;
+        }
+        catch (Exception)
+        {
+            // Unknown plugin inventory is not proof of exclusive ownership.
+            return true;
+        }
+    }
+
+    private void EnsureIndependent()
+    {
+        if (HasStock())
+            throw new InvalidOperationException(IndependentIdentity.ConflictMessage);
+    }
+
+    private void RunIndependentFrame()
+    {
+        if (Volatile.Read(ref _disposed) != 0) return;
+        if (!HasStock()) { _frame.Run(); return; }
+        DisableForConflict();
+    }
+
+    private void DisableForConflict()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        Service.Logger.Error(IndependentIdentity.ConflictMessage);
+        _ = DisposeAsync().AsTask().ContinueWith(t =>
+        {
+            if (t.Exception is not null) Service.Logger.Error(t.Exception, "Independent BMR conflict teardown failed.");
+        }, TaskScheduler.Default);
+    }
+
+    private void OnActivePluginsChanged(IActivePluginsChangedEventArgs args)
+    {
+        if (HasStock()) { DisableForConflict(); return; }
         if (args.Kind is not PluginListInvalidationKind.Unloaded)
         {
             return;
@@ -209,6 +272,11 @@ public sealed class Plugin : IAsyncDalamudPlugin
         {
             Service.Config.ClearTemporary(name);
         }
+    }
+
+    private void OpenIndependentSettings()
+    {
+        if (Volatile.Read(ref _disposed) == 0 && !HasStock()) OpenSettings("");
     }
 
     private static void OpenSettings(string page)

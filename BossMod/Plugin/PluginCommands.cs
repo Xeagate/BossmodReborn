@@ -19,10 +19,10 @@ sealed class PluginCommands : IDisposable
         this.planWindow = planWindow;
         this.ai = ai;
         this.planner = planner;
-        Service.CommandManager.AddHandler("/bmr", new Dalamud.Game.Command.CommandInfo(OnCommand) { HelpMessage = "Show boss mod settings UI" });
+        Service.CommandManager.AddHandler("/xbmr", new Dalamud.Game.Command.CommandInfo(OnCommand) { HelpMessage = "Show boss mod settings UI" });
     }
 
-    public void Dispose() => Service.CommandManager.RemoveHandler("/bmr");
+    public void Dispose() => Service.CommandManager.RemoveHandler("/xbmr");
 
     private void OnCommand(string cmd, string args)
     {

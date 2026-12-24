@@ -9,7 +9,8 @@
   </PropertyGroup>
 
 <PropertyGroup>
-  <AssemblyName>BossModReborn</AssemblyName>
+  <AssemblyName>XaiverBossModReborn</AssemblyName>
+  <RootNamespace>BossModReborn</RootNamespace>
 </PropertyGroup>
 
   <PropertyGroup>
@@ -139,7 +140,7 @@
 
   <Target Name="CleanupOutput" AfterTargets="Build" BeforeTargets="DalamudPackage">
     <ItemGroup>
-      <_ExtraOutputFiles Include="$(OutputPath)*" Exclude="$(OutputPath)BossModReborn.*;$(OutputPath)RebornMaterial.dll;$(OutputPath)RebornPresets.json;" />
+      <_ExtraOutputFiles Include="$(OutputPath)*" Exclude="$(OutputPath)XaiverBossModReborn.*;$(OutputPath)RebornMaterial.dll;$(OutputPath)RebornPresets.json;" />
     </ItemGroup>
     <Delete Files="@(_ExtraOutputFiles)" />
   </Target>
