@@ -1,10 +1,10 @@
 [
   {
     "Author": "The Combat Reborn Team",
-    "Name": "Xaiver BossMod Reborn 小夜版",
+    "Name": "Xaiver B.M.R",
     "InternalName": "XaiverBossModReborn",
-    "AssemblyVersion": "7.5.8.3608",
-    "Description": "Xaiver BossMod Reborn 小夜版（BossMod Reborn 繁體中文獨立版），保留原作者及 BSD 3-Clause 授權。不可與原版同時安裝。",
+    "AssemblyVersion": "7.5.8.3609",
+    "Description": "Xaiver B.M.R（BossMod Reborn 繁體中文獨立版），保留原作者及 BSD 3-Clause 授權。不可與原版同時安裝。",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Xeagate/BossmodReborn",
     "Tags": [
@@ -31,9 +31,9 @@
     "AcceptsFeedback": false,
     "IsTestingExclusive": false,
     "IsHide": false,
-    "DownloadLinkInstall": "https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3608/XaiverBossModReborn.zip",
-    "DownloadLinkUpdate": "https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3608/XaiverBossModReborn.zip",
-    "LastUpdate": 1798119069,
-    "Changelog": "7.5.8.3608：絕巴哈唯讀 Draw.ReferenceV1，提供相容 Draw 即時四種範圍輪廓；原有設定、配色、圖示及原版衝突保護不變。Windows API15 和測試通過，實機待驗。"
+    "DownloadLinkInstall": "https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3609/XaiverBossModReborn.zip",
+    "DownloadLinkUpdate": "https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3609/XaiverBossModReborn.zip",
+    "LastUpdate": 1798133828,
+    "Changelog": "7.5.8.3609：統一插件、首頁與主視窗品牌為 Xaiver B.M.R；原有圖示、配色、字型、識別碼、設定、相容介面、原作者及授權維持不變。未加入方形品牌卡候選。Windows API15 與既有測試已通過，實機待驗。"
   }
 ]
