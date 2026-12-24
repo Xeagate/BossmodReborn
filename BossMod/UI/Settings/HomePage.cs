@@ -91,7 +91,7 @@ internal sealed class HomePage
             using (ImRaii.PushFont(M3.TitleLarge))
             using (ImRaii.PushColor(ImGuiCol.Text, M3.TextColor(s.Primary)))
             {
-                ImGui.TextUnformatted("小夜｜BossMod Reborn 繁體中文版");
+                ImGui.TextUnformatted("Xaiver BossMod");
             }
 
             ImGui.Dummy(new(0f, M3.Space1 - ImGui.GetStyle().ItemSpacing.Y));

@@ -27,6 +27,21 @@ internal static class StableChineseFonts
 
     internal static void Prepare()
     {
+        try { PrepareCore(); }
+        catch (Exception ex)
+        {
+            // Font initialization failure must never lock the settings window.
+            _warmup.FailOpen();
+            if (!_warned)
+            {
+                _warned = true;
+                Service.Logger.Warning(ex, "[Localization] Chinese font initialization failed; allowing fallback UI.");
+            }
+        }
+    }
+
+    private static void PrepareCore()
+    {
         // Multiple default-font events can arrive while the atlas loads. Do not
         // restart the timeout for an already pending or timed-out generation.
         if (System.Threading.Interlocked.Exchange(ref _resetRequested, 0) != 0 && _warmup.Stable) Reset();

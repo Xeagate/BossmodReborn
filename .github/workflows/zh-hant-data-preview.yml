@@ -76,11 +76,13 @@ jobs:
           source = Path("BossMod/XaiverBossModReborn.json")
           manifest = json.loads(source.read_text(encoding="utf-8-sig"))
           assert manifest["InternalName"] == "XaiverBossModReborn"
+          assert manifest["Name"] == "Xaiver BossMod" and manifest["Author"] == "The Combat Reborn Team"
           assert manifest["DalamudApiLevel"] == 15
           generated = Path("build/XaiverBossModReborn.json")
           assert generated.is_file(), "DalamudPackager generated manifest missing"
           actual_manifest = json.loads(generated.read_text(encoding="utf-8-sig"))
           assert actual_manifest["InternalName"] == "XaiverBossModReborn"
+          assert actual_manifest["Name"] == "Xaiver BossMod"
           assert actual_manifest["DalamudApiLevel"] == 15
           assert actual_manifest["AssemblyVersion"] == "7.5.8.3601", actual_manifest.get("AssemblyVersion")
           print("Generated manifest: internal name XaiverBossModReborn, API15, AssemblyVersion 7.5.8.3601")

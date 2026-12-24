@@ -44,6 +44,10 @@ assert "EnableID = $\"##enable-module-{info.PrimaryActorOID:X8}\"" in viewer
 assert "group.Info.SearchName.Contains(_searchText" in src("BossMod/UI/Settings/SupportedFights.cs")
 assert "###{info.ModuleType.Name} config" in src("BossMod/UI/Settings/EncounterSettingsWindow.cs")
 fonts=src("BossMod/UI/StableChineseFonts.cs")
+assert "_warmup.FailOpen()" in fonts
+manifest=json.loads(src("BossMod/XaiverBossModReborn.json"))
+assert manifest["Name"]=="Xaiver BossMod" and manifest["InternalName"]=="XaiverBossModReborn"
+assert manifest["Author"]=="The Combat Reborn Team" and "繁體中文" in manifest["Description"]
 ui=src("BossMod/UI/MaterialUI.cs")
 assert "M3Fonts.GetDefaultFont(scale)" in fonts and "M3Fonts.GetFont(role * scale * dpi)" in fonts
 assert "FindGlyphNoFallback" in fonts and "font.FontSize - expectedPixelSize" in fonts

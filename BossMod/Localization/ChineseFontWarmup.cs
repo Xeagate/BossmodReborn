@@ -42,5 +42,7 @@ public sealed class ChineseFontWarmup
             TimedOut = true; // keep the UI recoverable if the client cannot build an atlas
     }
 
+    public void FailOpen() => TimedOut = true;
+
     public static int PixelKey(float px) => float.IsFinite(px) ? Math.Clamp((int)MathF.Round(px), 1, 256) : 1;
 }

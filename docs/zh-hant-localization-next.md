@@ -22,3 +22,5 @@
 - API15 公開 IExposedPlugin 只有 IsLoaded，沒有可靠 IsEnabled、Loading 或啟動前攔截；IDalamudPluginInterface.InstalledPlugins 及 ActivePluginsChanged 的公開事件種類為 Loaded、Unloaded、Update、AutoUpdate（均非載入前通知）。可查 https://github.com/goatcorp/Dalamud/blob/master/Dalamud/Plugin/PluginListInvalidationKind.cs 及 IDalamudPluginInterface.cs。停用的原版與已啟用但尚未初始化的原版在異步啟動時無法可靠區別，僅看 IsLoaded 會引入同時啟動 native hook 的時窗。因此保留正式版拒絕同裝的安全規則，不用反射讀私人啟用狀態、不改原版設定或自動關閉原版，也未承諾同裝只啟用一套已可用。可保留兩條來源，先卸載目前版（保留設定備份）再換另一版。
 
 - 候選版本建議 7.5.8.3601（上游 7.5.8.36，加本地修訂 01）；下個上游 7.5.8.37 映射 7.5.8.3700，避免與實際官方版本混淆。公開版仍為 7.5.8.36。自訂副本 GUI 3 處也補上即時 Loc.T，保留排序值與策略專名；新增四個翻譯。預設字型事件於同一準備期間不重設 5 秒期限。
+
+- 顯示品牌統一 Xaiver BossMod，描述註明 BossMod Reborn 繁體中文獨立版，內部識別、IPC、原作者 BSD 3-Clause、配置路徑完全不變。字型準備例外時允許原有 fallback 畫面，不會封鎖設定。
