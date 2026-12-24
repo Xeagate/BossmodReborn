@@ -1,0 +1,29 @@
+name: Validate read-only Draw reference candidate
+on:
+  push:
+    branches: [preview/draw-bmr-reference-3608]
+permissions:
+  contents: read
+jobs:
+  Validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test read-only provider contract
+        run: dotnet run --project tests/DrawReference/DrawReference.Tests.csproj -c Release
+      - name: Existing core and config regression
+        run: dotnet run --project tests/ExternalActionSafety/ExternalActionSafety.csproj -c Release
+      - name: Existing theme regression
+        run: dotnet run --project tests/ThemePaletteAudit/ThemePaletteAudit.csproj -c Release
+      - name: Download Dalamud API15
+        run: |
+          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
+          Expand-Archive -Force latest.zip -DestinationPath "$env:AppData\XIVLauncher\addon\Hooks\dev"
+      - name: Build candidate (not a release)
+        run: dotnet build -c Release BossMod/BossModReborn.csproj -p:AssemblyVersion=7.5.8.3608 -p:FileVersion=7.5.8.3608

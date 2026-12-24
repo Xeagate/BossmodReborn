@@ -55,6 +55,7 @@ public abstract class GenericAOEs(BossModule module, uint aid = default, string 
             {
                 hints.AddForbiddenZone(c.ShapeDistance ?? c.Shape.Distance(c.Origin, c.Rotation), c.Activation,
                     arenaProjectionLayer: ArenaProjectionLayerForAI(c.ArenaProjectionLayer, c.RestrictToArenaProjectionLayer));
+                Module.DrawReference.Observe(this, c);
             }
         }
     }
