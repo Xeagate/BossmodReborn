@@ -141,7 +141,7 @@ internal sealed class FoldHost : RebornPanelWindow
 
     public override void Update() => _inner.Update();
 
-    public override bool DrawConditions() => _inner.DrawConditions();
+    public override bool DrawConditions() => base.DrawConditions() && _inner.DrawConditions();
 
     protected override void DrawContents() => _inner.Draw();
 

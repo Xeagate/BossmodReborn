@@ -56,7 +56,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         _original = plan;
         _stateMachine = sm;
         _info = BossModuleRegistry.FindByType(plan.Encounter);
-        _encounterName = _info is { NameID: not 0 } ? ModuleViewer.BNpcName(_info.NameID) : plan.Encounter.Name;
+        _encounterName = _info is { NameID: not 0 } ? ModuleViewer.DisplayBNpcName(_info.NameID) : plan.Encounter.Name;
 
         var tree = new StateMachineTree(sm);
         var phaseBranches = new List<int>(new int[tree.Phases.Count]);

@@ -67,7 +67,7 @@ internal sealed class PlansPage(PlanDatabase db, WorldState ws, Func<BossModuleR
     {
         if (!_names.TryGetValue(info.ModuleType, out var names))
         {
-            var boss = info.NameID != 0 ? ModuleViewer.BNpcName(info.NameID) : info.ModuleType.Name;
+            var boss = info.NameID != 0 ? ModuleViewer.DisplayBNpcName(info.NameID) : info.ModuleType.Name;
             names = _names[info.ModuleType] = (boss, dutyName(info));
         }
         return names;

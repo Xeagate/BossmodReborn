@@ -310,6 +310,8 @@ internal sealed partial class SettingsWindow : RebornShellWindow
         DrawChildNodes(n.Children);
     }
 
+    private float? _textScaleDraft;
+
     private void DrawAppearancePage(InterfaceConfig config)
     {
         using (M3Card.Begin("appearance_theme", Loc.T("Theme"), FontAwesomeIcon.Palette,
@@ -331,11 +333,17 @@ internal sealed partial class SettingsWindow : RebornShellWindow
                 _appearanceSavePending = true;
             }
 
-            var text = config.TextScale;
+            var text = _textScaleDraft ?? config.TextScale;
             if (M3Widgets.RowDragFloat($"{Loc.T("Text size")}###Text size", ref text, 0.75f, 2f, "%.2fx",
                 Loc.T("Scales the text, on top of Dalamud's own font size."), step: 0.05f))
             {
-                config.TextScale = MathF.Round(text, 2);
+                _textScaleDraft = MathF.Round(text, 2);
+            }
+            // Do not rebuild the size-specific font atlas on each slider tick.
+            if (_textScaleDraft is { } committedText && !ImGui.IsAnyItemActive())
+            {
+                config.TextScale = committedText;
+                _textScaleDraft = null;
                 _appearanceSavePending = true;
             }
 
@@ -402,6 +410,7 @@ internal sealed partial class SettingsWindow : RebornShellWindow
             var isDefault = config is { TextScale: 1f, ElementScale: 1f, PaddingScale: 1f, MotionScale: 1f };
             if (M3Widgets.Button("##appearance_reset_sizes", Loc.T("Reset sizes"), M3ButtonStyle.Text, FontAwesomeIcon.Undo, enabled: !isDefault))
             {
+                _textScaleDraft = null;
                 config.TextScale = 1f;
                 config.ElementScale = 1f;
                 config.PaddingScale = 1f;

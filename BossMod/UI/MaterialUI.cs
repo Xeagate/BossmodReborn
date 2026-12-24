@@ -48,9 +48,12 @@ internal static class MaterialUI
         M3Brand.SetLogoResource(typeof(MaterialUI).Assembly, "BossMod.RebornUI.Images.Logo.png");
         ApplyDensityIfNeeded();
         Loc.Update(dalamud, _interfaceConfig.Language);
+        StableChineseFonts.Reset();
+        M3Tooltip.Handler = DrawLocalizedTooltip;
         _dalamud = dalamud;
 
         dalamud.UiBuilder.Draw += BeginFrame;
+        dalamud.UiBuilder.DefaultFontChanged += StableChineseFonts.RequestReset;
 
         _settings = new(Service.Config, ws, replayDir, presets, plans);
 
@@ -113,6 +116,7 @@ internal static class MaterialUI
 
         var dalamud = _dalamud;
         dalamud.UiBuilder.Draw -= BeginFrame;
+        dalamud.UiBuilder.DefaultFontChanged -= StableChineseFonts.RequestReset;
         Try(() =>
         {
             var appearanceChanged = false;
@@ -144,6 +148,8 @@ internal static class MaterialUI
             Try(_settings.Dispose);
             _settings = null;
         }
+        M3Tooltip.Handler = null;
+        StableChineseFonts.Reset();
         Try(M3.Dispose);
         Loc.Reset();
         ModuleViewer.ResetIconCache();
@@ -182,12 +188,21 @@ internal static class MaterialUI
                 Loc.Update(dalamud, config.Language);
             }
             M3.BeginFrame();
+            StableChineseFonts.Prepare();
         }
         catch (Exception ex)
         {
             _frameFailed = true;
             Service.Logger.Error(ex, "[RebornUI] Per-frame update failed; it's off until the plugin reloads");
         }
+    }
+
+    private static void DrawLocalizedTooltip(string text)
+    {
+        using var tooltip = Dalamud.Interface.Utility.Raii.ImRaii.Tooltip();
+        using var font = Dalamud.Interface.Utility.Raii.ImRaii.PushFont(M3.Body, M3.IsInitialized);
+        using var wrap = Dalamud.Interface.Utility.Raii.ImRaii.TextWrapPos(ImGui.GetFontSize() * 28f);
+        ImGui.TextUnformatted(Loc.T(text));
     }
 
     private static void ApplyDensityIfNeeded()

@@ -5,7 +5,7 @@ using RebornMaterial;
 
 namespace BossMod.RebornUI;
 
-internal sealed class EncounterSettingsWindow(BossModuleRegistry.Info info, WorldState ws) : RebornWindow($"{info.ModuleType.Name} config", true, new(900, 700))
+internal sealed class EncounterSettingsWindow(BossModuleRegistry.Info info, WorldState ws) : RebornWindow($"{Loc.F("Encounter settings: {0}", info.NameID != 0 ? ModuleViewer.DisplayBNpcName(info.NameID) : info.ModuleType.Name)}###{info.ModuleType.Name} config", true, new(900, 700))
 {
     private static M3Tab[] Tabs => [new(Loc.T("Encounter"), FontAwesomeIcon.SlidersH), new(Loc.T("Party roles"), FontAwesomeIcon.Users)];
 

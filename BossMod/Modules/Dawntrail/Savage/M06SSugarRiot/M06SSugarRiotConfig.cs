@@ -32,7 +32,7 @@ public sealed class M06SSugarRiotConfig() : ConfigNode
                 continue;
             }
 
-            ImGui.TextUnformatted(labelAttr.Label + ":");
+            ImGui.TextUnformatted(Loc.T(labelAttr.Label) + ":");
             var lenI = indices.Length;
             for (var i = 0; i < lenI; ++i)
             {
@@ -52,7 +52,7 @@ public sealed class M06SSugarRiotConfig() : ConfigNode
                     Modified.Fire();
                 }
                 ImGui.SameLine();
-                ImGui.TextUnformatted(str);
+                ImGui.TextUnformatted(Loc.T(str));
                 ImGui.PopID();
             }
         }

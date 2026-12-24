@@ -58,7 +58,11 @@ internal static class Loc
 
     public static string N(string text) => text;
 
-    public static string T(string text) => _table is { } table && table.TryGetValue(text, out var translated) ? translated : text;
+    public static string T(string text)
+    {
+        if (Current == UILanguage.ChineseTraditional && OfficialTraditionalDisplayNames.MetadataLabel(text) is { } official) return official;
+        return _table is { } table && table.TryGetValue(text, out var translated) ? translated : text;
+    }
 
     public static string F(string format, params object?[] args)
     {
@@ -166,7 +170,7 @@ internal static class Loc
 
         if (Script(Current) is { } script && _table != null)
         {
-            sets.Add(new(script, string.Concat(_table.Values)));
+            sets.Add(new(script, string.Concat(_table.Values) + OfficialTraditionalDisplayNames.CollectGlyphText()));
         }
         M3Fonts.SetExtraGlyphs(sets);
     }

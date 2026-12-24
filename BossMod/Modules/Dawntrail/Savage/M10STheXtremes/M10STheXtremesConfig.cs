@@ -53,13 +53,13 @@ public class M10STheXtremesConfig : ConfigNode
 
             if (playerAssignment == PartyRolesConfig.Assignment.Unassigned)
             {
-                ImGui.TextColoredWrapped(Colors.TextColor2, "Set player role under Party Roles Assignment for selected option(s) to work!");
+                ImGui.TextColoredWrapped(Colors.TextColor2, Loc.T("Set player role under Party Roles Assignment for selected option(s) to work!"));
             }
         }
 
         if (!WaterAlleyOopAssignment.Validate())
         {
-            ImGui.TextColoredWrapped(Colors.TextColor2, "Invalid role assignments for Double/Reverse Alley-Oop!");
+            ImGui.TextColoredWrapped(Colors.TextColor2, Loc.T("Invalid role assignments for Double/Reverse Alley-Oop!"));
         }
     }
 }

@@ -256,3 +256,33 @@ try
 }
 finally { Directory.Delete(migrationRoot, true); }
 Console.WriteLine($"Passed {count} combined checks including independent identity, conflict and copy-only migration.");
+
+var fontGate = new ChineseFontWarmup();
+fontGate.Begin(1, 17, 1, 1, 100);
+Check(false, fontGate.CanDraw, "Chinese UI waits for prewarm");
+fontGate.Observe(false, 120);
+Check(false, fontGate.CanDraw, "nearest/incorrect glyph font not displayed");
+fontGate.Observe(true, 130);
+Check(false, fontGate.CanDraw, "first exact frame not sufficient");
+fontGate.Observe(false, 140);
+fontGate.Observe(true, 150);
+Check(false, fontGate.CanDraw, "unstable exact frame resets readiness");
+fontGate.Observe(true, 160);
+Check(true, fontGate.Stable, "two exact frames ready");
+fontGate.Begin(1, 17, 1, 1, 200);
+Check(true, fontGate.CanDraw, "same settings do not rewarm on each window opening");
+fontGate.Begin(1, 17, 1, 1.25f, 210);
+Check(false, fontGate.CanDraw, "DPI changes legitimately rewarm");
+fontGate.Observe(false, 5209);
+Check(false, fontGate.CanDraw, "bounded timeout not early");
+fontGate.Observe(false, 5210);
+Check(true, fontGate.CanDraw, "bounded fallback preserves settings accessibility");
+Check(true, fontGate.TimedOut, "timeout distinguished from exact readiness");
+fontGate.Begin(2, 17, 1, 1.25f, 5300);
+Check(false, fontGate.CanDraw, "language generation changes rewarm");
+fontGate.Reset();
+Check(false, fontGate.CanDraw, "font atlas reset not ready");
+Check(17, ChineseFontWarmup.PixelKey(16.8f), "M3 size rounding");
+Check(1, ChineseFontWarmup.PixelKey(float.NaN), "invalid pixel size safe");
+Check(256, ChineseFontWarmup.PixelKey(1000), "size clamped to library limit");
+Console.WriteLine($"Passed {count} combined checks including Chinese font readiness/timeout/size invariants.");

@@ -32,9 +32,10 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
         }
     }
 
-    private readonly struct ModuleGroupInfo(string name, uint id, uint sortOrder, uint icon = default) : IEquatable<ModuleGroupInfo>
+    private readonly struct ModuleGroupInfo(string name, uint id, uint sortOrder, uint icon = default, string? searchName = null) : IEquatable<ModuleGroupInfo>
     {
         public readonly string Name = name;
+        public readonly string SearchName = searchName ?? name;
         public readonly uint Id = id;
         public readonly uint SortOrder = sortOrder;
         public readonly uint Icon = icon;
@@ -79,6 +80,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
     private uint _iconHunt;
     private List<ModuleGroup>?[,]? _groups;
     private bool _initialized;
+    private int _displayLanguageVersion = -1;
     private readonly Vector2 _iconSize = new(30f, 30f);
 
     private (string name, uint icon)[] Expansions => _expansions!;
@@ -89,7 +91,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
 
     private void EnsureInitialized()
     {
-        if (_initialized)
+        if (_initialized && _displayLanguageVersion == Loc.Version)
         {
             return;
         }
@@ -100,22 +102,22 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
         var expansionNames = GeneratedEnumMetadata.Names<BossModuleInfo.Expansion>();
         for (var i = 0; i < (int)BossModuleInfo.Expansion.Count; ++i)
         {
-            Expansions[i] = (expansionNames[i], defaultIcon);
+            Expansions[i] = (Loc.T(expansionNames[i]), defaultIcon);
         }
 
         var categoryNames = GeneratedEnumMetadata.Names<BossModuleInfo.Category>();
         for (var i = 0; i < (int)BossModuleInfo.Category.Count; ++i)
         {
-            Categories[i] = (categoryNames[i], defaultIcon);
+            Categories[i] = (Loc.T(categoryNames[i]), defaultIcon);
         }
 
         var exVersion = Service.LuminaSheet<ExVersion>()!;
-        Customize(BossModuleInfo.Expansion.RealmReborn, 61875u, exVersion.GetRow(0u).Name);
-        Customize(BossModuleInfo.Expansion.Heavensward, 61876u, exVersion.GetRow(1u).Name);
-        Customize(BossModuleInfo.Expansion.Stormblood, 61877u, exVersion.GetRow(2u).Name);
-        Customize(BossModuleInfo.Expansion.Shadowbringers, 61878u, exVersion.GetRow(3u).Name);
-        Customize(BossModuleInfo.Expansion.Endwalker, 61879u, exVersion.GetRow(4u).Name);
-        Customize(BossModuleInfo.Expansion.Dawntrail, 61880u, exVersion.GetRow(5u).Name);
+        Customize(BossModuleInfo.Expansion.RealmReborn, 61875u, OfficialTraditionalDisplayNames.Name<ExVersion>(0u, static row => row.Name.ToString(), Loc.Current == UILanguage.ChineseTraditional ? Loc.T("RealmReborn") : exVersion.GetRow(0u).Name.ToString()));
+        Customize(BossModuleInfo.Expansion.Heavensward, 61876u, OfficialTraditionalDisplayNames.Name<ExVersion>(1u, static row => row.Name.ToString(), Loc.Current == UILanguage.ChineseTraditional ? Loc.T("Heavensward") : exVersion.GetRow(1u).Name.ToString()));
+        Customize(BossModuleInfo.Expansion.Stormblood, 61877u, OfficialTraditionalDisplayNames.Name<ExVersion>(2u, static row => row.Name.ToString(), Loc.Current == UILanguage.ChineseTraditional ? Loc.T("Stormblood") : exVersion.GetRow(2u).Name.ToString()));
+        Customize(BossModuleInfo.Expansion.Shadowbringers, 61878u, OfficialTraditionalDisplayNames.Name<ExVersion>(3u, static row => row.Name.ToString(), Loc.Current == UILanguage.ChineseTraditional ? Loc.T("Shadowbringers") : exVersion.GetRow(3u).Name.ToString()));
+        Customize(BossModuleInfo.Expansion.Endwalker, 61879u, OfficialTraditionalDisplayNames.Name<ExVersion>(4u, static row => row.Name.ToString(), Loc.Current == UILanguage.ChineseTraditional ? Loc.T("Endwalker") : exVersion.GetRow(4u).Name.ToString()));
+        Customize(BossModuleInfo.Expansion.Dawntrail, 61880u, OfficialTraditionalDisplayNames.Name<ExVersion>(5u, static row => row.Name.ToString(), Loc.Current == UILanguage.ChineseTraditional ? Loc.T("Dawntrail") : exVersion.GetRow(5u).Name.ToString()));
 
         var contentType = Service.LuminaSheet<ContentType>()!;
         Customize(BossModuleInfo.Category.Dungeon, contentType.GetRow(2u));
@@ -228,6 +230,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
             }
         }
 
+        _displayLanguageVersion = Loc.Version;
         _initialized = true;
     }
 
@@ -235,12 +238,15 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
 
     private void Customize(BossModuleInfo.Expansion expansion, uint iconId, ReadOnlySeString name) => Expansions[(int)expansion] = (name.ToString(), iconId);
     private void Customize(BossModuleInfo.Category category, uint iconId, ReadOnlySeString name) => Categories[(int)category] = (name.ToString(), iconId);
-    private void Customize(BossModuleInfo.Category category, ContentType ct, string? name = null) => Customize(category, ct.Icon, name ?? ct.Name);
-    private void Customize(BossModuleInfo.Category category, CharaCardPlayStyle ps) => Customize(category, (uint)ps.Icon, ps.Name);
+    private void Customize(BossModuleInfo.Category category, ContentType ct, string? name = null) => Customize(category, ct.Icon, name != null ? Loc.T(name) : OfficialTraditionalDisplayNames.Name<ContentType>(ct.RowId, static row => row.Name.ToString(), Loc.Current == UILanguage.ChineseTraditional ? Loc.T(category.ToString()) : ct.Name.ToString()));
+    private void Customize(BossModuleInfo.Category category, CharaCardPlayStyle ps) => Customize(category, (uint)ps.Icon, OfficialTraditionalDisplayNames.Name<CharaCardPlayStyle>(ps.RowId, static row => row.Name.ToString(), Loc.Current == UILanguage.ChineseTraditional ? Loc.T(category.ToString()) : ps.Name.ToString()));
 
     //private static IDalamudTextureWrap? GetIcon(uint iconId) => iconId != 0 ? Service.Texture?.GetIcon(iconId, Dalamud.Plugin.Services.ITextureProvider.IconFlags.HiRes) : null;
     public static string FixCase(ReadOnlySeString str) => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(str.ToString());
     public static string BNpcName(uint id) => FixCase(Service.LuminaRow<BNpcName>(id)!.Value.Singular);
+    public static string DisplayBNpcName(uint id) => OfficialTraditionalDisplayNames.Name<BNpcName>(id,
+        static row => row.Singular.ToString(), Service.LuminaRow<BNpcName>(id) is { } english ? FixCase(english.Singular) : $"BNpc {id}");
+    private static string DisplayDutyName(uint id, string fallback) => OfficialTraditionalDisplayNames.Duty(id, fallback);
 
     private static GroupClassificationKey GroupKey(BossModuleRegistry.Info module)
     {
@@ -277,62 +283,62 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
                 groupId |= module.GroupID;
                 var cfcRow = Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value;
                 var cfcSort = cfcRow.SortKey;
-                return new(FixCase(cfcRow.Name), groupId, cfcSort != 0 ? cfcSort : groupId);
+                return new(DisplayDutyName(module.GroupID, FixCase(cfcRow.Name)), groupId, cfcSort != 0 ? cfcSort : groupId, searchName: FixCase(cfcRow.Name));
             case BossModuleInfo.GroupType.MaskedCarnivale:
                 groupId |= module.GroupID;
                 var mcRow = Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value;
                 var mcSort = uint.Parse(mcRow.ShortCode.ToString().AsSpan(3), CultureInfo.InvariantCulture); // 'aozNNN'
-                return new($"Stage {mcSort}: {FixCase(mcRow.Name)}", groupId, mcSort);
+                return new(Loc.F("Stage {0}: {1}", mcSort, DisplayDutyName(module.GroupID, FixCase(mcRow.Name))), groupId, mcSort, searchName: FixCase(mcRow.Name));
             case BossModuleInfo.GroupType.CrucibleOfTheUnbroken:
                 groupId |= module.GroupID;
                 var bmRow = Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value;
                 var bmSort = uint.Parse(bmRow.ShortCode.ToString().AsSpan(3), CultureInfo.InvariantCulture);
-                var bmName = $"Crucible of the Unbroken: {FixCase(bmRow.Name)}";
+                var bmName = Loc.F("Crucible of the Unbroken: {0}", DisplayDutyName(module.GroupID, FixCase(bmRow.Name)));
                 const string suffix = " Of the Unbroken";
                 if (bmName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
                 {
                     bmName = bmName[..^suffix.Length];
                 }
-                return new(bmName, groupId, bmSort);
+                return new(bmName, groupId, bmSort, searchName: FixCase(bmRow.Name));
             case BossModuleInfo.GroupType.RemovedUnreal:
-                return new("Removed Content", groupId, groupId);
+                return new(Loc.T("Removed Content"), groupId, groupId, searchName: "Removed Content");
             case BossModuleInfo.GroupType.BaldesionArsenal:
-                return new("Baldesion Arsenal", groupId, groupId);
+                return new(DisplayDutyName(module.GroupID, "Baldesion Arsenal"), groupId, groupId, searchName: "Baldesion Arsenal");
             case BossModuleInfo.GroupType.CastrumLacusLitore:
-                return new("Castrum Lacus Litore", groupId, groupId);
+                return new(DisplayDutyName(module.GroupID, "Castrum Lacus Litore"), groupId, groupId, searchName: "Castrum Lacus Litore");
             case BossModuleInfo.GroupType.TheDalriada:
-                return new("The Dalriada", groupId, groupId);
+                return new(DisplayDutyName(module.GroupID, "The Dalriada"), groupId, groupId, searchName: "The Dalriada");
             case BossModuleInfo.GroupType.TheForkedTowerBlood:
-                return new("The Forked Tower: Blood", groupId, groupId);
+                return new(DisplayDutyName(module.GroupID, "The Forked Tower: Blood"), groupId, groupId, searchName: "The Forked Tower: Blood");
             case BossModuleInfo.GroupType.TheForkedTowerMagicNormal:
-                return new("The Forked Tower: Magic (Normal)", groupId, groupId);
+                return new(DisplayDutyName(module.GroupID, "The Forked Tower: Magic (Normal)"), groupId, groupId, searchName: "The Forked Tower: Magic (Normal)");
             case BossModuleInfo.GroupType.TheForkedTowerMagicExtreme:
-                return new("The Forked Tower: Magic (Extreme)", groupId, groupId);
+                return new(DisplayDutyName(module.GroupID, "The Forked Tower: Magic (Extreme)"), groupId, groupId, searchName: "The Forked Tower: Magic (Extreme)");
             case BossModuleInfo.GroupType.ForayFATE:
                 groupId |= module.GroupID;
-                return new($"{FixCase(Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value.Name)} FATE", groupId, groupId);
+                return new(Loc.F("{0} FATE", DisplayDutyName(module.GroupID, FixCase(Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value.Name))), groupId, groupId, searchName: FixCase(Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value.Name));
             case BossModuleInfo.GroupType.Quest:
                 var questRow = Service.LuminaRow<Quest>(module.GroupID)!.Value;
                 groupId |= questRow.JournalGenre.RowId;
-                return new(questRow.JournalGenre.ValueNullable?.Name.ToString() ?? "", groupId, groupId);
+                return new(OfficialTraditionalDisplayNames.Name<Quest>(module.GroupID, static row => row.JournalGenre.ValueNullable?.Name.ToString(), questRow.JournalGenre.ValueNullable?.Name.ToString() ?? ""), groupId, groupId, searchName: questRow.JournalGenre.ValueNullable?.Name.ToString());
             case BossModuleInfo.GroupType.Fate:
-                return new($"{module.Expansion.ShortName()} FATE", groupId, groupId, _iconFATE);
+                return new(Loc.F("{0} FATE", Loc.Current == UILanguage.ChineseTraditional ? Loc.T(module.Expansion.ToString()) : module.Expansion.ShortName()), groupId, groupId, _iconFATE, searchName: module.Expansion.ShortName());
             case BossModuleInfo.GroupType.Hunt:
                 groupId |= module.GroupID;
-                return new($"{module.Expansion.ShortName()} Hunt {(BossModuleInfo.HuntRank)module.GroupID}", groupId, groupId, _iconHunt);
+                return new(Loc.F("{0} Hunt {1}", Loc.Current == UILanguage.ChineseTraditional ? Loc.T(module.Expansion.ToString()) : module.Expansion.ShortName(), (BossModuleInfo.HuntRank)module.GroupID), groupId, groupId, _iconHunt, searchName: module.Expansion.ShortName());
             case BossModuleInfo.GroupType.CriticalEngagement:
                 groupId |= module.GroupID;
-                return new($"{FixCase(Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value.Name)} CE", groupId, groupId);
+                return new(Loc.F("{0} CE", DisplayDutyName(module.GroupID, FixCase(Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value.Name))), groupId, groupId, searchName: FixCase(Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value.Name));
             case BossModuleInfo.GroupType.BozjaDuel:
                 groupId |= module.GroupID;
-                return new($"{FixCase(Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value.Name)} Duel", groupId, groupId);
+                return new(Loc.F("{0} Duel", DisplayDutyName(module.GroupID, FixCase(Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value.Name))), groupId, groupId, searchName: FixCase(Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value.Name));
             case BossModuleInfo.GroupType.EurekaNM:
                 groupId |= module.GroupID;
-                return new(FixCase(Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value.Name), groupId, groupId);
+                return new(DisplayDutyName(module.GroupID, FixCase(Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value.Name)), groupId, groupId, searchName: FixCase(Service.LuminaRow<ContentFinderCondition>(module.GroupID)!.Value.Name));
             case BossModuleInfo.GroupType.GoldSaucer:
-                return new("Gold Saucer", groupId, groupId);
+                return new(Loc.T("Gold Saucer"), groupId, groupId, searchName: "Gold Saucer");
             default:
-                return new("Uncategorized", groupId, groupId);
+                return new(Loc.T("Uncategorized"), groupId, groupId, searchName: "Uncategorized");
         }
     }
 
@@ -362,13 +368,13 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
     {
         var name = module.GroupType switch
         {
-            BossModuleInfo.GroupType.ForayFATE => Service.LuminaRow<Fate>(module.NameID)!.Value.Name.ToString(),
-            BossModuleInfo.GroupType.Quest => $"{Service.LuminaRow<Quest>(module.GroupID)!.Value.Name}: {BNpcName(module.NameID)}",
-            BossModuleInfo.GroupType.Fate => $"{Service.LuminaRow<Fate>(module.GroupID)!.Value.Name}: {BNpcName(module.NameID)}",
-            BossModuleInfo.GroupType.CriticalEngagement or BossModuleInfo.GroupType.BozjaDuel => Service.LuminaRow<DynamicEvent>(module.NameID)!.Value.Name.ToString(),
-            BossModuleInfo.GroupType.EurekaNM => Service.LuminaRow<Fate>(module.NameID)!.Value.Name.ToString(),
-            BossModuleInfo.GroupType.GoldSaucer => $"{Service.LuminaRow<GoldSaucerTextData>(module.GroupID)?.Text}: {BNpcName(module.NameID)}",
-            _ => BNpcName(module.NameID)
+            BossModuleInfo.GroupType.ForayFATE => OfficialTraditionalDisplayNames.Name<Fate>(module.NameID, static row => row.Name.ToString(), Service.LuminaRow<Fate>(module.NameID)!.Value.Name.ToString()),
+            BossModuleInfo.GroupType.Quest => $"{OfficialTraditionalDisplayNames.Name<Quest>(module.GroupID, static row => row.Name.ToString(), Service.LuminaRow<Quest>(module.GroupID)!.Value.Name.ToString())}: {DisplayBNpcName(module.NameID)}",
+            BossModuleInfo.GroupType.Fate => $"{OfficialTraditionalDisplayNames.Name<Fate>(module.GroupID, static row => row.Name.ToString(), Service.LuminaRow<Fate>(module.GroupID)!.Value.Name.ToString())}: {DisplayBNpcName(module.NameID)}",
+            BossModuleInfo.GroupType.CriticalEngagement or BossModuleInfo.GroupType.BozjaDuel => OfficialTraditionalDisplayNames.Name<DynamicEvent>(module.NameID, static row => row.Name.ToString(), Service.LuminaRow<DynamicEvent>(module.NameID)!.Value.Name.ToString()),
+            BossModuleInfo.GroupType.EurekaNM => OfficialTraditionalDisplayNames.Name<Fate>(module.NameID, static row => row.Name.ToString(), Service.LuminaRow<Fate>(module.NameID)!.Value.Name.ToString()),
+            BossModuleInfo.GroupType.GoldSaucer => $"{OfficialTraditionalDisplayNames.Name<GoldSaucerTextData>(module.GroupID, static row => row.Text.ToString(), Service.LuminaRow<GoldSaucerTextData>(module.GroupID)?.Text.ToString() ?? "")}: {DisplayBNpcName(module.NameID)}",
+            _ => DisplayBNpcName(module.NameID)
         };
         return new(module, name, module.SortOrder);
     }

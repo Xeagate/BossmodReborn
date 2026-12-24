@@ -194,7 +194,7 @@ public sealed partial class ModuleViewer
                         continue;
                     }
 
-                    if (!_searchText.IsNullOrEmpty() && !group.Info.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                    if (!_searchText.IsNullOrEmpty() && !group.Info.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase) && !group.Info.SearchName.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }

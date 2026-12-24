@@ -33,7 +33,7 @@ public sealed class PlanPartyWindow : RebornWindow
     public PlanPartyWindow(PlanDatabase db, Plan current, StateMachine sm) : base($"Party plans: {current.Encounter.Name}###partyplans{current.Encounter.FullName}", true, new(1200, 900))
     {
         var info = BossModuleRegistry.FindByType(current.Encounter);
-        _encounterName = info is { NameID: not 0 } ? ModuleViewer.BNpcName(info.NameID) : current.Encounter.Name;
+        _encounterName = info is { NameID: not 0 } ? ModuleViewer.DisplayBNpcName(info.NameID) : current.Encounter.Name;
 
         var tree = new StateMachineTree(sm);
         tree.ApplyTimings(current.PhaseDurations);

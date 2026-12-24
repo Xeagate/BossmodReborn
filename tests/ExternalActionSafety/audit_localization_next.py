@@ -1,0 +1,64 @@
+from pathlib import Path
+import json,re
+root=Path(__file__).resolve().parents[2]
+def src(p):return (root/p).read_text(encoding="utf-8-sig")
+en=json.loads(src("Localization/en.json")); zh=json.loads(src("Localization/zh-Hant.json"))
+assert set(en)==set(zh)
+unchanged={k for k in en if en[k]==zh[k]}
+assert len(en)==1684 and len(unchanged)==82,(len(en),len(unchanged))
+assert all(isinstance(v,str) and v for v in zh.values())
+for k,v in zh.items():
+    assert sorted(re.findall(r"\{\d+(?:[^{}]*)\}",k))==sorted(re.findall(r"\{\d+(?:[^{}]*)\}",v)),k
+# compare all module metadata-visible strings, not just curated examples
+attributes=re.compile(r'\[(PropertyDisplay|ConfigDisplay|SectionStart|PropertyCombo)\((.*?)\)\]',re.S)
+literal=re.compile(r'"((?:\\.|[^"\\])*)"')
+labels=set()
+for p in (root/"BossMod/Modules").rglob("*.cs"):
+    source="\n".join(line for line in p.read_text(encoding="utf-8-sig").splitlines() if not line.lstrip().startswith("//"))
+    for match in attributes.finditer(source):
+        for l in literal.findall(match.group(2)):
+            try: v=json.loads('"'+l+'"')
+            except json.JSONDecodeError: continue
+            if re.search(r"[A-Za-z]{3}",v): labels.add(v)
+assert len(labels)==401
+assert not labels-set(zh),labels-set(zh)
+# Existing English service helper remains untouched; official language is verified from returned sheet.
+names=src("BossMod/Localization/OfficialTraditionalDisplayNames.cs")
+assert "GetExcelSheet<T>(Language.ChineseTraditional)" in names
+assert "sheet?.Language == Language.ChineseTraditional" in names
+assert "Language.English" in src("BossMod/Plugin/Service.cs")
+assert "CollectGlyphText()" in src("BossMod/Localization/Loc.cs")
+assert src("BossMod/Localization/Loc.cs").index("MetadataLabel(text)") < src("BossMod/Localization/Loc.cs").index("table.TryGetValue(text")
+for name,id in (("Anemos",283),("Pagos",581),("Pyros",598),("Hydatos",639),("Bozja",735),("Zadnor",778)):
+    assert f'"{name}" => {id}' in names
+    code="\n".join(p.read_text(encoding="utf-8-sig") for p in (root/"BossMod/Modules").rglob(f"{name}.cs"))
+    if name in ("Bozja","Zadnor"): code=src("BossMod/Modules/Shadowbringers/Foray/DuelFarm.cs")
+    assert re.search(r"ZoneModuleInfo\([^\n]*\b"+str(id)+r"u?\)",code),name
+viewer=src("BossMod/UI/Settings/ModuleViewer.cs")
+assert "_displayLanguageVersion == Loc.Version" in viewer
+assert "DisplayDutyName(module.GroupID" in viewer
+assert "DisplayBNpcName(module.NameID)" in viewer
+assert "public static string BNpcName(uint id) => FixCase(Service.LuminaRow" in viewer
+assert "ConfigID = $\"{typeName}_cfg\"" in viewer
+assert "EnableID = $\"##enable-module-{info.PrimaryActorOID:X8}\"" in viewer
+assert "group.Info.SearchName.Contains(_searchText" in src("BossMod/UI/Settings/SupportedFights.cs")
+assert "###{info.ModuleType.Name} config" in src("BossMod/UI/Settings/EncounterSettingsWindow.cs")
+fonts=src("BossMod/UI/StableChineseFonts.cs")
+ui=src("BossMod/UI/MaterialUI.cs")
+assert "M3Fonts.GetDefaultFont(scale)" in fonts and "M3Fonts.GetFont(role * scale * dpi)" in fonts
+assert "FindGlyphNoFallback" in fonts and "font.FontSize - expectedPixelSize" in fonts
+assert "M3Tooltip.Handler = DrawLocalizedTooltip;" in ui and "M3Tooltip.Handler = null;" in ui
+assert "dalamud.UiBuilder.DefaultFontChanged += StableChineseFonts.RequestReset;" in ui
+assert "dalamud.UiBuilder.DefaultFontChanged -= StableChineseFonts.RequestReset;" in ui
+assert ui.index("M3.BeginFrame();") < ui.index("StableChineseFonts.Prepare();")
+assert "StableChineseFonts.CanDraw && base.DrawConditions()" in src("BossMod/UI/Windows/RebornFoldWindow.cs")
+assert "StableChineseFonts.CanDraw && base.DrawConditions()" in src("BossMod/UI/Windows/RebornWindow.cs")
+assert "base.DrawConditions() && _inner.DrawConditions()" in src("BossMod/UI/Windows/FoldHost.cs")
+assert "_textScaleDraft is { } committedText && !ImGui.IsAnyItemActive()" in src("BossMod/UI/Settings/SettingsWindow.cs")
+assert "StableChineseFonts" not in src("BossMod/Plugin/FrameUpdate.cs")
+assert "FontGlobalScale" not in fonts and "GlobalScale =" not in fonts
+# Do not weaken exclusive ownership with only IsLoaded, which cannot detect enabled loading.
+identity=src("BossMod/Plugin/Plugin.cs")
+assert "IndependentIdentity.IsStock(plugin.InternalName)" in identity
+assert "plugin.IsLoaded" not in identity.split("private bool HasStock()",1)[1].split("private void EnsureIndependent",1)[0]
+print(f"PASS: {len(en)} matching locale keys, {len(en)-len(unchanged)} translated, 82 deliberate retained; {len(labels)} module metadata literals present; official-sheet/display identity, local font readiness and strict conflict guard.")

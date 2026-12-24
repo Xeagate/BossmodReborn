@@ -12,5 +12,6 @@
     <Compile Include="../../BossMod/Config/LegacyAiConfigImport.cs" Link="LegacyAiConfigImport.cs" />
     <Compile Include="../../BossMod/Config/ConfigFiles.cs" Link="ConfigFiles.cs" />
     <Compile Include="../../BossMod/Plugin/IndependentIdentity.cs" Link="IndependentIdentity.cs" />
+    <Compile Include="../../BossMod/Localization/ChineseFontWarmup.cs" Link="ChineseFontWarmup.cs" />
   </ItemGroup>
 </Project>

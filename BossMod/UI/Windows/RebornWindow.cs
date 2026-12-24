@@ -16,6 +16,8 @@ public abstract class RebornWindow : M3Window, IDisposable
         UIWindow.Register(this, detached);
     }
 
+    public override bool DrawConditions() => StableChineseFonts.CanDraw && base.DrawConditions();
+
     public void Dispose()
     {
         Dispose(true);

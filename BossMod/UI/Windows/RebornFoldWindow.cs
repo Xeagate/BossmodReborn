@@ -21,6 +21,8 @@ public abstract class RebornFoldWindow : M3FoldWindow, IDisposable
         UIWindow.Register(this, detached);
     }
 
+    public override bool DrawConditions() => StableChineseFonts.CanDraw && base.DrawConditions();
+
     public void Dispose()
     {
         SaveAppearance();
@@ -77,6 +79,8 @@ public abstract class RebornPanelWindow : M3PanelWindow, IDisposable
         UIWindow.Register(this, detached);
     }
 
+    public override bool DrawConditions() => StableChineseFonts.CanDraw && base.DrawConditions();
+
     public void Dispose()
     {
         SaveAppearance();
@@ -129,6 +133,8 @@ public abstract class RebornShellWindow : M3ShellWindow, IDisposable
         _lastSavedAppearance = new(WindowOpacity, BackgroundBlur);
         UIWindow.Register(this, detached);
     }
+
+    public override bool DrawConditions() => StableChineseFonts.CanDraw && base.DrawConditions();
 
     public void Dispose()
     {
