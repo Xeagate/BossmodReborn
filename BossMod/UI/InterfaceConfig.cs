@@ -12,7 +12,11 @@ public sealed class InterfaceConfig : ConfigNode, IM3Settings
     public UILanguage Language = UILanguage.ChineseTraditional;
 
     [PropertyDisplay("Accent color", tooltip: "The whole color scheme is built from this one color. Pick a preset, or the last swatch for your own color.")]
-    public Color AccentColor = Color.FromRGBA(0x5BA7B7FF);
+    // Only omitted settings inherit the new default. ConfigRoot preserves explicitly stored colors.
+    public Color AccentColor = Color.FromRGBA(IceCrystalTheme.SeedRgba);
+
+    // Stored separately; only the explicitly selected special theme uses it.
+    public bool IceCrystalLight = false;
 
     [PropertyDisplay("Text size", tooltip: "Scales the text, on top of Dalamud's own font size.", format: "%.2fx", step: 0.05f)]
     [PropertySlider(0.75f, 2f)]
@@ -92,7 +96,17 @@ public sealed class InterfaceConfig : ConfigNode, IM3Settings
     Vector4 IM3Settings.UiAccentColor
     {
         get => AccentColor.ToFloat4();
-        set => AccentColor = Color.FromFloat4(value);
+        set => AccentColor = IceCrystalTheme.MatchesSwatch(value) ? Color.FromRGBA(IceCrystalTheme.SeedRgba) : Color.FromFloat4(value);
+    }
+
+    bool IM3Settings.UiLightTheme
+    {
+        get => IceCrystalTheme.LightMode(AccentColor.ToRGBA(), IceCrystalLight);
+        set
+        {
+            if (IceCrystalTheme.IsSelected(AccentColor.ToRGBA()))
+                IceCrystalLight = value;
+        }
     }
 
     private bool ChineseTypography => Language == UILanguage.ChineseTraditional || (Language == UILanguage.Auto && Loc.Current == UILanguage.ChineseTraditional);

@@ -5,7 +5,7 @@ def src(p):return (root/p).read_text(encoding="utf-8-sig")
 en=json.loads(src("Localization/en.json")); zh=json.loads(src("Localization/zh-Hant.json"))
 assert set(en)==set(zh)
 unchanged={k for k in en if en[k]==zh[k]}
-assert len(en)==1684 and len(unchanged)==82,(len(en),len(unchanged))
+assert len(en)==1691 and len(unchanged)==82,(len(en),len(unchanged))
 assert all(isinstance(v,str) and v for v in zh.values())
 for k,v in zh.items():
     assert sorted(re.findall(r"\{\d+(?:[^{}]*)\}",k))==sorted(re.findall(r"\{\d+(?:[^{}]*)\}",v)),k
@@ -78,3 +78,20 @@ assert "M3ColorMath.FromRgb" not in profile and "ImGui." not in profile
 assert "CalcTextSize(title)" in home and "CjkLayoutProfile.StackHero" in home and "CjkLayoutProfile.StackBadges" in home
 assert "ImRaii.TextWrapPos(0f)" in home and "M3.TextColor(s.OnSurface)" in home
 print("PASS: plugin-local CJK type scale, persisted user scale conversion, measured responsive title and theme text roles.")
+
+ice=src("BossMod/UI/IceCrystalTheme.cs")
+assert "SeedRgb = 0x87BCE8" in ice
+assert "public Color AccentColor = Color.FromRGBA(IceCrystalTheme.SeedRgba)" in config
+assert "state.Stored[index] = true;" in src("BossMod/Config/ConfigRoot.cs")
+assert "DetectChanges(state" in src("BossMod/Config/ConfigRoot.cs")
+assert "UiLightTheme" in config and "IceCrystalTheme.LightMode" in config
+assert "public bool IceCrystalLight = false" in config and "IceCrystalTheme.IsSelected" in config
+assert "M3Appearance.AccentPresets" in src("BossMod/UI/Settings/SettingsLayout.cs")
+assert "Classic teal" in src("BossMod/UI/Settings/SettingsLayout.cs")
+assert "Ice Crystal Silver Amethyst — Special Edition (default)" in src("BossMod/UI/Settings/SettingsLayout.cs")
+window=src("BossMod/UI/Settings/SettingsWindow.cs")
+assert "###ice-crystal" in window and "if (iceSelected)" in window and "###ice-crystal-light" in window
+assert "IceCrystalTheme.SeedRgba" in window
+assert "FontSize" not in ice and "ImGui" not in ice
+assert "IceCrystalTheme" not in fonts
+print("PASS: special palette default, explicit user colors and light/dark preference, existing font state preserved.")

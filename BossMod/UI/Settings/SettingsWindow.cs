@@ -329,8 +329,27 @@ internal sealed partial class SettingsWindow : RebornShellWindow
             if (M3Widgets.RowColorChoices($"{Loc.T("Accent color")}###Accent color", ref accent, SettingsLayout.AccentChoices,
                 Loc.T("The whole color scheme is built from this one color. Pick a preset, or the last swatch for your own color.")))
             {
-                config.AccentColor = Color.FromFloat4(accent with { W = 1f });
+                config.AccentColor = IceCrystalTheme.MatchesSwatch(accent) ? Color.FromRGBA(IceCrystalTheme.SeedRgba) : Color.FromFloat4(accent with { W = 1f });
                 _appearanceSavePending = true;
+            }
+
+            var iceSelected = IceCrystalTheme.IsSelected(config.AccentColor.ToRGBA());
+            if (M3Widgets.RowButton($"{Loc.T("Ice Crystal Silver Amethyst — Special Edition")}###ice-crystal", Loc.T("Select special theme"),
+                Loc.T("Silver-white, icy blue and amethyst. Keeps your other appearance settings."), icon: FontAwesomeIcon.Palette, enabled: !iceSelected))
+            {
+                config.AccentColor = Color.FromRGBA(IceCrystalTheme.SeedRgba);
+                iceSelected = true;
+                _appearanceSavePending = true;
+            }
+            if (iceSelected)
+            {
+                var iceLight = config.IceCrystalLight;
+                if (M3Widgets.RowSwitch($"{Loc.T("Light edition")}###ice-crystal-light", ref iceLight,
+                    Loc.T("Switch between deep icy blue and silver-white surfaces for this theme.")))
+                {
+                    config.IceCrystalLight = iceLight;
+                    _appearanceSavePending = true;
+                }
             }
 
             var text = _textScaleDraft ?? config.TextScale;

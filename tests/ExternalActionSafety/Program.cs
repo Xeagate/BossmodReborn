@@ -319,3 +319,13 @@ Check("繁體名稱", OfflineTraditionalDutyNames.MarkOriginal("繁體名稱"), 
 Check("名稱尚無繁中資料", OfflineTraditionalDutyNames.MarkOriginal(""), "empty source safe");
 Check(true, OfflineTraditionalDutyNames.CollectGlyphText().Contains("榮華神域塔利亞"), "offline names included in glyph preparation");
 Console.WriteLine($"Passed {count} combined checks including pinned Taiwan duty display fallback.");
+
+
+Check(true, BossMod.RebornUI.IceCrystalTheme.IsSelected(0x87BCE8FF), "ice theme exact seed");
+Check(false, BossMod.RebornUI.IceCrystalTheme.IsSelected(0x5BA7B7FF), "existing default not special");
+Check(false, BossMod.RebornUI.IceCrystalTheme.LightMode(0x5BA7B7FF, true), "old scheme remains unchanged if special had light preference");
+Check(true, BossMod.RebornUI.IceCrystalTheme.LightMode(0x87BCE8FF, true), "special light mode opt-in");
+Check(false, BossMod.RebornUI.IceCrystalTheme.LightMode(0x87BCE8FF, false), "special dark default");
+Check(true, BossMod.RebornUI.IceCrystalTheme.MatchesSwatch(new System.Numerics.Vector4(0x87/255f,0xBC/255f,0xE8/255f,1)), "swatch canonical seed avoids byte rounding");
+Check(false, BossMod.RebornUI.IceCrystalTheme.MatchesSwatch(new System.Numerics.Vector4(0x86/255f,0xBC/255f,0xE8/255f,1)), "nearby custom color not special");
+Console.WriteLine($"Passed {count} combined checks including opt-in ice crystal theme.");

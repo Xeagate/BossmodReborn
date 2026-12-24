@@ -28,7 +28,20 @@ internal static class SettingsLayout
 
     public sealed record class Field(M3ColorChoice[]? Choices = null);
 
-    internal static readonly M3ColorChoice[] AccentChoices = M3Appearance.AccentPresets("Teal", M3ColorMath.FromRgb(0x5BA7B7));
+    internal static readonly M3ColorChoice[] AccentChoices = BuildAccentChoices();
+
+    private static M3ColorChoice[] BuildAccentChoices()
+    {
+        // Retain the exact old color choices, but the former default is now
+        // labeled as classic instead of misleadingly saying it is the default.
+        var legacy = M3Appearance.AccentPresets("Teal", M3ColorMath.FromRgb(0x5BA7B7));
+        legacy[0] = new(Loc.N("Classic teal"), legacy[0].Color);
+        return
+        [
+            new(Loc.N("Ice Crystal Silver Amethyst — Special Edition (default)"), M3ColorMath.FromRgb(IceCrystalTheme.SeedRgb)),
+            .. legacy,
+        ];
+    }
 
     private const string AIMovementSection = "Automovement";
     private const string AIFollowingSection = "Following";
