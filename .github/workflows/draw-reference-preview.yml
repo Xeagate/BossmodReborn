@@ -19,11 +19,11 @@ jobs:
         run: dotnet run --project tests/DrawReference/DrawReference.Tests.csproj -c Release
       - name: Existing core and config regression
         run: dotnet run --project tests/ExternalActionSafety/ExternalActionSafety.csproj -c Release
-      - name: Existing theme regression
-        run: dotnet run --project tests/ThemePaletteAudit/ThemePaletteAudit.csproj -c Release
       - name: Download Dalamud API15
         run: |
           Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
           Expand-Archive -Force latest.zip -DestinationPath "$env:AppData\XIVLauncher\addon\Hooks\dev"
       - name: Build candidate (not a release)
-        run: dotnet build -c Release BossMod/BossModReborn.csproj -p:AssemblyVersion=7.5.8.3608 -p:FileVersion=7.5.8.3608
+        run: dotnet build -c Release BossMod/BossModReborn.csproj -p:AssemblyVersion=7.5.8.3608 -p:FileVersion=7.5.8.3608 --output build-preview
+      - name: Actual DLL theme and config regression
+        run: dotnet run --project tests/ThemePaletteAudit/ThemePaletteAudit.csproj -c Release -- build-preview/RebornMaterial.dll build-preview/XaiverBossModReborn.dll "$env:AppData\XIVLauncher\addon\Hooks\dev"
