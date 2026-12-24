@@ -75,29 +75,47 @@ internal sealed class HomePage
 
         var logoSize = LogoSize * M3.Scale;
         var origin = ImGui.GetCursorScreenPos();
-        ImGui.Dummy(new(logoSize));
-        M3Brand.DrawLogo(ImGui.GetWindowDrawList(), origin, logoSize);
-        ImGui.SameLine(0f, M3.Space3);
-
+        var available = ImGui.GetContentRegionAvail().X;
+        var title = M3Brand.Name;
+        var forkLabel = Loc.T("Fork of BossMod (VBM)");
         float titleHeight;
+        float titleWidth;
         using (ImRaii.PushFont(M3.TitleLarge))
         {
             titleHeight = ImGui.GetTextLineHeight();
+            titleWidth = ImGui.CalcTextSize(title).X;
         }
-        var blockHeight = titleHeight + M3.Space1 + ImGui.GetFrameHeight();
-        ImGui.SetCursorScreenPos(new(ImGui.GetCursorScreenPos().X, origin.Y + MathF.Max(0f, (logoSize - blockHeight) * 0.5f)));
+        // Include both badge texts, icons, horizontal padding and the gap.
+        var badgeWidth = ImGui.CalcTextSize(M3Brand.Version).X + ImGui.CalcTextSize(forkLabel).X
+            + 2f * ImGui.GetFrameHeight() + 4f * M3.Space2 + M3.Space1;
+        var stacked = CjkLayoutProfile.StackHero(available, logoSize, M3.Space3, titleWidth, badgeWidth);
+        ImGui.Dummy(new(logoSize));
+        M3Brand.DrawLogo(ImGui.GetWindowDrawList(), origin, logoSize);
+        if (!stacked)
+        {
+            ImGui.SameLine(0f, M3.Space3);
+            var blockHeight = titleHeight + M3.Space1 + ImGui.GetFrameHeight();
+            ImGui.SetCursorScreenPos(new(ImGui.GetCursorScreenPos().X, origin.Y + MathF.Max(0f, (logoSize - blockHeight) * 0.5f)));
+        }
+        else
+        {
+            ImGui.Dummy(new(0f, M3.Space1));
+        }
+
         using (ImRaii.Group())
         {
             using (ImRaii.PushFont(M3.TitleLarge))
-            using (ImRaii.PushColor(ImGuiCol.Text, M3.TextColor(s.Primary)))
+            using (ImRaii.PushColor(ImGuiCol.Text, M3.TextColor(s.OnSurface)))
+            using (ImRaii.TextWrapPos(0f))
             {
-                ImGui.TextUnformatted("Xaiver BossMod Reborn 小夜版");
+                ImGui.TextUnformatted(title);
             }
 
-            ImGui.Dummy(new(0f, M3.Space1 - ImGui.GetStyle().ItemSpacing.Y));
+            ImGui.Dummy(new(0f, MathF.Max(0f, M3.Space1 - ImGui.GetStyle().ItemSpacing.Y)));
             M3Widgets.Pill("##home_version", M3Brand.Version, s.Primary, FontAwesomeIcon.InfoCircle);
-            ImGui.SameLine(0f, M3.Space1);
-            M3Widgets.Pill("##home_fork", Loc.T("Fork of BossMod (VBM)"), s.Tertiary, FontAwesomeIcon.CodeBranch);
+            if (!CjkLayoutProfile.StackBadges(ImGui.GetContentRegionAvail().X, badgeWidth))
+                ImGui.SameLine(0f, M3.Space1);
+            M3Widgets.Pill("##home_fork", forkLabel, s.Tertiary, FontAwesomeIcon.CodeBranch);
         }
 
         ImGui.SetCursorScreenPos(new(origin.X, MathF.Max(origin.Y + logoSize, ImGui.GetCursorScreenPos().Y)));

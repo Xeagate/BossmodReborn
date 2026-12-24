@@ -289,3 +289,19 @@ Check(17, ChineseFontWarmup.PixelKey(16.8f), "M3 size rounding");
 Check(1, ChineseFontWarmup.PixelKey(float.NaN), "invalid pixel size safe");
 Check(256, ChineseFontWarmup.PixelKey(1000), "size clamped to library limit");
 Console.WriteLine($"Passed {count} combined checks including Chinese font readiness/timeout/size invariants.");
+
+
+var cjk = BossMod.RebornUI.CjkLayoutProfile.TextFactor;
+Check(true, MathF.Abs(11f * cjk - 12f) < .001f, "Chinese small label targets 12 rather than 11 logical pixels");
+Check(1f, BossMod.RebornUI.CjkLayoutProfile.Effective(1f, false, cjk), "other languages unchanged");
+foreach (var scale in new[] { .75f, 1f, 1.4f, 2f })
+{
+    var effective = BossMod.RebornUI.CjkLayoutProfile.Effective(scale, true, cjk);
+    Check(true, MathF.Abs(BossMod.RebornUI.CjkLayoutProfile.UserValue(effective, true, cjk)-scale) < .00001f, "Chinese baseline read/write preserves selected scale");
+}
+Check(true, BossMod.RebornUI.CjkLayoutProfile.StackHero(300, 42, 10, 280, 225), "narrow Chinese title stacks");
+Check(false, BossMod.RebornUI.CjkLayoutProfile.StackHero(600, 42, 10, 280, 225), "wide Chinese title stays horizontal");
+Check(true, BossMod.RebornUI.CjkLayoutProfile.StackHero(260, 42, 10, 180, 230), "badge row also requires measured width");
+Check(true, BossMod.RebornUI.CjkLayoutProfile.StackBadges(180, 240), "narrow badges wrap");
+Check(false, BossMod.RebornUI.CjkLayoutProfile.StackBadges(300, 240), "wide badges fit");
+Console.WriteLine($"Passed {count} combined checks including Chinese layout profile and responsive title.");

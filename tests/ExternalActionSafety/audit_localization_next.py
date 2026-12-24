@@ -66,3 +66,15 @@ identity=src("BossMod/Plugin/Plugin.cs")
 assert "IndependentIdentity.IsStock(plugin.InternalName)" in identity
 assert "plugin.IsLoaded" not in identity.split("private bool HasStock()",1)[1].split("private void EnsureIndependent",1)[0]
 print(f"PASS: {len(en)} matching locale keys, {len(en)-len(unchanged)} translated, 82 deliberate retained; {len(labels)} module metadata literals present; official-sheet/display identity, local font readiness and strict conflict guard.")
+
+# The CJK adaptation is a plugin-only presentation baseline; stored user values,
+# the Material seed, upstream appearance choices and global ImGui remain intact.
+profile=src("BossMod/UI/CjkLayoutProfile.cs")
+config=src("BossMod/UI/InterfaceConfig.cs")
+home=src("BossMod/UI/Settings/HomePage.cs")
+assert "12f / 11f" in profile and "ControlFactor = 1.08f" in profile and "SpacingFactor = 1.05f" in profile
+assert "ChineseTypography" in config and "CjkLayoutProfile.Effective" in config and "CjkLayoutProfile.UserValue" in config
+assert "M3ColorMath.FromRgb" not in profile and "ImGui." not in profile
+assert "CalcTextSize(title)" in home and "CjkLayoutProfile.StackHero" in home and "CjkLayoutProfile.StackBadges" in home
+assert "ImRaii.TextWrapPos(0f)" in home and "M3.TextColor(s.OnSurface)" in home
+print("PASS: plugin-local CJK type scale, persisted user scale conversion, measured responsive title and theme text roles.")

@@ -95,10 +95,12 @@ public sealed class InterfaceConfig : ConfigNode, IM3Settings
         set => AccentColor = Color.FromFloat4(value);
     }
 
+    private bool ChineseTypography => Language == UILanguage.ChineseTraditional || (Language == UILanguage.Auto && Loc.Current == UILanguage.ChineseTraditional);
+
     float IM3Settings.UiTextScale
     {
-        get => TextScale;
-        set => TextScale = value;
+        get => CjkLayoutProfile.Effective(TextScale, ChineseTypography, CjkLayoutProfile.TextFactor);
+        set => TextScale = CjkLayoutProfile.UserValue(value, ChineseTypography, CjkLayoutProfile.TextFactor);
     }
 
     float IM3Settings.UiTextContrast
@@ -109,14 +111,14 @@ public sealed class InterfaceConfig : ConfigNode, IM3Settings
 
     float IM3Settings.UiElementScale
     {
-        get => ElementScale;
-        set => ElementScale = value;
+        get => CjkLayoutProfile.Effective(ElementScale, ChineseTypography, CjkLayoutProfile.ControlFactor);
+        set => ElementScale = CjkLayoutProfile.UserValue(value, ChineseTypography, CjkLayoutProfile.ControlFactor);
     }
 
     float IM3Settings.UiPaddingScale
     {
-        get => PaddingScale;
-        set => PaddingScale = value;
+        get => CjkLayoutProfile.Effective(PaddingScale, ChineseTypography, CjkLayoutProfile.SpacingFactor);
+        set => PaddingScale = CjkLayoutProfile.UserValue(value, ChineseTypography, CjkLayoutProfile.SpacingFactor);
     }
 
     float IM3Settings.UiMotionScale

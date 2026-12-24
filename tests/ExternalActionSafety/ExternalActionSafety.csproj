@@ -13,5 +13,6 @@
     <Compile Include="../../BossMod/Config/ConfigFiles.cs" Link="ConfigFiles.cs" />
     <Compile Include="../../BossMod/Plugin/IndependentIdentity.cs" Link="IndependentIdentity.cs" />
     <Compile Include="../../BossMod/Localization/ChineseFontWarmup.cs" Link="ChineseFontWarmup.cs" />
+    <Compile Include="../../BossMod/UI/CjkLayoutProfile.cs" Link="CjkLayoutProfile.cs" />
   </ItemGroup>
 </Project>
