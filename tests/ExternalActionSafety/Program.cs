@@ -1,3 +1,6 @@
+using System.Text.Json.Nodes;
+using System.Text.Json;
+using System.Text;
 using BossMod;
 using BossMod.AI;
 
@@ -134,3 +137,78 @@ Check("unknown", Query(["OtherConfig","ForbidActions"])[0], "same field outside 
 Check("unknown", LegacyAiConfigurationAliases.Invoke(["AIConfig","ForbidActions"],false,_ => ["unknown"])[0], "native read failure preserved");
 Check(true, LegacyAiConfigurationAliases.Invoke(["AIConfig","ForbidActions"],false,_ => []).Count > 0, "empty native read cannot fake success");
 Console.WriteLine($"Passed {count} combined action, lease and config-alias checks.");
+
+
+// .35 canonical API returns lowercase; only legacy exact typed fields are
+// normalized. Alias reads still invert the actual returned value.
+foreach (var field in new[] { "DrawUI", "ShowDTR", "EchoToChat", "ForbidMovement", "ForbidAIMovementMounted", "FollowDuringCombat", "FollowDuringActiveBossModule", "FollowOutOfCombat", "FocusTargetMaster", "FollowTarget", "FollowRSRDesiredPositional", "UseObstacleMaps", "UseNavReborn", "BroadcastToSlaves", "AllowActions", "ManualTarget2", "AutoAFK" })
+{
+    Check("True", LegacyAiConfigurationAliases.Invoke(["AIConfig",field],false,_ => ["true"])[0], field + " uppercase read");
+    Check("False", LegacyAiConfigurationAliases.Invoke(["AIConfig",field],false,_ => ["false"])[0], field + " lowercase false");
+    Check("unknown", LegacyAiConfigurationAliases.Invoke(["AIConfig",field],false,_ => ["unknown"])[0], field + " error untouched");
+}
+Check("true", LegacyAiConfigurationAliases.Invoke(["AIConfig","PresetName"],false,_ => ["true"])[0], "string field not coerced");
+Check("false", LegacyAiConfigurationAliases.Invoke(["OtherConfig","ForbidMovement"],false,_ => ["false"])[0], "other config not changed");
+Check("False", LegacyAiConfigurationAliases.Invoke(["AIConfig","ForbidActions"],false,_ => ["true"])[0], "inverse lower-case actual read");
+Check(0, LegacyAiConfigurationAliases.Invoke(["AIConfig","ForbidMovement","True"],true,_ => []).Count, "transient success preserved");
+
+JsonObject Adapt(string text)
+{
+    var payload = JsonNode.Parse("{\"BossMod.AI.AIConfig\":" + text + ",\"BossMod.Unrelated\":{\"Keep\":true}}")!;
+    LegacyAiConfigImport.Adapt(payload);
+    Check(true, payload["BossMod.Unrelated"]!["Keep"]!.GetValue<bool>(), "unrelated node unchanged");
+    return payload[LegacyAiConfigImport.Node]!.AsObject();
+}
+foreach (var forbid in new[] { "true", "false", "null", "\"invalid\"" })
+    Check(false, Adapt("{\"ForbidActions\":" + forbid + "}")["AllowActions"]!.GetValue<bool>(), "old fork action permission fail closed " + forbid);
+Check(true, Adapt("""{"AllowActions":true,"ForbidActions":true}""")["AllowActions"]!.GetValue<bool>(), "explicit modern permission retained");
+Check(false, Adapt("""{"AllowActions":false,"ForbidActions":false}""")["AllowActions"]!.GetValue<bool>(), "explicit modern block retained");
+Check(false, Adapt("""{"ManualTarget":false}""")["ManualTarget2"]!.GetValue<bool>(), "explicit legacy manual target false");
+Check(true, Adapt("""{"ManualTarget":true}""")["ManualTarget2"]!.GetValue<bool>(), "explicit legacy manual target true");
+Check(true, Adapt("""{"ManualTarget":false,"ManualTarget2":true}""")["ManualTarget2"]!.GetValue<bool>(), "modern target wins");
+Check(false, Adapt("""{"DisableObstacleMaps":true}""")["UseObstacleMaps"]!.GetValue<bool>(), "legacy obstacle inversion");
+Check(true, Adapt("""{"DisableObstacleMaps":false}""")["UseObstacleMaps"]!.GetValue<bool>(), "legacy obstacle enable");
+Check(false, Adapt("""{"DisableObstacleMaps":false,"UseObstacleMaps":false}""")["UseObstacleMaps"]!.GetValue<bool>(), "modern obstacle wins");
+Check(false, Adapt("""{"ManualTarget":"true"}""").ContainsKey("ManualTarget2"), "invalid legacy manual remains default");
+Check(false, Adapt("""{"DistanceThresholds":{"Tank":{"Minimum":1,"Maximum":3}}}""").ContainsKey("AllowActions"), "absent old field leaves new default");
+var distance = Adapt("""{"ForbidActions":false,"DistanceThresholds":{"Tank":{"Minimum":1,"Maximum":3},"Ranged":{"Minimum":4,"Maximum":15}},"MinDistance":1.5,"MaxDistanceToTarget":2.6}""");
+Check(15, distance["DistanceThresholds"]!["Ranged"]!["Maximum"]!.GetValue<int>(), "explicit per-role distance retained");
+Check(2.6, distance["MaxDistanceToTarget"]!.GetValue<double>(), "legacy distance retained for native importer");
+
+var originalPayload = """{"Version":11,"Payload":{"BossMod.AI.AIConfig":{"ForbidActions":false,"ManualTarget":true,"MinDistance":1,"MaxDistanceToTarget":2.6}}}""";
+var oldFile = Encoding.UTF8.GetBytes(originalPayload);
+var rootNode = JsonNode.Parse(originalPayload)!;
+LegacyAiConfigImport.Adapt(rootNode["Payload"]!);
+var adapted = rootNode["Payload"]![LegacyAiConfigImport.Node]!;
+var standardFixture = new JsonObject { ["Format"] = 1, ["Nodes"] = new JsonObject {
+    ["ai"] = new JsonObject { ["Version"] = 1, ["Values"] = new JsonObject {
+        ["AllowActions"] = adapted["AllowActions"]!.DeepClone(),
+        ["ManualTarget2"] = adapted["ManualTarget2"]!.DeepClone()
+    } } }, ["Profiles"] = new JsonObject() };
+var directory = Path.Combine(Path.GetTempPath(), "bmr35-synthetic-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(directory);
+try
+{
+    var path = Path.Combine(directory, "settings.json");
+    File.WriteAllBytes(path, oldFile);
+    ConfigFiles.KeepPreStandardCopy(path);
+    Check(true, File.ReadAllBytes(ConfigFiles.PreStandardPath(path)).SequenceEqual(oldFile), "pre-standard copy exact legacy bytes");
+    var standardFile = Encoding.UTF8.GetBytes(standardFixture.ToJsonString());
+    ConfigFiles.WriteAtomic(path, standardFile);
+    Check(true, File.ReadAllBytes(path).SequenceEqual(standardFile), "synthetic standard export bytes");
+    Check(true, File.ReadAllBytes(ConfigFiles.BackupPath(path)).SequenceEqual(oldFile), "atomic backup exact legacy bytes");
+    Check(true, File.ReadAllBytes(ConfigFiles.StandardCopyPath(path)).SequenceEqual(standardFile), "standard copy exact bytes");
+    var reload = JsonNode.Parse(File.ReadAllText(path))!;
+    Check(false, reload["Nodes"]!["ai"]!["Values"]!["AllowActions"]!.GetValue<bool>(), "standard reimport explicit fail-closed action value");
+    Check(true, reload["Nodes"]!["ai"]!["Values"]!["ManualTarget2"]!.GetValue<bool>(), "standard reimport explicit manual value");
+    File.WriteAllBytes(path, oldFile);
+    var downgraded = ConfigFiles.RecoverFromDowngrade(path, text => JsonNode.Parse(text)!["Format"] is not null);
+    Check(true, downgraded != null && File.ReadAllBytes(downgraded).SequenceEqual(oldFile), "downgrade recovery saves older source");
+    Check(true, File.ReadAllBytes(path).SequenceEqual(standardFile), "downgrade recovery restores last standard copy");
+    Check(true, File.ReadAllBytes(ConfigFiles.PreStandardPath(path)).SequenceEqual(oldFile), "original pre-standard copy remains unchanged");
+}
+finally
+{
+    Directory.Delete(directory, recursive: true);
+}
+Console.WriteLine($"Passed {count} combined action, lease, config alias, legacy migration and synthetic file roundtrip checks.");

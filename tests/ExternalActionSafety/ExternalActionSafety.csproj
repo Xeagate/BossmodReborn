@@ -9,5 +9,7 @@
     <Compile Include="../../BossMod/Game/ExternalActionGuard.cs" Link="ExternalActionGuard.cs" />
     <Compile Include="../../BossMod/Automation/Movement/ExternalMovementLease.cs" Link="ExternalMovementLease.cs" />
     <Compile Include="../../BossMod/Integrations/LegacyAiConfigurationAliases.cs" Link="LegacyAiConfigurationAliases.cs" />
+    <Compile Include="../../BossMod/Config/LegacyAiConfigImport.cs" Link="LegacyAiConfigImport.cs" />
+    <Compile Include="../../BossMod/Config/ConfigFiles.cs" Link="ConfigFiles.cs" />
   </ItemGroup>
 </Project>

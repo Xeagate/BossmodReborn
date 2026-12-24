@@ -23,7 +23,16 @@ internal static class LegacyAiConfigurationAliases
             _ => ((string?)null, false)
         };
         if (field == null)
-            return native(args);
+        {
+            var nativeResult = native(args);
+            // Upstream's new Config.Get format uses lowercase booleans; existing
+            // Xaiver consumers of the legacy Configuration endpoint compare the
+            // original .NET True/False spelling. Do not coerce arbitrary strings.
+            if (!transient && args.Count == 2 && IsNativeBoolean(args[1]) &&
+                nativeResult.Count == 1 && bool.TryParse(nativeResult[0], out var boolean))
+                return [boolean.ToString()];
+            return nativeResult;
+        }
         if (args.Count is < 2 or > 3 || (transient && args.Count != 3))
             return ["Invalid legacy AI configuration arguments."];
 
@@ -42,4 +51,10 @@ internal static class LegacyAiConfigurationAliases
             return [(invert ? !actual : actual).ToString()];
         return result.Count != 0 ? result : ["Legacy AI configuration value could not be read."];
     }
+    private static bool IsNativeBoolean(string name) => name is
+        "DrawUI" or "ShowDTR" or "EchoToChat" or "ForbidMovement" or "ForbidAIMovementMounted" or
+        "FollowDuringCombat" or "FollowDuringActiveBossModule" or "FollowOutOfCombat" or
+        "FocusTargetMaster" or "FollowTarget" or "FollowRSRDesiredPositional" or
+        "UseObstacleMaps" or "UseNavReborn" or "BroadcastToSlaves" or "AllowActions" or
+        "ManualTarget2" or "AutoAFK";
 }
