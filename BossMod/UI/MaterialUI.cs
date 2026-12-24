@@ -42,7 +42,7 @@ internal static class MaterialUI
         M3.ElementBaseline = M3Appearance.StandardElementBaseline;
         _interfaceConfig = Service.Config.Get<InterfaceConfig>();
         M3.Initialize(dalamud, _interfaceConfig);
-        M3Brand.Name = "Xaiver BossMod Reborn 小夜版";
+        M3Brand.Name = "Xaiver B.M.R";
         M3Brand.Version = $"v{typeof(MaterialUI).Assembly.GetName().Version}";
         M3Brand.FallbackIcon = FontAwesomeIcon.Dragon;
         M3Brand.SetLogoResource(typeof(MaterialUI).Assembly, "BossMod.RebornUI.Images.XiaoyeIcon.png");

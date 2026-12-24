@@ -14,7 +14,7 @@ namespace BossMod;
 
 public sealed class Plugin : IAsyncDalamudPlugin
 {
-    public static string Name => "Xaiver BossMod Reborn 小夜版";
+    public static string Name => "Xaiver B.M.R";
 
     private readonly IDalamudPluginInterface _dalamud;
     private readonly string _gameVersion = "unknown";
