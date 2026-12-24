@@ -58,14 +58,38 @@ internal static class OfficialTraditionalDisplayNames
     }
 
     internal static string Name<T>(uint id, Func<T, string?> name, string fallback) where T : struct, IExcelRow<T>
-        => Official(id, name) ?? Loc.T(fallback);
+    {
+        if (Loc.Current != UILanguage.ChineseTraditional)
+            return Loc.T(fallback);
+        var official = Official(id, name);
+        if (OfflineTraditionalDutyNames.HasHan(official))
+            return official!;
+        return OfflineTraditionalDutyNames.Lookup(typeof(T).Name, id)
+            ?? OfflineTraditionalDutyNames.MarkOriginal(Loc.T(fallback));
+    }
+
+    internal static string QuestGenre(uint questId, string fallback)
+    {
+        if (Loc.Current != UILanguage.ChineseTraditional)
+            return Loc.T(fallback);
+        var official = Official<Quest>(questId, static row => row.JournalGenre.ValueNullable?.Name.ToString());
+        if (OfflineTraditionalDutyNames.HasHan(official))
+            return official!;
+        return OfflineTraditionalDutyNames.Lookup("QuestGenre", questId)
+            ?? OfflineTraditionalDutyNames.MarkOriginal(Loc.T(fallback));
+    }
 
     internal static string Duty(uint id, string fallback)
     {
-        if (Official<ContentFinderCondition>(id, static row => row.Name.ToString()) is { } official)
-            return official;
-        // Existing .13 display-only report-index provenance, not official client data.
-        return Loc.Current == UILanguage.ChineseTraditional && ReportIndexDuty(id) is { } known ? known : Loc.T(fallback);
+        if (Loc.Current != UILanguage.ChineseTraditional)
+            return Loc.T(fallback);
+        var official = Official<ContentFinderCondition>(id, static row => row.Name.ToString());
+        if (OfflineTraditionalDutyNames.HasHan(official))
+            return official!;
+        // Prefer the pinned Taiwan-client extraction over the older community
+        // report-index name; neither is presented as a live client lookup.
+        return OfflineTraditionalDutyNames.Lookup(nameof(ContentFinderCondition), id)
+            ?? ReportIndexDuty(id) ?? OfflineTraditionalDutyNames.MarkOriginal(Loc.T(fallback));
     }
 
     internal static string? ReportIndexDuty(uint id) => id switch
@@ -95,7 +119,11 @@ internal static class OfficialTraditionalDisplayNames
     internal static string? MetadataLabel(string label)
     {
         var id = MetadataDutyId(label);
-        return id == 0 ? null : Official<ContentFinderCondition>(id, static row => row.Name.ToString());
+        if (id == 0 || Loc.Current != UILanguage.ChineseTraditional)
+            return null;
+        var official = Official<ContentFinderCondition>(id, static row => row.Name.ToString());
+        return OfflineTraditionalDutyNames.HasHan(official) ? official
+            : OfflineTraditionalDutyNames.Lookup(nameof(ContentFinderCondition), id);
     }
 
     // Collect names once with language selection. No per-window or per-name font atlas
@@ -104,7 +132,7 @@ internal static class OfficialTraditionalDisplayNames
     {
         if (Loc.Current != UILanguage.ChineseTraditional)
             return "";
-        var names = new StringBuilder("繁體中文設定");
+        var names = new StringBuilder("繁體中文設定").Append(OfflineTraditionalDutyNames.CollectGlyphText());
         void Add(string? value) { if (value != null) names.Append(value); }
         foreach (var module in BossModuleRegistry.RegisteredModules.Values)
         {

@@ -14,5 +14,7 @@
     <Compile Include="../../BossMod/Plugin/IndependentIdentity.cs" Link="IndependentIdentity.cs" />
     <Compile Include="../../BossMod/Localization/ChineseFontWarmup.cs" Link="ChineseFontWarmup.cs" />
     <Compile Include="../../BossMod/UI/CjkLayoutProfile.cs" Link="CjkLayoutProfile.cs" />
+    <Compile Include="../../BossMod/Localization/OfflineTraditionalDutyNames.cs" Link="OfflineTraditionalDutyNames.cs" />
+    <EmbeddedResource Include="../../Localization/SupportedDuties.zh-Hant.json" LogicalName="BossMod.Localization.SupportedDuties.zh-Hant.json" WithCulture="false" />
   </ItemGroup>
 </Project>

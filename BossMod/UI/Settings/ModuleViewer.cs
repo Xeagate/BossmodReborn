@@ -12,19 +12,21 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
         public readonly BossModuleRegistry.Info Info;
         public readonly int SortOrder;
         public readonly string DisplayName;
+        public readonly string SearchName;
         public readonly string EnableID;
         public readonly string ConfigID;
         public readonly string PlansID;
         public readonly string PopupID;
         public string HelpText => BuildModuleHelpText(Info);
 
-        public ModuleInfo(BossModuleRegistry.Info info, string name, int sortOrder)
+        public ModuleInfo(BossModuleRegistry.Info info, string name, int sortOrder, string originalName)
         {
             Info = info;
             SortOrder = sortOrder;
 
             var typeName = info.ModuleType.FullName ?? info.ModuleType.Name;
-            DisplayName = $"{name} [{info.ModuleType.Name}]";
+            DisplayName = Loc.Current == UILanguage.ChineseTraditional && !string.IsNullOrWhiteSpace(name) ? name : $"{name} [{info.ModuleType.Name}]";
+            SearchName = $"{originalName} [{info.ModuleType.Name}]";
             EnableID = $"##enable-module-{info.PrimaryActorOID:X8}";
             ConfigID = $"{typeName}_cfg";
             PlansID = $"{typeName}_plans";
@@ -320,7 +322,7 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
             case BossModuleInfo.GroupType.Quest:
                 var questRow = Service.LuminaRow<Quest>(module.GroupID)!.Value;
                 groupId |= questRow.JournalGenre.RowId;
-                return new(OfficialTraditionalDisplayNames.Name<Quest>(module.GroupID, static row => row.JournalGenre.ValueNullable?.Name.ToString(), questRow.JournalGenre.ValueNullable?.Name.ToString() ?? ""), groupId, groupId, searchName: questRow.JournalGenre.ValueNullable?.Name.ToString());
+                return new(OfficialTraditionalDisplayNames.QuestGenre(module.GroupID, questRow.JournalGenre.ValueNullable?.Name.ToString() ?? ""), groupId, groupId, searchName: questRow.JournalGenre.ValueNullable?.Name.ToString());
             case BossModuleInfo.GroupType.Fate:
                 return new(Loc.F("{0} FATE", Loc.Current == UILanguage.ChineseTraditional ? Loc.T(module.Expansion.ToString()) : module.Expansion.ShortName()), groupId, groupId, _iconFATE, searchName: module.Expansion.ShortName());
             case BossModuleInfo.GroupType.Hunt:
@@ -376,7 +378,15 @@ public sealed partial class ModuleViewer(PlanDatabase? planDB, WorldState ws) : 
             BossModuleInfo.GroupType.GoldSaucer => $"{OfficialTraditionalDisplayNames.Name<GoldSaucerTextData>(module.GroupID, static row => row.Text.ToString(), Service.LuminaRow<GoldSaucerTextData>(module.GroupID)?.Text.ToString() ?? "")}: {DisplayBNpcName(module.NameID)}",
             _ => DisplayBNpcName(module.NameID)
         };
-        return new(module, name, module.SortOrder);
+        var originalName = module.GroupType switch
+        {
+            BossModuleInfo.GroupType.ForayFATE or BossModuleInfo.GroupType.EurekaNM => Service.LuminaRow<Fate>(module.NameID)?.Name.ToString(),
+            BossModuleInfo.GroupType.CriticalEngagement or BossModuleInfo.GroupType.BozjaDuel => Service.LuminaRow<DynamicEvent>(module.NameID)?.Name.ToString(),
+            BossModuleInfo.GroupType.Quest => $"{Service.LuminaRow<Quest>(module.GroupID)?.Name}: {Service.LuminaRow<BNpcName>(module.NameID)?.Singular}",
+            BossModuleInfo.GroupType.Fate => $"{Service.LuminaRow<Fate>(module.GroupID)?.Name}: {Service.LuminaRow<BNpcName>(module.NameID)?.Singular}",
+            _ => Service.LuminaRow<BNpcName>(module.NameID)?.Singular.ToString(),
+        };
+        return new(module, name, module.SortOrder, originalName ?? module.ModuleType.Name);
     }
 
     internal readonly struct SupportedFightSortKey(bool dummy, BossModuleInfo.Expansion expansion, BossModuleInfo.Category category, uint groupOrder, int moduleOrder) : IComparable<SupportedFightSortKey>

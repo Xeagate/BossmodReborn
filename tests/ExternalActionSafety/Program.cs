@@ -305,3 +305,17 @@ Check(true, BossMod.RebornUI.CjkLayoutProfile.StackHero(260, 42, 10, 180, 230), 
 Check(true, BossMod.RebornUI.CjkLayoutProfile.StackBadges(180, 240), "narrow badges wrap");
 Check(false, BossMod.RebornUI.CjkLayoutProfile.StackBadges(300, 240), "wide badges fit");
 Console.WriteLine($"Passed {count} combined checks including Chinese layout profile and responsive title.");
+
+
+Check("絕 巴哈姆特殲滅戰", OfflineTraditionalDutyNames.Lookup("ContentFinderCondition", 280), "pinned Taiwan duty identity");
+Check("絕 究極武器破壞作戰", OfflineTraditionalDutyNames.Lookup("ContentFinderCondition", 539), "pinned extraction corrects older report-index spelling");
+Check("禁地優雷卡 恆冰之地", OfflineTraditionalDutyNames.Lookup("ContentFinderCondition", 581), "zone label has pinned data fallback");
+Check("榮華神域塔利亞", OfflineTraditionalDutyNames.Lookup("ContentFinderCondition", 962), "alliance duty row");
+Check("沙利亞克", OfflineTraditionalDutyNames.Lookup("BNpcName", 11298), "boss name row");
+Check(null, OfflineTraditionalDutyNames.Lookup("ContentFinderCondition", 1094), "newer unlocalized duty not invented");
+Check(null, OfflineTraditionalDutyNames.Lookup("BNpcName", 13351), "Latin-only extraction not passed as traditional name");
+Check("Example〔英文原名〕", OfflineTraditionalDutyNames.MarkOriginal("Example"), "missing locale marked original");
+Check("繁體名稱", OfflineTraditionalDutyNames.MarkOriginal("繁體名稱"), "existing translation not marked English");
+Check("名稱尚無繁中資料", OfflineTraditionalDutyNames.MarkOriginal(""), "empty source safe");
+Check(true, OfflineTraditionalDutyNames.CollectGlyphText().Contains("榮華神域塔利亞"), "offline names included in glyph preparation");
+Console.WriteLine($"Passed {count} combined checks including pinned Taiwan duty display fallback.");

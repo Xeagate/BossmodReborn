@@ -194,7 +194,10 @@ public sealed partial class ModuleViewer
                         continue;
                     }
 
-                    if (!_searchText.IsNullOrEmpty() && !group.Info.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase) && !group.Info.SearchName.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                    if (!_searchText.IsNullOrEmpty() && !group.Info.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
+                        && !group.Info.SearchName.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
+                        && !EnsureModules(group).Any(mod => mod.DisplayName.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
+                            || mod.SearchName.Contains(_searchText, StringComparison.OrdinalIgnoreCase)))
                     {
                         continue;
                     }
@@ -312,7 +315,8 @@ public sealed partial class ModuleViewer
         {
             var description = GeneratedEnumMetadata.For(maturity).Attribute<PropertyDisplayAttribute>()?.Label ?? maturity.ToString();
             description = Loc.T(description);
-            M3Tooltip.Show(Loc.F("Maturity: {0}\n{1}", description, mod.HelpText.TrimEnd()));
+            var help = Loc.F("Maturity: {0}\n{1}", description, mod.HelpText.TrimEnd());
+            M3Tooltip.Show(Loc.Current == UILanguage.ChineseTraditional ? $"{mod.DisplayName}\n{mod.SearchName}\n{help}" : help);
         }
 
         ImGui.SetCursorScreenPos(new(start.X, start.Y + height));

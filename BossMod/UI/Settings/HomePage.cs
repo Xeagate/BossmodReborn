@@ -13,7 +13,7 @@ internal sealed class HomePage
     public const string GitHubUrl = "https://github.com/FFXIV-CombatReborn/BossmodReborn";
 
     private const float LogoSize = 56f;
-    private const float FeatureMinWidth = 310f;
+    private const float FeatureMinWidth = 335f;
 
     private readonly record struct Feature(string Title, FontAwesomeIcon Icon, string Page, string Action, string[] Points);
 
@@ -177,13 +177,17 @@ internal sealed class HomePage
     {
         ref readonly var feature = ref _features[index];
         var accent = M3.AccentFor(index);
-        using var card = M3Card.Begin($"home_feature_{index}", Loc.T(feature.Title), feature.Icon, accent);
+        using var card = M3Card.Begin($"home_feature_{index}", style: M3CardStyle.Elevated, accent: accent);
 
         var top = ImGui.GetCursorPosY();
-        foreach (var point in feature.Points)
-        {
+        // Clear card hierarchy and a full-size primary route, with source
+        // descriptions preserved (not hidden inside a nested miniature tile).
+        M3Text.Draw(Loc.T(feature.Title), M3TextStyle.Heading, true);
+        ImGui.Dummy(new(0f, M3.Space1));
+        if (feature.Points.Length > 0)
+            M3Text.Draw(Loc.T(feature.Points[0]), M3TextStyle.Body, true);
+        foreach (var point in feature.Points.Skip(1))
             M3Text.Bullet(Loc.T(point), M3TextStyle.Muted, dot: accent);
-        }
 
         var height = ImGui.GetCursorPosY() - top;
         _featureHeights[index] = height;
@@ -193,7 +197,7 @@ internal sealed class HomePage
         }
 
         ImGui.Dummy(new(0f, M3.Space1));
-        if (M3Widgets.Button($"##home_open_{index}", Loc.T(feature.Action), M3ButtonStyle.Tonal, FontAwesomeIcon.ArrowRight))
+        if (M3Widgets.Button($"##home_open_{index}", Loc.T(feature.Action), M3ButtonStyle.Tonal, feature.Icon, width: MathF.Max(1f, ImGui.GetContentRegionAvail().X)))
         {
             _navigate(feature.Page);
         }
