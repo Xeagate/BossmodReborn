@@ -20,7 +20,7 @@
   "CanUnloadAsync": false,
   "LoadPriority": 0,
   "IsTestingExclusive": false,
-  "IconUrl": "https://raw.githubusercontent.com/FFXIV-CombatReborn/RebornAssets/main/IconAssets/BMR_Icon.png",
+  "IconUrl": "https://raw.githubusercontent.com/Xeagate/BossmodReborn/plugin-dist/packages/7.5.8.3605/icon.png",
   "Punchline": "繁體中文副本機制與 Xaiver 相容介面",
   "AcceptsFeedback": false,
   "ImageUrls": [

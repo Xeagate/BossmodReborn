@@ -45,7 +45,7 @@ internal static class MaterialUI
         M3Brand.Name = "Xaiver BossMod Reborn 小夜版";
         M3Brand.Version = $"v{typeof(MaterialUI).Assembly.GetName().Version}";
         M3Brand.FallbackIcon = FontAwesomeIcon.Dragon;
-        M3Brand.SetLogoResource(typeof(MaterialUI).Assembly, "BossMod.RebornUI.Images.Logo.png");
+        M3Brand.SetLogoResource(typeof(MaterialUI).Assembly, "BossMod.RebornUI.Images.XiaoyeIcon.png");
         ApplyDensityIfNeeded();
         Loc.Update(dalamud, _interfaceConfig.Language);
         StableChineseFonts.Reset();
