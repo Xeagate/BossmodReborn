@@ -30,6 +30,7 @@ assert "OfficialTraditionalDisplayNames.QuestGenre" in viewer
 fights=src("BossMod/UI/Settings/SupportedFights.cs")
 assert "group.Info.SearchName.Contains" in fights and "mod.SearchName.Contains" in fights and "mod.DisplayName.Contains" in fights
 home=src("BossMod/UI/Settings/HomePage.cs")
+assert "Enumerable" not in src("BossMod/Localization/OfflineTraditionalDutyNames.cs")
 assert "M3CardStyle.Elevated" in home and "M3TextStyle.Heading" in home and "M3TextStyle.Body" in home
-assert "_navigate(feature.Page)" in home and "feature.Points.Skip(1)" in home
+assert "_navigate(feature.Page)" in home and "feature.Points[i]" in home
 print("PASS: 1,671 pinned Taiwan-client ID/name pairs; missing names explicitly marked; original/Chinese search, stable IDs and homepage routes preserved.")

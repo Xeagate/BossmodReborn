@@ -186,8 +186,8 @@ internal sealed class HomePage
         ImGui.Dummy(new(0f, M3.Space1));
         if (feature.Points.Length > 0)
             M3Text.Draw(Loc.T(feature.Points[0]), M3TextStyle.Body, true);
-        foreach (var point in feature.Points.Skip(1))
-            M3Text.Bullet(Loc.T(point), M3TextStyle.Muted, dot: accent);
+        for (var i = 1; i < feature.Points.Length; ++i)
+            M3Text.Bullet(Loc.T(feature.Points[i]), M3TextStyle.Muted, dot: accent);
 
         var height = ImGui.GetCursorPosY() - top;
         _featureHeights[index] = height;

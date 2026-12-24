@@ -196,8 +196,7 @@ public sealed partial class ModuleViewer
 
                     if (!_searchText.IsNullOrEmpty() && !group.Info.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
                         && !group.Info.SearchName.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
-                        && !EnsureModules(group).Any(mod => mod.DisplayName.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
-                            || mod.SearchName.Contains(_searchText, StringComparison.OrdinalIgnoreCase)))
+                        && !ModuleSearchMatches(group))
                     {
                         continue;
                     }
@@ -213,6 +212,15 @@ public sealed partial class ModuleViewer
             M3Widgets.EmptyState("##nofights", Loc.T("No fights to show"),
                 _searchText.Length > 0 ? Loc.F("Nothing matches \"{0}\" with the current filters.", _searchText) : Loc.T("Every expansion or content type is hidden by the filters."), FontAwesomeIcon.Filter);
         }
+    }
+
+    private bool ModuleSearchMatches(ModuleGroup group)
+    {
+        foreach (var mod in EnsureModules(group))
+            if (mod.DisplayName.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
+                || mod.SearchName.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
     }
 
     private void DrawMaterialGroup(int expansion, int category, ModuleGroup group, List<uint> moduleOIDs, float rowHeight, WorldState ws)
