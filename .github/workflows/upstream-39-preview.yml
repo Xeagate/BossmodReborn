@@ -30,7 +30,7 @@ jobs:
           traditional = load("Localization/zh-Hant.json")
           assert traditional.keys() == english.keys()
           changed = {k: v for k,v in traditional.items() if v != english[k]}
-          assert len(english) == 1746 and len(changed) == 1618
+          assert len(english) == 1825 and len(changed) == 1697
           for key, value in changed.items():
               assert isinstance(value, str) and value
               assert sorted(re.findall(r"\{(\d+(?:[^{}]*))\}", key)) == sorted(re.findall(r"\{(\d+(?:[^{}]*))\}", value)), key

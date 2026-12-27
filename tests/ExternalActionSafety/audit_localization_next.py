@@ -4,8 +4,11 @@ root=Path(__file__).resolve().parents[2]
 def src(p):return (root/p).read_text(encoding="utf-8-sig")
 en=json.loads(src("Localization/en.json")); zh=json.loads(src("Localization/zh-Hant.json"))
 assert set(en)==set(zh)
+# Fork-specific strings must survive upstream locale replacement.
+for key in ("Ice Crystal Silver Amethyst — Special Edition", "Classic teal", "Light edition", "Select special theme", "Switch between deep icy blue and silver-white surfaces for this theme.", "Confirm /xbmrai commands in chat", "Lists all configs; /xbmr cfg <config> <field> <value> changes a setting."):
+    assert key in zh and zh[key] != en[key], key
 unchanged={k for k in en if en[k]==zh[k]}
-assert len(en)==1746 and len(unchanged)==128,(len(en),len(unchanged))
+assert len(en)==1825 and len(unchanged)==128,(len(en),len(unchanged))
 assert all(isinstance(v,str) and v for v in zh.values())
 for k,v in zh.items():
     assert sorted(re.findall(r"\{\d+(?:[^{}]*)\}",k))==sorted(re.findall(r"\{\d+(?:[^{}]*)\}",v)),k
