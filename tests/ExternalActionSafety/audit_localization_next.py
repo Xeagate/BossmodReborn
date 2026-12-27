@@ -5,7 +5,7 @@ def src(p):return (root/p).read_text(encoding="utf-8-sig")
 en=json.loads(src("Localization/en.json")); zh=json.loads(src("Localization/zh-Hant.json"))
 assert set(en)==set(zh)
 unchanged={k for k in en if en[k]==zh[k]}
-assert len(en)==1691 and len(unchanged)==82,(len(en),len(unchanged))
+assert len(en)==1746 and len(unchanged)==128,(len(en),len(unchanged))
 assert all(isinstance(v,str) and v for v in zh.values())
 for k,v in zh.items():
     assert sorted(re.findall(r"\{\d+(?:[^{}]*)\}",k))==sorted(re.findall(r"\{\d+(?:[^{}]*)\}",v)),k
@@ -20,7 +20,7 @@ for p in (root/"BossMod/Modules").rglob("*.cs"):
             try: v=json.loads('"'+l+'"')
             except json.JSONDecodeError: continue
             if re.search(r"[A-Za-z]{3}",v): labels.add(v)
-assert len(labels)==401
+assert len(labels)==525
 assert not labels-set(zh),labels-set(zh)
 # Existing English service helper remains untouched; official language is verified from returned sheet.
 names=src("BossMod/Localization/OfficialTraditionalDisplayNames.cs")
@@ -65,7 +65,7 @@ assert "FontGlobalScale" not in fonts and "GlobalScale =" not in fonts
 identity=src("BossMod/Plugin/Plugin.cs")
 assert "IndependentIdentity.IsStock(plugin.InternalName)" in identity
 assert "plugin.IsLoaded" not in identity.split("private bool HasStock()",1)[1].split("private void EnsureIndependent",1)[0]
-print(f"PASS: {len(en)} matching locale keys, {len(en)-len(unchanged)} translated, 82 deliberate retained; {len(labels)} module metadata literals present; official-sheet/display identity, local font readiness and strict conflict guard.")
+print(f"PASS: {len(en)} matching locale keys, {len(en)-len(unchanged)} translated, 128 deliberate retained; {len(labels)} module metadata literals present; official-sheet/display identity, local font readiness and strict conflict guard.")
 
 # The CJK adaptation is a plugin-only presentation baseline; stored user values,
 # the Material seed, upstream appearance choices and global ImGui remain intact.

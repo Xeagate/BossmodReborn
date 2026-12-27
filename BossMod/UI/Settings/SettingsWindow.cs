@@ -1,7 +1,6 @@
 using BossMod.Autorotation;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
-using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using RebornMaterial;
 using System.IO;
@@ -31,8 +30,8 @@ internal sealed partial class SettingsWindow : RebornShellWindow
         MaximumSize = new(5000f, 5000f),
     };
 
-    private static M3WindowAction[] LocalizedWindowActions =>
-    [
+    private static M3WindowAction[] LocalizedWindowActions
+    => [
         new("##window_discord", FontAwesomeIcon.Comments, Loc.T("Join the Discord")),
         M3Support.KofiAction,
         new("##window_github", FontAwesomeIcon.CodeBranch, Loc.T("BossMod Reborn on GitHub")),
@@ -85,7 +84,7 @@ internal sealed partial class SettingsWindow : RebornShellWindow
         _root = config;
         _ws = ws;
         _home = new(replayDir, id => ShowPage(id));
-        _mv = new(plans, ws);
+        _mv = new(plans);
         _presets = new(presets, plans);
         _plansPage = new(plans, ws, _mv.DutyName);
         _mv.OpenPlans = info => OpenPlans(info.ModuleType);
@@ -118,7 +117,7 @@ internal sealed partial class SettingsWindow : RebornShellWindow
             parentNodes.Add(n);
         }
 
-        foreach (var info in BossModuleRegistry.RegisteredModules.Values)
+        foreach (var info in BossModuleRegistry.OrderedModules)
         {
             if (!info.HasPrePullHints)
             {
