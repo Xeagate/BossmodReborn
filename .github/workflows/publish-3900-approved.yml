@@ -1,0 +1,144 @@
+name: Publish Xaiver B.M.R 7.5.8.3900
+on:
+  push:
+    branches:
+      - release/independent-bmr-7.5.8.3900
+permissions:
+  contents: read
+jobs:
+  Validate:
+    if: github.repository == 'Xeagate/BossmodReborn' && github.ref == 'refs/heads/release/independent-bmr-7.5.8.3900' && github.event.created
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 3d0f3531f9f89eb1348ccedd02668675c9efa63c
+          persist-credentials: false
+      - name: Verify exact approved source
+        run: |
+          test "$(git rev-parse HEAD)" = 3d0f3531f9f89eb1348ccedd02668675c9efa63c
+          test "$(git rev-parse 'HEAD^{tree}')" = 19ef4140469e1dcba4160e7149858986892cab66
+      - name: Verify the exact approved Windows CI artifact provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/Xeagate/BossmodReborn/actions/runs/52042230410 --jq '[.head_sha,.conclusion] | @tsv' | grep -Fx $'3d0f3531f9f89eb1348ccedd02668675c9efa63c\tsuccess'
+          gh api repos/Xeagate/BossmodReborn/actions/artifacts/17949051514 --jq '[.id,.workflow_run.head_sha,.digest] | @tsv' | grep -Fx $'17949051514\t3d0f3531f9f89eb1348ccedd02668675c9efa63c\tsha256:834eba7352a5fe9bb3e4db028695a3f4a9ec963e5a4926af4d94e2f18d2973b0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Xaiver-BMR-7.5.8.3900-upstream-39-DEV-TEST-NOT-A-RELEASE
+          run-id: 52042230410
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify exact approved Windows package contents and prepare formal asset without rebuilding
+        shell: python
+        run: |
+          import hashlib,json,zipfile,shutil
+          from pathlib import Path
+          candidate=Path("candidate/XaiverBossModReborn-7.5.8.3900-upstream-39-DEV-TEST-NOT-A-RELEASE.zip")
+          data=candidate.read_bytes()
+          digest=hashlib.sha256(data).hexdigest()
+          assert digest=="1777fc889f976f9caed0c3440b0a0b4d3e88cf6aa72314c885d02d793abef0aa"
+          with zipfile.ZipFile(candidate) as z:
+              assert z.testzip() is None
+              assert {"XaiverBossModReborn.dll","XaiverBossModReborn.json","RebornMaterial.dll","RebornPresets.json","LICENSE","THIRD_PARTY_NOTICES.md"} <= set(z.namelist())
+              assert "BossModReborn.json" not in z.namelist() and "BossModReborn.dll" not in z.namelist()
+              m=json.loads(z.read("XaiverBossModReborn.json").decode("utf-8-sig"))
+              assert (m["Name"],m["InternalName"],m["AssemblyVersion"],m["DalamudApiLevel"],m["Author"]) == ("Xaiver B.M.R","XaiverBossModReborn","7.5.8.3900",15,"The Combat Reborn Team")
+              original=json.loads(Path("BossMod/XaiverBossModReborn.json").read_text())
+              assert m["IconUrl"]==original["IconUrl"] and "繁體中文" in m["Description"]
+              icon=Path("BossMod/UI/Images/XiaoyeIcon.png").read_bytes()
+              assert hashlib.sha256(icon).hexdigest()=="b8d9361163b52ddc92d8e53101815fb727b3000ea4907742b9c88b7a95fac5cf"
+              assert z.read("icon.png")==icon and m["IconUrl"]=="https://raw.githubusercontent.com/Xeagate/BossmodReborn/plugin-dist/packages/7.5.8.3900/icon.png"
+              assert b"BSD 3-Clause License" in z.read("LICENSE")
+              assert z.read("LICENSE").replace(b"\r\n",b"\n")==Path("LICENSE").read_bytes().replace(b"\r\n",b"\n")
+              raw=z.read("XaiverBossModReborn.dll")
+              assert hashlib.sha256(raw).hexdigest()=="daec2a1f08755430d5cbe2a4c5fd98653f8df6feedb15b63d03f390ff8a06bc7"
+              assert b"MIT License" in z.read("THIRD_PARTY_NOTICES.md")
+              assert z.read("THIRD_PARTY_NOTICES.md").replace(b"\r\n",b"\n")==Path("THIRD_PARTY_NOTICES.md").read_bytes().replace(b"\r\n",b"\n")
+              assert b"BossMod.RebornUI.Images.XiaoyeIcon.png" in raw and icon in raw
+              assert "Xaiver B.M.R".encode("utf-16-le") in raw
+              assert "Xaiver BossMod Reborn 小夜版".encode("utf-16-le") not in raw
+              assert hashlib.sha256(z.read("RebornMaterial.dll")).hexdigest()=="54ac0b70732587919c443cd233b44ff0ee4eaecaa27c450baf05e60b2c054ad4"
+              locale=Path("Localization/zh-Hant.json").read_bytes()
+              assert locale in raw or locale.replace(b"\n",b"\r\n") in raw
+              duties=Path("Localization/SupportedDuties.zh-Hant.json").read_bytes()
+              assert b"BossMod.Localization.SupportedDuties.zh-Hant.json" in raw
+              assert duties in raw or duties.replace(b"\n",b"\r\n") in raw
+              assert "Draw.ReferenceV1".encode("utf-16-le") in raw
+              assert "Provider.Identity".encode("utf-16-le") in raw and "XaiverBossModReborn.".encode("utf-16-le") in raw
+          out=Path("release")
+          out.mkdir()
+          shutil.copyfile(candidate,out/"XaiverBossModReborn.zip")
+          (out/"SHA256.txt").write_text(digest+"  XaiverBossModReborn.zip\n",encoding="ascii")
+          print("Approved unchanged release package SHA256",digest,"size",len(data))
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xaiver-bmr-7.5.8.3900-verified-release
+          path: release/*
+          if-no-files-found: error
+          retention-days: 7
+  Publish:
+    needs: Validate
+    if: github.repository == 'Xeagate/BossmodReborn' && github.ref == 'refs/heads/release/independent-bmr-7.5.8.3900' && github.event.created
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: xaiver-bmr-7.5.8.3900-verified-release
+          path: release
+      - name: Recheck immutable asset checksum
+        working-directory: release
+        run: sha256sum --check SHA256.txt
+      - name: Release exact approved source and package on new unique tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base="https://api.github.com/repos/Xeagate/BossmodReborn"
+          test "$(curl --silent --show-error --header "Authorization: Bearer $GH_TOKEN" --output /dev/null --write-out '%{http_code}' "$base/git/ref/tags/xaiver-bmr-7.5.8.3900")" = 404
+          test "$(curl --silent --show-error --header "Authorization: Bearer $GH_TOKEN" --output /dev/null --write-out '%{http_code}' "$base/releases/tags/xaiver-bmr-7.5.8.3900")" = 404
+          cat > release-notes.md <<'NOTES'
+          Xaiver B.M.R 7.5.8.3900 — BossMod Reborn 上游 7.5.8.39 繁體中文獨立修訂 00。
+          同步上游 7.5.8.39 的機制、介面與完整性檢查更新；保留獨立版衝突防護，保留 Xaiver B.M.R 名稱、繁中語系、台服副本名稱、特別版配色、字型、設定、內部身分、相容介面、原作者與 BSD 3-Clause 授權。不得與原版 BMR 同時安裝。
+          Windows API15 正式候選、245 項核心及 15 項 Draw 檢查已通過；未進行實機遊戲驗證。
+          NOTES
+          gh release create xaiver-bmr-7.5.8.3900 release/XaiverBossModReborn.zip release/SHA256.txt \
+            --repo Xeagate/BossmodReborn --target 3d0f3531f9f89eb1348ccedd02668675c9efa63c \
+            --title 'Xaiver B.M.R 7.5.8.3900｜繁體中文版' --notes-file release-notes.md --latest=false
+  VerifyPublicAsset:
+    needs: Publish
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify exact tag and public release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/Xeagate/BossmodReborn/git/ref/tags/xaiver-bmr-7.5.8.3900 --jq '.object.sha' | grep -Fx '3d0f3531f9f89eb1348ccedd02668675c9efa63c'
+          curl -fL --retry 2 'https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3900/XaiverBossModReborn.zip' -o XaiverBossModReborn.zip
+          curl -fL --retry 2 'https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3900/SHA256.txt' -o SHA256.txt
+          sha256sum --check SHA256.txt
+          test "$(sha256sum XaiverBossModReborn.zip | cut -d' ' -f1)" = 1777fc889f976f9caed0c3440b0a0b4d3e88cf6aa72314c885d02d793abef0aa
+          python - <<'PY'
+          import json,zipfile,hashlib,struct
+          with zipfile.ZipFile("XaiverBossModReborn.zip") as pkg:
+              assert pkg.testzip() is None
+              m=json.loads(pkg.read("XaiverBossModReborn.json").decode("utf-8-sig"))
+              assert (m["Name"],m["InternalName"],m["AssemblyVersion"],m["DalamudApiLevel"],m["Author"])==("Xaiver B.M.R","XaiverBossModReborn","7.5.8.3900",15,"The Combat Reborn Team")
+              assert "BossModReborn.dll" not in pkg.namelist()
+              assert b"BSD 3-Clause License" in pkg.read("LICENSE")
+              icon=pkg.read("icon.png")
+              assert hashlib.sha256(icon).hexdigest()=="b8d9361163b52ddc92d8e53101815fb727b3000ea4907742b9c88b7a95fac5cf"
+              assert icon[:8]==b"\x89PNG\r\n\x1a\n" and struct.unpack(">II",icon[16:24])==(256,256) and icon[24:26]==bytes([8,3])
+              assert m["IconUrl"]=="https://raw.githubusercontent.com/Xeagate/BossmodReborn/plugin-dist/packages/7.5.8.3900/icon.png"
+              assert icon in pkg.read("XaiverBossModReborn.dll")
+          print("Actual public ZIP and checksum verified.")
+          PY
+
