@@ -50,7 +50,8 @@ fonts=src("BossMod/UI/StableChineseFonts.cs")
 assert "_warmup.FailOpen()" in fonts
 manifest=json.loads(src("BossMod/XaiverBossModReborn.json"))
 assert manifest["Name"]=="Xaiver B.M.R" and manifest["InternalName"]=="XaiverBossModReborn"
-assert manifest["Author"]=="The Combat Reborn Team" and "繁體中文" in manifest["Description"]
+assert manifest["Author"]=="Xaiver｜小夜維護" and "繁體中文" in manifest["Description"]
+assert "原作：The Combat Reborn Team" in manifest["Description"] and "BSD 3-Clause" in manifest["Description"]
 ui=src("BossMod/UI/MaterialUI.cs")
 assert "M3Fonts.GetDefaultFont(scale)" in fonts and "M3Fonts.GetFont(role * scale * dpi)" in fonts
 assert "FindGlyphNoFallback" in fonts and "font.FontSize - expectedPixelSize" in fonts

@@ -11,8 +11,13 @@ for path in ["manifest.json", "BossMod/XaiverBossModReborn.json"]:
     m = json.loads(src(path))
     assert m["InternalName"] == "XaiverBossModReborn"
     assert m["DalamudApiLevel"] == 15
-    assert m["Author"] == "The Combat Reborn Team"
+    assert m["Author"] == "Xaiver｜小夜維護"
+    assert "原作：The Combat Reborn Team" in m["Description"]
+    assert "BSD 3-Clause" in m["Description"] and "不可與原版同時安裝" in m["Description"]
 assert not (R / "BossMod/BossModReborn.json").exists()
+assert "Copyright (c) The Combat Reborn Team" in src("THIRD_PARTY_NOTICES.md")
+assert "Copyright (c) 2022-2024, Andrew Gilewsky" in src("LICENSE")
+assert "BSD 3-Clause License" in src("LICENSE")
 csproj = src("BossMod/BossModReborn.csproj")
 assert "<AssemblyName>XaiverBossModReborn</AssemblyName>" in csproj
 assert "<RootNamespace>BossModReborn</RootNamespace>" in csproj
