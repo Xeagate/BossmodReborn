@@ -11,7 +11,7 @@ for path in ["manifest.json", "BossMod/XaiverBossModReborn.json"]:
     m = json.loads(src(path))
     assert m["InternalName"] == "XaiverBossModReborn"
     assert m["DalamudApiLevel"] == 15
-    assert m["Author"] == "Xaiver｜小夜維護"
+    assert m["Author"] == "Xaiver｜Maintained by Xiaoye"
     assert "原作：The Combat Reborn Team" in m["Description"]
     assert "BSD 3-Clause" in m["Description"] and "不可與原版同時安裝" in m["Description"]
 assert not (R / "BossMod/BossModReborn.json").exists()
