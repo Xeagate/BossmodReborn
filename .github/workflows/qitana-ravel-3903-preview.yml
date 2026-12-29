@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - preview/state-overlay-3903
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
