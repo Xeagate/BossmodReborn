@@ -1,8 +1,9 @@
-name: Validate BMR 7.5.8.3902 maintainer metadata candidate
+name: Validate BMR 7.5.8.3903 Qitana Ravel and Traditional Chinese mechanism overlay candidate
 on:
   push:
     branches:
-      - preview/maintenance-author-3902
+      - preview/state-overlay-3903
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -48,9 +49,13 @@ jobs:
       - name: Build isolated Windows API15 candidate
         run: >
           dotnet build --no-restore -c Release BossMod/BossModReborn.csproj
-          -p:AssemblyVersion=7.5.8.3902 -p:FileVersion=7.5.8.3902
-          -p:PackageVersion=7.5.8.3902 -p:InformationalVersion=7.5.8.3902-maintenance-author-preview
+          -p:AssemblyVersion=7.5.8.3903 -p:FileVersion=7.5.8.3903
+          -p:PackageVersion=7.5.8.3903 -p:InformationalVersion=7.5.8.3903-state-overlay-preview
           --output .\build
+      - name: Verify Qitana Ravel pillar prediction regression
+        run: dotnet run --project tests/QitanaRavel/QitanaRavel.Tests.csproj -c Release
+      - name: Verify translated mechanism overlay and live language refresh
+        run: dotnet run --project tests/StateOverlay/StateOverlay.Tests.csproj -c Release
       - name: Verify read-only UCoB reference provider
         run: dotnet run --project tests/DrawReference/DrawReference.Tests.csproj -c Release
       - name: Verify actor scope, gaze gates, action veto and owned movement lease
@@ -72,7 +77,7 @@ jobs:
         run: |
           $dll = Join-Path $pwd 'build/XaiverBossModReborn.dll'
           $version = [System.Reflection.AssemblyName]::GetAssemblyName($dll).Version.ToString()
-          if ($version -ne '7.5.8.3902') { throw "Unexpected assembly version: $version" }
+          if ($version -ne '7.5.8.3903') { throw "Unexpected assembly version: $version" }
           Write-Host "Built assembly version: $version"
       - name: Verify generated manifest and isolated dev-test archive (not a release)
         shell: python
@@ -98,12 +103,13 @@ jobs:
           assert hashlib.sha256(icon).hexdigest() == "b8d9361163b52ddc92d8e53101815fb727b3000ea4907742b9c88b7a95fac5cf"
           assert actual_manifest["IconUrl"] == manifest["IconUrl"] == "https://raw.githubusercontent.com/Xeagate/BossmodReborn/plugin-dist/packages/7.5.8.3900/icon.png"
           assert actual_manifest["DalamudApiLevel"] == 15
-          assert actual_manifest["AssemblyVersion"] == "7.5.8.3902", actual_manifest.get("AssemblyVersion")
-          print("Generated manifest: internal name XaiverBossModReborn, API15, AssemblyVersion 7.5.8.3902")
+          assert actual_manifest["AssemblyVersion"] == "7.5.8.3903", actual_manifest.get("AssemblyVersion")
+          print("Generated manifest: internal name XaiverBossModReborn, API15, AssemblyVersion 7.5.8.3903")
           dll = Path("build/XaiverBossModReborn.dll")
           raw = dll.read_bytes()
           assert b"BossMod.RebornUI.Images.XiaoyeIcon.png" in raw and icon in raw
           assert b"BossMod.Localization.zh-Hant.json" in raw
+          assert b"BossMod.Localization.StateOverlay.zh-Hant.json" in raw
           assert b"BossMod.Localization.SupportedDuties.zh-Hant.json" in raw
           duty_data = Path("Localization/SupportedDuties.zh-Hant.json").read_bytes()
           assert duty_data in raw or duty_data.replace(b"\n",b"\r\n") in raw or duty_data.replace(b"\r\n",b"\n") in raw
@@ -118,7 +124,7 @@ jobs:
           required = ["XaiverBossModReborn.dll","RebornMaterial.dll","RebornPresets.json"]
           out = Path("ci-artifacts")
           out.mkdir()
-          package = out / "XaiverBossModReborn-7.5.8.3902-maintenance-author-DEV-TEST-NOT-A-RELEASE.zip"
+          package = out / "XaiverBossModReborn-7.5.8.3903-qitana-ravel-DEV-TEST-NOT-A-RELEASE.zip"
           with zipfile.ZipFile(package,"w",zipfile.ZIP_DEFLATED) as z:
               for name in required:
                   z.write(Path("build") / name, name)
@@ -133,7 +139,7 @@ jobs:
               assert z.testzip() is None
               assert z.read("XaiverBossModReborn.dll") == raw
               built = json.loads(z.read("XaiverBossModReborn.json").decode("utf-8-sig"))
-              assert built["DalamudApiLevel"] == 15 and built["AssemblyVersion"] == "7.5.8.3902"
+              assert built["DalamudApiLevel"] == 15 and built["AssemblyVersion"] == "7.5.8.3903"
               assert built["Author"] == "Xaiver｜Maintained by Xiaoye" and "原作：The Combat Reborn Team" in built["Description"]
               assert z.read("LICENSE") == Path("LICENSE").read_bytes()
               assert z.read("THIRD_PARTY_NOTICES.md") == Path("THIRD_PARTY_NOTICES.md").read_bytes()
@@ -142,7 +148,7 @@ jobs:
           print("Candidate archive SHA256",hashlib.sha256(package.read_bytes()).hexdigest())
       - uses: actions/upload-artifact@v4
         with:
-          name: Xaiver-BMR-7.5.8.3902-maintenance-author-DEV-TEST-NOT-A-RELEASE
+          name: Xaiver-BMR-7.5.8.3903-qitana-ravel-DEV-TEST-NOT-A-RELEASE
           path: ci-artifacts/*
           if-no-files-found: error
           retention-days: 7
