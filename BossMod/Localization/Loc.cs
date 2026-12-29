@@ -174,7 +174,7 @@ internal static class Loc
 
         if (Script(Current) is { } script && _table != null)
         {
-            sets.Add(new(script, string.Concat(_table.Values) + string.Concat(_stateOverlayTable?.Values.AsEnumerable() ?? []) + OfficialTraditionalDisplayNames.CollectGlyphText()));
+            sets.Add(new(script, string.Concat(_table.Values) + (_stateOverlayTable != null ? string.Concat(_stateOverlayTable.Values) : string.Empty) + OfficialTraditionalDisplayNames.CollectGlyphText()));
         }
         M3Fonts.SetExtraGlyphs(sets);
     }
