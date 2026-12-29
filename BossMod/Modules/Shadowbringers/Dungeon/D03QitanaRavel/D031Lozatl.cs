@@ -31,16 +31,30 @@ sealed class RonkanLight(BossModule module) : Components.GenericAOEs(module)
     private readonly AOEShapeRect rect = new(60f, 20f);
     private AOEInstance[] _aoe = [];
 
-    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor) => _aoe;
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        // Fail closed on a missed impact event; never retain a stale half-arena prediction.
+        if (_aoe.Length != 0 && WorldState.CurrentTime > _aoe[0].Activation.AddSeconds(1.5))
+            _aoe = [];
+        return _aoe;
+    }
 
     public override void OnActorEAnim(Actor actor, uint state)
     {
-        if (state == 0x00040008u)
-        {
-            var rot = actor.Position.X == 10f ? 90f.Degrees() : -90f.Degrees();
-            var pos = D031Lozatl.ArenaCenter;
-            _aoe = [new(rect, D031Lozatl.ArenaCenter, rot, WorldState.FutureTime(8d), shapeDistance: rect.Distance(pos, rot))];
-        }
+        if (state != 0x00040008u)
+            return;
+
+        var pos = D031Lozatl.ArenaCenter;
+        var dx = actor.Position.X - pos.X;
+        var dz = actor.Position.Z - pos.Z;
+        // Pillars are on either side of the arena; exact X == 10 rejects offset east pillars.
+        // Ignore unresolved actors and unrelated gate animations near the center or outside the arena.
+        if (actor.OID == 0 || !float.IsFinite(dx) || !float.IsFinite(dz) ||
+            MathF.Abs(dx) < 5f || MathF.Abs(dx) > 25f || MathF.Abs(dz) > 25f)
+            return;
+
+        var rot = dx > 0f ? 90f.Degrees() : -90f.Degrees();
+        _aoe = [new(rect, pos, rot, WorldState.FutureTime(8d), shapeDistance: rect.Distance(pos, rot))];
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)

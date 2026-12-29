@@ -38,6 +38,7 @@ public enum UILanguage
 internal static class Loc
 {
     private static Dictionary<string, string>? _table;
+    private static Dictionary<string, string>? _stateOverlayTable;
     private static UILanguage? _setting;
     private static string? _dalamudLanguage;
     private static readonly Dictionary<string[], string[]> _arrays = [];
@@ -54,6 +55,15 @@ internal static class Loc
     {
         if (Current == UILanguage.ChineseTraditional && OfficialTraditionalDisplayNames.MetadataLabel(text) is { } official) return official;
         return _table is { } table && table.TryGetValue(text, out var translated) ? translated : text;
+    }
+
+    // Only the mechanism overlay uses the extra reviewed state labels.
+    public static string StateT(string text) => _stateOverlayTable?.GetValueOrDefault(text) ?? T(text);
+
+    public static string StateF(string format, params object?[] args)
+    {
+        try { return string.Format(CultureInfo.CurrentCulture, StateT(format), args); }
+        catch (FormatException) { return string.Format(CultureInfo.CurrentCulture, format, args); }
     }
 
     public static string F(string format, params object?[] args)
@@ -99,6 +109,7 @@ internal static class Loc
         _dalamudLanguage = dalamudLanguage;
         Current = setting == UILanguage.Auto ? FromDalamud(dalamudLanguage) : setting;
         _table = Load(Code(Current));
+        _stateOverlayTable = Current == UILanguage.ChineseTraditional ? Load("StateOverlay.zh-Hant") : null;
         _arrays.Clear();
         ++Version;
         M3Localization.SetTranslator(_table == null ? null : static text => T(text));
@@ -108,6 +119,7 @@ internal static class Loc
     public static void Reset()
     {
         _table = null;
+        _stateOverlayTable = null;
         _arrays.Clear();
         _setting = null;
         _dalamudLanguage = null;
@@ -162,7 +174,7 @@ internal static class Loc
 
         if (Script(Current) is { } script && _table != null)
         {
-            sets.Add(new(script, string.Concat(_table.Values) + OfficialTraditionalDisplayNames.CollectGlyphText()));
+            sets.Add(new(script, string.Concat(_table.Values) + string.Concat(_stateOverlayTable?.Values.AsEnumerable() ?? []) + OfficialTraditionalDisplayNames.CollectGlyphText()));
         }
         M3Fonts.SetExtraGlyphs(sets);
     }

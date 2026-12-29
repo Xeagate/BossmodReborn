@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../BossMod/Encounters/StateMachine.cs" Link="StateMachine.cs" />
+    <None Include="../../Localization/StateOverlay.zh-Hant.json" Link="StateOverlay.zh-Hant.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
