@@ -35,3 +35,5 @@ RebornMaterial: https://github.com/LTS-FFXIV/RebornMaterial
 Copyright (c) The Combat Reborn Team
 
 Licensed under the GNU Lesser General Public License, version 3 or any later version: https://www.gnu.org/licenses/lgpl-3.0.html
+
+The Xaiver typography candidate uses a minimally modified, separately replaceable RebornMaterial 7.5.8.29 assembly, exact upstream commit 52af22ac94c40deb6e529baead5682cc87af991a. Complete corresponding library source (including the modified app-bar supporting-font role), copyright notice, replacement instructions and LGPL/GPL license texts are supplied in RebornMaterial-source/ inside the plugin ZIP. The BMR source remains under its existing license.
