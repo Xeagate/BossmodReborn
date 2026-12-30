@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+var points = new[] { new WPos(4, 11), new WPos(15, 22), new WPos(-7, -5) };
+var module = new BossModule(new ViperPoisonVoidzone());
+var actor = new Actor();
+int checks = 0;
+var failures = new List<string>();
+void Check(bool ok, string label) {
+    if (!ok) failures.Add(label);
+    checks++;
+}
+foreach (var comp in new Components.SimpleKnockbacks[] { new Inhale(module), new HeavingBreath(module) }) {
+    foreach (int n in new[] {0,1,2,3}) {
+        module.Poison.Aoes = points.Take(n).Select(p => new Aoe(p)).ToArray();
+        foreach (bool cast in new[] {false,true}) {
+            comp.Casters.Clear();
+            if (cast) comp.Casters.Add(new Cast(123.5));
+            var hints = new AIHints();
+            comp.AddAIHints(0, actor, default, hints);
+            Check(hints.Zones.Count == (cast && n > 0 ? 1 : 0), $"{comp.GetType().Name} n={n} cast={cast} zone count");
+            if (cast && n > 0) {
+                var (shape, when) = hints.Zones.Single();
+                Check(when == 123.5, "original deadline");
+                var rects = ((SDUnion)shape).Shapes.Cast<SDRect>().ToArray();
+                Check(rects.Length == n, "each circle contributes a rectangle");
+                Check(rects.Select(x=>x.Origin).SequenceEqual(points.Take(n)), $"{comp.GetType().Name} all distinct circles included");
+                Check(rects.All(x => x.Length == 40 && x.HalfWidth == 6), "original rectangle size");
+            }
+            foreach (var p in points.Take(n))
+                Check(comp.DestinationUnsafe(0,actor,p), "destination remains checked for every circle");
+            Check(!comp.DestinationUnsafe(0,actor,new(999,999)), "unrelated destination not blocked");
+        }
+    }
+}
+foreach (var f in failures) Console.WriteLine("FAIL " + f);
+Console.WriteLine($"{checks} source-linked synthetic regression checks, {failures.Count} failures");
+if (failures.Count != 0) Environment.ExitCode=1;
+
+public enum AID { Inhale = 17168, HeavingBreath = 15520 }
+public enum Kind { TowardsOrigin, DirForward }
+public readonly record struct WPos(float X, float Z);
+public readonly record struct WDir(float X, float Z);
+public readonly record struct Angle(float Value);
+public class Actor { public Angle Rotation => new(0.5f); }
+public readonly record struct Aoe(WPos Origin) { public bool Check(WPos p) => p == Origin; }
+public readonly record struct Cast(double Activation);
+public class ViperPoisonVoidzone {
+    public Aoe[] Aoes = [];
+    public ReadOnlySpan<Aoe> ActiveAOEs(int slot, Actor actor) => Aoes;
+}
+public class BossModule(ViperPoisonVoidzone poison) {
+    public ViperPoisonVoidzone Poison => poison;
+    public Actor PrimaryActor { get; } = new();
+    public T? FindComponent<T>() where T: class => Poison as T;
+}
+public static class PartyRolesConfig { public enum Assignment { None } }
+public abstract record ShapeDistance;
+public sealed record SDRect(WPos Origin, object Direction, float Length, float Back, float HalfWidth): ShapeDistance;
+public sealed record SDUnion(ShapeDistance[] Shapes): ShapeDistance;
+public class AIHints {
+    public List<(ShapeDistance Shape, double When)> Zones = [];
+    public void AddForbiddenZone(ShapeDistance shape, double when) => Zones.Add((shape, when));
+}
+public static class ListExtensions { public static T Ref<T>(this List<T> list,int index) => list[index]; }
+public static class Components {
+    public class SimpleKnockbacks(BossModule module, uint aid, float distance, Kind kind, bool stopAtWall=false) {
+        protected BossModule Module => module;
+        public List<Cast> Casters = [];
+        public virtual void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints) {}
+        public virtual bool DestinationUnsafe(int slot, Actor actor, WPos pos) => false;
+    }
+}

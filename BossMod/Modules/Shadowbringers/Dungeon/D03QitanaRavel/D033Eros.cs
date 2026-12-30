@@ -107,7 +107,7 @@ class Inhale(BossModule module) : Components.SimpleKnockbacks(module, (uint)AID.
             var forbidden = new ShapeDistance[len];
             for (var i = 0; i < len; ++i)
             {
-                ref readonly var aoe = ref aoes[0];
+                ref readonly var aoe = ref aoes[i];
                 forbidden[i] = new SDRect(aoe.Origin, Module.PrimaryActor.Rotation, 40f, default, 6f);
             }
             if (forbidden.Length != 0)
@@ -146,7 +146,7 @@ class HeavingBreath(BossModule module) : Components.SimpleKnockbacks(module, (ui
             var forbidden = new ShapeDistance[len];
             for (var i = 0; i < len; ++i)
             {
-                ref readonly var aoe = ref aoes[0];
+                ref readonly var aoe = ref aoes[i];
                 forbidden[i] = new SDRect(aoe.Origin, new WDir(default, 1f), 40f, 40f, 6f);
             }
             if (forbidden.Length != 0)
