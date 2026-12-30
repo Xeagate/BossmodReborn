@@ -276,18 +276,35 @@ Check(false, fontGate.CanDraw, "DPI changes legitimately rewarm");
 fontGate.Observe(false, 5209);
 Check(false, fontGate.CanDraw, "bounded timeout not early");
 fontGate.Observe(false, 5210);
-Check(true, fontGate.CanDraw, "bounded fallback preserves settings accessibility");
+Check(false, fontGate.CanDraw, "timeout keeps unstable M3 content offscreen");
+Check(true, fontGate.TimedOut, "recovery panel available");
+fontGate.AllowManualFallback();
+Check(true, fontGate.CanDraw, "explicit temporary fallback preserves accessibility");
 Check(true, fontGate.TimedOut, "timeout distinguished from exact readiness");
 fontGate.Begin(2, 17, 1, 1.25f, 5300);
 Check(false, fontGate.CanDraw, "language generation changes rewarm");
 fontGate.Reset();
 Check(false, fontGate.CanDraw, "font atlas reset not ready");
-fontGate.FailOpen();
-Check(true, fontGate.CanDraw, "failed font preparation does not lock settings");
+fontGate.MarkFailure();
+Check(false, fontGate.CanDraw, "failed font preparation does not automatically show resizing content");
+fontGate.AllowManualFallback();
+Check(true, fontGate.CanDraw, "explicit recovery remains available");
 Check(false, fontGate.Stable, "failed preparation is not exact font readiness");
 Check(17, ChineseFontWarmup.PixelKey(16.8f), "M3 size rounding");
 Check(1, ChineseFontWarmup.PixelKey(float.NaN), "invalid pixel size safe");
 Check(256, ChineseFontWarmup.PixelKey(1000), "size clamped to library limit");
+Check(21f, ChineseFontWarmup.RolePx(19f, 21f/19f), "effective role size excludes additional DPI");
+var warm = new ChineseFontWarmup();
+warm.Begin(1,17,1.1f,1.5f,0);warm.Observe(true,1);warm.Observe(true,2);
+Check(true,warm.Stable,"correct role keys initially ready");warm.Observe(false,3);
+Check(false,warm.CanDraw,"lost atlas role never rendered at nearest size");
+warm.Observe(true,4);warm.Observe(true,5);Check(true,warm.Stable,"new atlas generation ready after two exact frames");
+foreach(var scale in new[]{.75f,1f,1.25f,1.4f,2f})
+{
+    var effective=scale*BossMod.RebornUI.CjkLayoutProfile.TextFactor;
+    var title=ChineseFontWarmup.PixelKey(19*effective);var detail=ChineseFontWarmup.PixelKey(13.3f*effective);
+    Check(true,detail/(float)title is >=.65f and <=.75f,"home description role about 70% of title");
+}
 Console.WriteLine($"Passed {count} combined checks including Chinese font readiness/timeout/size invariants.");
 
 

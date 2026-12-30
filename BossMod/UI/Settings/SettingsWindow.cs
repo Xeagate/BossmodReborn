@@ -313,7 +313,7 @@ internal sealed partial class SettingsWindow : RebornShellWindow
 
     private void DrawAppearancePage(InterfaceConfig config)
     {
-        using (M3Card.Begin("appearance_theme", Loc.T("Theme"), FontAwesomeIcon.Palette,
+        using (CjkDescriptionTypography.Card("appearance_theme", Loc.T("Theme"), FontAwesomeIcon.Palette,
             subtitle: Loc.T("Applies to every BossMod Reborn window.")))
         {
             var language = (int)config.Language;
@@ -437,7 +437,7 @@ internal sealed partial class SettingsWindow : RebornShellWindow
             }
         }
 
-        using (M3Card.Begin("appearance_window", Loc.T("Window"), FontAwesomeIcon.WindowMaximize, M3.Scheme.Secondary,
+        using (CjkDescriptionTypography.Card("appearance_window", Loc.T("Window"), FontAwesomeIcon.WindowMaximize, M3.Scheme.Secondary,
             subtitle: Loc.T("Also available from the window options menu in the top-right bar.")))
         {
             var pinned = IsPinned;

@@ -304,7 +304,7 @@ public sealed class PlanEditorWindow : RebornPanelWindow
         {
             DrawPlanSettings();
         }
-        using (var card = M3Card.Begin("phases", Loc.T("Phases"), FontAwesomeIcon.ListOl, M3.Scheme.Tertiary, subtitle: Loc.T("Expected length of each phase, and which mechanic order to show")))
+        using (var card = CjkDescriptionTypography.Card("phases", Loc.T("Phases"), FontAwesomeIcon.ListOl, M3.Scheme.Tertiary, subtitle: Loc.T("Expected length of each phase, and which mechanic order to show")))
         {
             DrawPhases();
         }

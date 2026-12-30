@@ -1,0 +1,59 @@
+name: BMR font and LGPL app bar isolated preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [candidate/xiaoye-bmr-font-appbar-20261230]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Download API15 SDK
+        run: |
+          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
+          Expand-Archive -Force latest.zip -DestinationPath "$env:AppData\XIVLauncher\addon\Hooks\dev"
+      - name: Build exact separate LGPL source
+        run: |
+          $actual = (Get-FileHash third-party\RebornMaterial\source.zip -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne '78e61f38b8b0e3fcd39ec8fcb99ad8c84ef72de2988b973a71aafbce2cc4b4c4') { throw "Source SHA mismatch" }
+          Expand-Archive third-party\RebornMaterial\source.zip -DestinationPath "$env:RUNNER_TEMP\lgpl"
+          $source = "$env:RUNNER_TEMP\lgpl\RebornMaterial-7.5.8.29-Xaiver-font-source\RebornMaterial"
+          dotnet build "$source\RebornMaterial.csproj" -c Release -p:Version=7.5.8.29
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dll = "$source\bin\Release\RebornMaterial.dll"
+          if (!(Test-Path $dll)) { throw "Library build absent" }
+          "XAIVER_FONT_DLL=$dll" >> $env:GITHUB_ENV
+      - name: Regression and source audit
+        run: |
+          dotnet run --project tests/ExternalActionSafety/ExternalActionSafety.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/ExternalActionSafety/audit_localization_next.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build BMR with verified library
+        run: |
+          dotnet build BossMod/BossModReborn.csproj -c Release -p:XaiverRebornMaterialDll="$env:XAIVER_FONT_DLL" -p:AssemblyVersion=7.5.8.3903 -p:FileVersion=7.5.8.3903 -o build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $linked = (Get-FileHash build\RebornMaterial.dll).Hash
+          if ($linked -ne (Get-FileHash "$env:XAIVER_FONT_DLL").Hash) { throw "Packaged dependency mismatch" }
+      - name: Package developer preview and corresponding source
+        shell: pwsh
+        run: |
+          New-Item -Type Directory -Force preview | Out-Null
+          Copy-Item build\XaiverBossModReborn.dll,build\XaiverBossModReborn.json,build\RebornMaterial.dll,build\RebornPresets.json preview
+          Copy-Item LICENSE,THIRD_PARTY_NOTICES.md preview
+          Copy-Item BossMod\UI\Images\XiaoyeIcon.png preview\icon.png
+          New-Item -Type Directory -Force preview\RebornMaterial-source | Out-Null
+          Copy-Item third-party\RebornMaterial\* preview\RebornMaterial-source
+          Compress-Archive -Path preview\* -DestinationPath XaiverBMR-3903-font-DEV-TEST-NOT-A-RELEASE.zip
+          Get-FileHash XaiverBMR-3903-font-DEV-TEST-NOT-A-RELEASE.zip -Algorithm SHA256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BMR-font-DEV-TEST-NOT-A-RELEASE
+          path: XaiverBMR-3903-font-DEV-TEST-NOT-A-RELEASE.zip

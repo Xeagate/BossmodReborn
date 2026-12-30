@@ -40,7 +40,7 @@ internal sealed partial class SettingsWindow
 
     private static void DrawCommandCard(string id, string title, FontAwesomeIcon icon, string prefix, (string, string)[] commands, int index)
     {
-        using var card = M3Card.Begin(id, title, icon, M3.AccentFor(index), subtitle: Loc.F("Start with {0}", prefix));
+        using var card = CjkDescriptionTypography.Card(id, title, icon, M3.AccentFor(index), subtitle: Loc.F("Start with {0}", prefix));
         using var scope = ImRaii.PushId(id);
         var button = M3Widgets.IconButtonSize;
         foreach (var (args, description) in commands)

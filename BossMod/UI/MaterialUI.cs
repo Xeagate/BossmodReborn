@@ -92,6 +92,7 @@ internal static class MaterialUI
             return false;
         }
 
+        if (!_settings.IsOpen && StableChineseFonts.ManualFallback) StableChineseFonts.Reset();
         _settings.Open(SettingsWindow.PageForTabName(page));
         return true;
     }
@@ -189,12 +190,36 @@ internal static class MaterialUI
             }
             M3.BeginFrame();
             StableChineseFonts.Prepare();
+            // Different stable message, not M3 content at a temporary font size.
+            if (_settings?.IsOpen == true && !StableChineseFonts.CanDraw)
+                DrawFontRecovery();
         }
         catch (Exception ex)
         {
             _frameFailed = true;
             Service.Logger.Error(ex, "[RebornUI] Per-frame update failed; it's off until the plugin reloads");
         }
+    }
+
+    private static void DrawFontRecovery()
+    {
+        // Host default font only; do not call M3 role getters or touch global DPI.
+        ImGui.SetNextWindowSize(new Vector2(380, 150), ImGuiCond.FirstUseEver);
+        bool open = true;
+        if (ImGui.Begin("Xaiver B.M.R｜字型準備###BmrFontRecovery", ref open, ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.AlwaysAutoResize))
+        {
+            ImGui.TextWrapped(StableChineseFonts.TimedOut
+                ? "繁體中文字型尚未就緒。可以重試；或暫時開啟備援（可能改變字級）。"
+                : "正在準備固定字級，完成後會開啟設定。");
+            if (StableChineseFonts.TimedOut)
+            {
+                if (ImGui.Button("重試")) StableChineseFonts.Reset();
+                ImGui.SameLine();
+                if (ImGui.Button("暫時開啟備援")) StableChineseFonts.AllowManualFallback();
+            }
+        }
+        ImGui.End();
+        if (!open && _settings != null) _settings.IsOpen = false;
     }
 
     private static void DrawLocalizedTooltip(string text)

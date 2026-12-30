@@ -120,7 +120,7 @@ internal sealed class HomePage
 
         ImGui.SetCursorScreenPos(new(origin.X, MathF.Max(origin.Y + logoSize, ImGui.GetCursorScreenPos().Y)));
         ImGui.Dummy(new(0f, M3.Space2));
-        M3Text.Draw(Loc.T("BossMod Reborn (BMR) provides fight radars, automovement, and cooldown planning. Each feature can be turned on and off on its own, and support is available on the Combat Reborn Discord."), M3TextStyle.Muted, true);
+        CjkDescriptionTypography.HomeDescription(Loc.T("BossMod Reborn (BMR) provides fight radars, automovement, and cooldown planning. Each feature can be turned on and off on its own, and support is available on the Combat Reborn Discord."), M3TextStyle.Muted);
 
         ImGui.Dummy(new(0f, M3.Space2));
         var flow = new M3Flow();
@@ -185,9 +185,9 @@ internal sealed class HomePage
         M3Text.Draw(Loc.T(feature.Title), M3TextStyle.Heading, true);
         ImGui.Dummy(new(0f, M3.Space1));
         if (feature.Points.Length > 0)
-            M3Text.Draw(Loc.T(feature.Points[0]), M3TextStyle.Body, true);
+            CjkDescriptionTypography.HomeDescription(Loc.T(feature.Points[0]), M3TextStyle.Body);
         for (var i = 1; i < feature.Points.Length; ++i)
-            M3Text.Bullet(Loc.T(feature.Points[i]), M3TextStyle.Muted, dot: accent);
+            CjkDescriptionTypography.HomeBullet(Loc.T(feature.Points[i]), accent);
 
         var height = ImGui.GetCursorPosY() - top;
         _featureHeights[index] = height;

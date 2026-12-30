@@ -10,13 +10,15 @@ public sealed class ChineseFontWarmup
     private int _readyFrames;
     public bool Stable { get; private set; }
     public bool TimedOut { get; private set; }
-    public bool CanDraw => Stable || TimedOut;
+    public bool ManualFallback { get; private set; }
+    // Never show an asynchronously resized M3 page merely because a timeout expired.
+    public bool CanDraw => Stable || ManualFallback;
 
     public void Reset()
     {
         _hasKey = false;
         _readyFrames = 0;
-        Stable = TimedOut = false;
+        Stable = TimedOut = ManualFallback = false;
     }
 
     public void Begin(int localeVersion, int defaultPx, float textScale, float dpi, long now)
@@ -31,7 +33,9 @@ public sealed class ChineseFontWarmup
 
     public void Observe(bool allExactAndChinese, long now)
     {
-        if (!_hasKey || Stable) return;
+        if (!_hasKey || ManualFallback) return;
+        if (Stable && allExactAndChinese) return;
+        if (Stable) { Stable = false; _readyFrames = 0; _started = now; }
         _readyFrames = allExactAndChinese ? _readyFrames + 1 : 0;
         if (_readyFrames >= 2)
         {
@@ -39,10 +43,13 @@ public sealed class ChineseFontWarmup
             return;
         }
         if (now - _started >= TimeoutMilliseconds)
-            TimedOut = true; // keep the UI recoverable if the client cannot build an atlas
+            TimedOut = true; // recovery panel only; do not automatically expose a resizing fallback
     }
 
-    public void FailOpen() => TimedOut = true;
+    public void MarkFailure() => TimedOut = true;
+    public void AllowManualFallback() { if (TimedOut) ManualFallback = true; }
+
+    public static float RolePx(float logicalRole, float effectiveScale) => logicalRole * effectiveScale;
 
     public static int PixelKey(float px) => float.IsFinite(px) ? Math.Clamp((int)MathF.Round(px), 1, 256) : 1;
 }

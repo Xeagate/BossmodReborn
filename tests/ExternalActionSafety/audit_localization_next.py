@@ -47,13 +47,14 @@ assert "EnableID = $\"##enable-module-{info.PrimaryActorOID:X8}\"" in viewer
 assert "group.Info.SearchName.Contains(_searchText" in src("BossMod/UI/Settings/SupportedFights.cs")
 assert "###{info.ModuleType.Name} config" in src("BossMod/UI/Settings/EncounterSettingsWindow.cs")
 fonts=src("BossMod/UI/StableChineseFonts.cs")
-assert "_warmup.FailOpen()" in fonts
+assert "_warmup.MarkFailure()" in fonts and "AllowManualFallback()" in fonts
 manifest=json.loads(src("BossMod/XaiverBossModReborn.json"))
 assert manifest["Name"]=="Xaiver B.M.R" and manifest["InternalName"]=="XaiverBossModReborn"
 assert manifest["Author"]=="Xaiver｜Maintained by Xiaoye" and "繁體中文" in manifest["Description"]
 assert "原作：The Combat Reborn Team" in manifest["Description"] and "BSD 3-Clause" in manifest["Description"]
 ui=src("BossMod/UI/MaterialUI.cs")
-assert "M3Fonts.GetDefaultFont(scale)" in fonts and "M3Fonts.GetFont(role * scale * dpi)" in fonts
+assert "Exact(M3.Body" in fonts and "ChineseFontWarmup.RolePx(role, scale)" in fonts and "M3Fonts.GetFont(requested)" in fonts
+assert "role * scale * dpi" not in fonts and "DrawFontRecovery" in ui
 assert "FindGlyphNoFallback" in fonts and "font.FontSize - expectedPixelSize" in fonts
 assert "M3Tooltip.Handler = DrawLocalizedTooltip;" in ui and "M3Tooltip.Handler = null;" in ui
 assert "dalamud.UiBuilder.DefaultFontChanged += StableChineseFonts.RequestReset;" in ui
