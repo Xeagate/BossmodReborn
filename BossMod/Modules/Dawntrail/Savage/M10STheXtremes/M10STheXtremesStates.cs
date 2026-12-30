@@ -335,6 +335,7 @@ sealed class M10STheXtremesStates : StateMachineBuilder
         ComponentCondition<InsaneAirTest>(id + 0x10u, 8f, static comp => comp.ActiveBaits.Count > 0, "Insane Air 2 start"); // 477.42
         ComponentCondition<InsaneAirTest>(id + 0x20u, 41f, static comp => comp.ActiveBaits.Count == 0, "Insane Air end") // 518.46
             .ActivateOnEnter<Bailout>()
+            .ActivateOnEnter<BailoutCarrierReference>()
             .ActivateOnEnter<BlastingSnapPuddle>()
             .ActivateOnEnter<PyrorotationPuddle>()
             .DeactivateOnExit<InsaneAirTest>();
@@ -344,6 +345,7 @@ sealed class M10STheXtremesStates : StateMachineBuilder
             .ActivateOnEnter<DiversDareBlue>()
             .ActivateOnExit<AlleyOopWater>()
             .DeactivateOnExit<Bailout>()
+            .DeactivateOnExit<BailoutCarrierReference>()
             .DeactivateOnExit<BlastingSnapPuddle>()
             .DeactivateOnExit<PyrorotationPuddle>()
             .DeactivateOnExit<DiversDareRed>()

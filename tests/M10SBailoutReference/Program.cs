@@ -1,0 +1,62 @@
+using BossMod;
+using BossMod.Dawntrail.Savage.M10STheXtremes;
+using B=BossMod.Dawntrail.Savage.M10STheXtremes.BailoutCarrierReference;
+
+static void Must(bool match,string name){if(!match)throw new Exception("FAIL "+name);Console.WriteLine("PASS "+name);}
+var a = new B.Sample(101,0x233c,46512,true,true,1,true,0,0,.6f,1);
+var b = a with {Caster=102,Action=46513,Target=2,X=20};
+Must(B.TryPair([b,a],out var pair)&&pair.First.Action==46512&&pair.Second.Action==46513,"two native rows sorted by exact AID only");
+Must(pair.BothContains(10,0)&&!pair.BothContains(-12,0)&&!pair.BothContains(10,20),"15y circles: actual current-position intersection, not group guess");
+Must(pair.BothContains(15,0),"boundary at 15y included");
+Must(!pair.BothContains(float.NaN,0),"nonfinite local position ignored");
+Must(!B.TryPair([a],out _),"single carrier no pair");
+Must(!B.TryPair([a,b,a],out _),"three rows ambiguous suppressed");
+Must(!B.TryPair([a,b with{Caster=a.Caster}],out _),"duplicate helper rejected");
+Must(!B.TryPair([a,b with{Action=a.Action}],out _),"duplicate action rejected");
+Must(!B.TryPair([a,b with{Target=a.Target}],out _),"duplicate carrier rejected");
+Must(!B.TryPair([a,b with{Target=0}],out _),"target unknown rejected");
+Must(!B.TryPair([a,b with{Target=0xE0000000}],out _),"invalid actor sentinel rejected");
+Must(!B.TryPair([a,b with{TargetValid=false}],out _),"wrong/nonparty/dead native target rejected");
+Must(!B.TryPair([a,b with{CasterOID=10}],out _),"wrong helper OID rejected");
+Must(!B.TryPair([a,b with{Caster=0xE0000000}],out _),"invalid helper ID sentinel rejected");
+Must(!B.TryPair([a,b with{IsSpell=false}],out _),"non-spell rejected");
+Must(!B.TryPair([a,b with{CasterAlive=false}],out _),"dead helper rejected");
+Must(!B.TryPair([a,b with{Remaining=0}],out _),"expired cast rejected");
+Must(!B.TryPair([a,b with{Remaining=1.1f}],out _),"cast remaining exceeds total rejected");
+Must(!B.TryPair([a,b with{Total=2}],out _),"wrong native cast duration");
+Must(!B.TryPair([a,b with{X=float.PositiveInfinity}],out _),"nonfinite carrier position rejected");
+
+var m=new M10STheXtremes();
+var p1=new Actor{InstanceID=1,Type=ActorType.Player,Position=new(0,0)};
+var p2=new Actor{InstanceID=2,Type=ActorType.Player,Position=new(20,0)};
+var self=new Actor{InstanceID=3,Type=ActorType.Player,Position=new(10,0)};
+m.Raid[0]=p1;m.Raid[1]=p2;m.Raid[2]=self;
+var c1=new Actor{InstanceID=101,OID=0x233c,Type=ActorType.Enemy,CastInfo=new(){Action=new(46512),TargetID=1,TotalTime=1,ElapsedTime=.4f}};
+var c2=new Actor{InstanceID=102,OID=0x233c,Type=ActorType.Enemy,CastInfo=new(){Action=new(46513),TargetID=2,TotalTime=1,ElapsedTime=.4f}};
+m.EnemiesList.Add(c1);m.EnemiesList.Add(c2);
+var comp=new B(m);
+bool Hint(int slot=2,Actor? actor=null){var h=new TextHints();comp.AddHints(slot,actor??self,h);return h.Warnings.Count==1;}
+int Draw(int slot=2,Actor? actor=null){m.Arena.Draws.Clear();comp.DrawArenaForeground(slot,actor??self);return m.Arena.Draws.Count;}
+Must(Hint()&&Draw()==2&&m.Arena.Draws.All(x=>x.Radius==15),"source-linked actual component hint+2 exact native circles");
+Must(m.Arena.Draws[0].Center==p1.Position&&m.Arena.Draws[1].Center==p2.Position,"live actor target centers not caster/location fallback");
+self.Position=new(-5,0);Must(!Hint()&&Draw()==2,"one circle membership doesn't give false overlap hint");
+self.Position=new(10,0);p2.Position=new(40,0);Must(!Hint()&&Draw()==2&&m.Arena.Draws[1].Center==p2.Position,"carrier move uses current observed center");
+p2.Position=new(20,0);
+m.WorldState.CurrentZone=1;Must(!Hint()&&Draw()==0,"wrong territory fail closed");m.WorldState.CurrentZone=1323;
+m.StateMachine.ActiveState=null;Must(!Hint()&&Draw()==0,"phase unavailable fail closed");m.StateMachine.ActiveState=new();
+p2.IsDead=true;Must(!Hint()&&Draw()==0,"dead target removes pair");p2.IsDead=false;
+p2.IsDestroyed=true;Must(!Hint()&&Draw()==0,"destroyed target removes pair");p2.IsDestroyed=false;
+c2.CastInfo!.Spell=false;Must(!Hint()&&Draw()==0,"matching raw row not spell suppressed");c2.CastInfo.Spell=true;
+c2.CastInfo.TargetID=123;Must(!Hint()&&Draw()==0,"unobserved target with no fallback");c2.CastInfo.TargetID=2;
+c2.CastInfo.ElapsedTime=1;Must(!Hint()&&Draw()==0,"native cast ended, no stale linger");c2.CastInfo.ElapsedTime=.4f;
+var saved=c2.CastInfo;c2.CastInfo=null;Must(!Hint()&&Draw()==0,"native cancellation clears immediately");c2.CastInfo=saved;
+self.IsDead=true;Must(!Hint()&&Draw()==0,"dead player no warning");self.IsDead=false;
+self.InCombat=false;Must(!Hint()&&Draw()==0,"out of combat viewer no warning");self.InCombat=true;
+p2.InCombat=false;Must(!Hint()&&Draw()==0,"out of combat target no pair");p2.InCombat=true;
+Must(!Hint(1,self)&&Draw(1,self)==0,"wrong player slot rejected");
+c2.OID=0x233D;Must(!Hint()&&Draw()==0,"wrong helper no fake pair");c2.OID=0x233C;
+m.EnemiesList.Add(new(){InstanceID=103,OID=0x233c,Type=ActorType.Enemy,CastInfo=new(){Action=new(46513),TargetID=3,TotalTime=1,ElapsedTime=.5f}});
+Must(!Hint()&&Draw()==0,"unexpected three simultaneous helpers suppressed");
+m.EnemiesList.RemoveAt(2);
+Must(Hint()&&Draw()==2,"new fresh accurate pair recovers normally");
+var comp2=new B(new BossModule());var fake=new TextHints();comp2.AddHints(2,self,fake);Must(fake.Warnings.Count==0,"wrong module fail closed");
