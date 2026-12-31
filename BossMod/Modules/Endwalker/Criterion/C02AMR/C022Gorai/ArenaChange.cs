@@ -19,7 +19,7 @@ sealed class ArenaChange(BossModule module) : Components.GenericAOEs(module)
     {
         if (index == 0x02 && state == 0x00020001u)
         {
-            Arena.Bounds = new ArenaBoundsSquare(22.5f);
+            Arena.Bounds = new ArenaBoundsSquare(20f);
             _aoe = [];
         }
     }

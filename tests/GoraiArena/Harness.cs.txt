@@ -1,0 +1,69 @@
+namespace BossMod.Endwalker.VariantCriterion.C02AMR.C022Gorai;
+static class Program
+{
+    static int count,fail;
+    static void Check(bool condition,string label){++count;if(!condition){++fail;Console.WriteLine("FAIL "+label);}}
+    public static void Main()
+    {
+        var actor=new Actor();
+        foreach(var cfc in new[]{946u,947u})
+        {
+            var module=new BossModule();
+            var comp=new ArenaChange(module);
+            Check(module.Arena.Bounds.Radius==22.5f,$"{cfc}: original pre-shrink");
+            comp.OnCastStarted(actor,new ActorCastInfo(new ActionID(99999),8));
+            Check(comp.ActiveAOEs(0,actor).Length==0,$"{cfc}: unrelated cast no warning");
+            comp.OnCastStarted(actor,new ActorCastInfo(new ActionID((uint)AID.Unenlightenment),8));
+            var active=comp.ActiveAOEs(0,actor);
+            Check(active.Length==1,$"{cfc}: actual shrink warning");
+            var shape=(AOEShapeCustom)active[0].Shape;
+            Check(shape.Outer[0].HalfWidth==22.5f&&shape.Inner[0].HalfWidth==20f,$"{cfc}: exact pre-warning visual annulus");
+            Check(active[0].Activation==8.5,$"{cfc}: unchanged activation");
+            foreach(var (index,state) in new (byte,uint)[]{(1,0x00020001),(2,0x00080004),(2,0),(3,0x00020001)})
+            {
+                comp.OnMapEffect(index,state);
+                Check(module.Arena.Bounds.Radius==22.5f&&comp.ActiveAOEs(0,actor).Length==1,$"{cfc}: foreign map effect ignored {index}:{state:x}");
+            }
+            comp.OnMapEffect(2,0x00020001);
+            Check(module.Arena.Bounds.Radius==shape.Inner[0].HalfWidth,$"{cfc}: landed native boundary agrees with original preview inner edge");
+            Check(comp.ActiveAOEs(0,actor).Length==0,$"{cfc}: clear completed warning");
+            var h=module.Arena.Bounds.Radius;
+            // Mock square containment only; production ABRect uses identical halfWidth in both axes.
+            Check(Math.Abs(19.5f)<h&&Math.Abs(21.5f)>h,$"{cfc}: 19.5 inside, 21.5 outside new bound");
+            var before=module.Arena.Bounds;
+            comp.OnCastStarted(actor,new ActorCastInfo(new ActionID((uint)AID.Unenlightenment),9));
+            Check(comp.ActiveAOEs(0,actor).Length==0,$"{cfc}: no repeated shrink warning once bound is 20");
+            comp.OnMapEffect(2,0x00020001);
+            Check(module.Arena.Bounds.Radius==h&&comp.ActiveAOEs(0,actor).Length==0,$"{cfc}: duplicate effect idempotent");
+            Check(new BossModule().Arena.Bounds.Radius==22.5f,$"{cfc}: fresh module starts original boundary");
+        }
+        Console.WriteLine($"{count} source-linked synthetic event checks, {fail} failures");
+        Environment.ExitCode=fail==0?0:1;
+    }
+}
+public enum AID:uint {Unenlightenment=/*ACTUAL_AID*/}
+public readonly record struct WPos(float X,float Z);
+public readonly record struct Angle(float Radians);
+public record Square(WPos Center,float HalfWidth);
+public record AOEShapeCustom(WPos Center,Square[] Outer,Square[] Inner)
+{
+    public object Distance(WPos pos,Angle angle)=>new object();
+}
+public readonly record struct AOEInstance(AOEShapeCustom Shape,WPos Center,Angle Rotation,double Activation,object shapeDistance);
+public sealed record ArenaBoundsSquare(float Radius);
+public class Arena { public ArenaBoundsSquare Bounds=new(22.5f); public WPos Center=new(300,-120); }
+public class BossModule { public Arena Arena=new(); public double CastFinishAt(ActorCastInfo spell,double extra)=>spell.Finish+extra; }
+public class Actor {}
+public readonly record struct ActionID(uint ID);
+public readonly record struct ActorCastInfo(ActionID Action,double Finish);
+public static class Components
+{
+    public class GenericAOEs(BossModule module)
+    {
+        protected Arena Arena=>module.Arena;
+        protected BossModule Module=>module;
+        public virtual ReadOnlySpan<AOEInstance> ActiveAOEs(int slot,Actor actor)=>[];
+        public virtual void OnCastStarted(Actor caster,ActorCastInfo spell){}
+        public virtual void OnMapEffect(byte index,uint state){}
+    }
+}
