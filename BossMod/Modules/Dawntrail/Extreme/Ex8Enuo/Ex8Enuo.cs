@@ -6,8 +6,22 @@ sealed class Almagest(BossModule module) : Components.RaidwideCast(module, (uint
 
 sealed class VacuumAOE(BossModule module) : Components.Voidzone(module, 7f, FindVacuums)
 {
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        // ActionEffect for VacuumExplode resolves this particular helper. Cast
+        // finish alone is not a detonation, and another actor at the same position is not it.
+        if (spell.Action.ID == (uint)AID.VacuumExplode && caster.OID == (uint)OID.VoidVacuum
+            && caster.InstanceID != 0 && WorldState.Actors.Find(caster.InstanceID) == caster)
+        {
+            ((Ex8Enuo)Module).MarkVacuumDetonated(caster);
+        }
+    }
+
+    public override void OnActorDestroyed(Actor actor) => ((Ex8Enuo)Module).ForgetVacuum(actor);
+
     private static Actor[] FindVacuums(BossModule module)
     {
+        var encounter = (Ex8Enuo)module;
         var enemies = module.Enemies((uint)OID.VoidVacuum);
         var count = enemies.Count;
         if (count == 0)
@@ -20,7 +34,7 @@ sealed class VacuumAOE(BossModule module) : Components.Voidzone(module, 7f, Find
         {
             var z = enemies[i];
             // These appear at the start of the mechanic at Arena.Center and zoom out to their final locations, we only care about showing them while they're standing still and not in the Center. They die after exploding.
-            if (z.Renderflags == 0 && !z.Position.AlmostEqual(module.Arena.Center, 2f) && z.LastFrameMovement == default)
+            if (!z.IsDeadOrDestroyed && module.WorldState.Actors.Find(z.InstanceID) == z && !encounter.VacuumDetonated(z) && z.Renderflags == 0 && !z.Position.AlmostEqual(module.Arena.Center, 2f) && z.LastFrameMovement == default)
             {
                 vacs[index++] = z;
             }
@@ -161,11 +175,21 @@ public sealed class Ex8Enuo(WorldState ws, Actor primary) : BossModule(ws, prima
 {
     private Actor? _castingadd;
     private Actor? _breachadd;
+    // Encounter lifetime, not component lifetime: VacuumAOE is recreated at the
+    // post-adds phase. Actor references distinguish even reused instance IDs.
+    private readonly HashSet<Actor> _detonatedVacuums = new(ReferenceEqualityComparer.Instance);
+
+    internal void MarkVacuumDetonated(Actor actor) => _detonatedVacuums.Add(actor);
+    internal bool VacuumDetonated(Actor actor) => _detonatedVacuums.Contains(actor);
+    internal void ForgetVacuum(Actor actor) => _detonatedVacuums.Remove(actor);
+    internal void ResetVacuumTracking() => _detonatedVacuums.Clear();
     public Actor? CastingAdd() => _castingadd;
     public Actor? BeaconAdd() => _breachadd;
 
     protected override void UpdateModule()
     {
+        // A helper may disappear while VacuumAOE is not active in the adds phase.
+        _detonatedVacuums.RemoveWhere(actor => WorldState.Actors.Find(actor.InstanceID) != actor);
         _castingadd ??= GetActor((uint)OID.LoomingShadow);
         _breachadd ??= GetActor((uint)OID.BeaconInTheDark);
     }

@@ -7,6 +7,7 @@ sealed class Ex8EnuoStates : StateMachineBuilder
     {
         _module = module;
         SimplePhase(default, Phase1, "P1")
+            .OnEnter(_module.ResetVacuumTracking)
             .ActivateOnEnter<WTFDIGPositions>()
             .ActivateOnEnter<ArenaChanges>()
             .ActivateOnEnter<Meteorain>()

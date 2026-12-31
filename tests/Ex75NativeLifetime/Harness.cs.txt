@@ -1,0 +1,177 @@
+using System.Runtime.InteropServices;
+using System.Reflection;
+namespace BossMod.Dawntrail.Extreme.Ex8Enuo;
+static class Program
+{
+    static int checks,fail;
+    static void Check(bool condition,string label){++checks;if(!condition){++fail;Console.WriteLine("FAIL "+label);}}
+    static readonly DateTime T0=new(2026,1,1,0,0,0,DateTimeKind.Utc);
+    static Actor Player(ulong id)=>new(0,id,new(110,100),Role.Tank);
+    static Actor Vacuum(ulong id,float x=110)=>new((uint)OID.VoidVacuum,id,new(x,100),Role.Other);
+    static ActorStatus V(DateTime until,ulong source=1)=>new((uint)SID.MagicVulnerabilityUp,0,until,source);
+    // Actual OpStatus ordering: native loss ref points to old array slot before
+    // replacement, native gain sees new value. Same ID/source refresh only gains.
+    static void Status(BossComponent c,Actor a,int index,ActorStatus value)
+    {
+        ref var old=ref a.Statuses[index];
+        if(old.ID!=0&&(old.ID!=value.ID||old.SourceID!=value.SourceID))c.OnStatusLose(a,ref old);
+        old=value;
+        if(value.ID!=0)c.OnStatusGain(a,ref old);
+    }
+    static void ResetTracking(Ex8Enuo m)=>typeof(Ex8Enuo).GetMethod("ResetVacuumTracking",BindingFlags.NonPublic|BindingFlags.Instance)?.Invoke(m,null);
+    static void Main()
+    {
+        Check((uint)SID.MagicVulnerabilityUp==2941 && (uint)AID.VacuumExplode==50001 && (uint)OID.VoidVacuum==0x4DC4,"native identifiers");
+        var world=new WorldState{CurrentTime=T0};var m=new Ex8Enuo(world,new((uint)OID.Enuo,1,new(100,100),Role.Other));
+        var a=Player(10);var b=Player(11);m.Raid.Set(0,a);m.Raid.Set(1,b);
+        var c=new GazeOfTheVoidSoaks(m);
+        Check(!c.IsVulnerable(0),"initial absent");
+        var orb=new Actor((uint)OID.VoidSoakLarge,90,new(110,100),Role.Other);
+        c.OnTethered(orb,new((uint)TetherID.ClockFast));
+        m.Arena.Drawn.Clear();c.DrawArenaForeground(0,a);Check(m.Arena.Drawn.SequenceEqual(new[]{Colors.Safe}),"actual orb color initially soakable");
+        Status(c,a,0,V(T0.AddSeconds(10)));
+        m.Arena.Drawn.Clear();c.DrawArenaForeground(0,a);Check(m.Arena.Drawn.SequenceEqual(new[]{Colors.Danger}),"actual orb color blocks vulnerability");
+        Check(c.IsVulnerable(0),"gain 2941");
+        Check(!c.IsVulnerable(1),"other actor unaffected");
+        Status(c,a,1,new(999,0,T0.AddSeconds(30),2));
+        Status(c,a,1,default);
+        Check(c.IsVulnerable(0),"unrelated loss does not release");
+        Status(c,a,0,default);
+        Check(!c.IsVulnerable(0),"native early loss releases immediately");
+        m.Arena.Drawn.Clear();c.DrawArenaForeground(0,a);Check(m.Arena.Drawn.SequenceEqual(new[]{Colors.Safe}),"actual orb color resumes after native loss");
+        Status(c,a,0,V(T0.AddSeconds(10),1));Status(c,a,1,V(T0.AddSeconds(20),2));
+        Status(c,a,1,default);
+        Check(c.IsVulnerable(0),"overlapping other source retained");
+        Status(c,a,0,V(T0.AddSeconds(35),1));
+        world.CurrentTime=T0.AddSeconds(15);Check(c.IsVulnerable(0),"same source refresh extends");
+        Status(c,a,2,V(T0.AddSeconds(5),1));
+        Check(c.IsVulnerable(0),"expired first/duplicate cannot mask active another");
+        Status(c,a,0,default);
+        Check(!c.IsVulnerable(0),"known expiry fallback releases remaining expired status");
+        Status(c,a,2,V(default,0));
+        Check(c.IsVulnerable(0),"unknown expiry/source present remains restrictive");
+        Status(c,a,2,default);
+        Check(!c.IsVulnerable(0),"unknown expiry released only by native loss");
+        Status(c,a,0,V(T0.AddSeconds(60),1));m.Raid.Set(0,b);
+        Check(!c.IsVulnerable(0),"same slot replacement not blocked by former actor");
+        Status(c,a,0,default);Status(c,b,0,V(T0.AddSeconds(50),2));
+        Check(c.IsVulnerable(0),"replacement actual status observed");
+        Status(c,b,0,default);Check(!c.IsVulnerable(0),"new occupant native loss");
+        Check(!new GazeOfTheVoidSoaks(m).IsVulnerable(0),"component reset no stale state");
+        Status(c,b,3,V(T0.AddSeconds(60),0));
+        Check(new GazeOfTheVoidSoaks(m).IsVulnerable(0),"reactivation reads existing native status");
+        // The actual component selector supplies the base Voidzone AOE sources.
+        var v=new VacuumAOE(m);var x=Vacuum(100);var y=Vacuum(101);var z=Vacuum(102,100);
+        world.Actors.Add(x);world.Actors.Add(y);world.Actors.Add(z);
+        bool Shows(VacuumAOE v,Actor a)=>v.Sources(m).Contains(a);
+        Check(Shows(v,x)&&Shows(v,y)&&!Shows(v,z),"existing stationary geometry and center exclusion");
+        y.Renderflags=1;Check(!Shows(v,y),"existing renderflag filter");y.Renderflags=0;
+        y.LastFrameMovement=new(1,0);Check(!Shows(v,y),"existing moving filter");y.LastFrameMovement=default;
+        v.OnCastFinished(x,new((uint)AID.VacuumExplode));Check(Shows(v,x),"cast finish alone never suppresses");
+        v.OnEventCast(x,new(123));Check(Shows(v,x),"unrelated AID no suppression");
+        var imposter=new Actor((uint)OID.Helper,x.InstanceID,x.Position,Role.Other);
+        v.OnEventCast(imposter,new((uint)AID.VacuumExplode));Check(Shows(v,x),"wrong OID and stale ref cannot remove");
+        v.OnEventCast(Vacuum(x.InstanceID),new((uint)AID.VacuumExplode));Check(Shows(v,x),"same ID but not current native actor cannot remove");
+        v.OnEventCast(x,new((uint)AID.VacuumExplode));
+        Check(!Shows(v,x)&&Shows(v,y),"native 50001 same exact actor suppresses only it");
+        v.OnEventCast(x,new((uint)AID.VacuumExplode));Check(!Shows(v,x)&&Shows(v,y),"duplicate event idempotent");
+        world.CurrentTime=T0.AddSeconds(120);Check(!Shows(v,x),"no guessed timer reintroduces lingering actor");
+        var v2=new VacuumAOE(m);Check(!Shows(v2,x)&&Shows(v2,y),"phase component replacement retains exact encounter marker");
+        x.IsDead=true;m.Update();x.IsDead=false;Check(!Shows(v2,x),"dead then stale alive flag cannot reintroduce same instance");
+        world.Actors.Remove(x);v2.OnActorDestroyed(x);var newX=Vacuum(100);world.Actors.Add(newX);
+        Check(Shows(v2,newX),"new reference same ID/OID/position distinct");
+        v2.OnEventCast(x,new((uint)AID.VacuumExplode));Check(Shows(v2,newX),"late old event cannot suppress replacement");
+        v2.OnEventCast(newX,new((uint)AID.VacuumExplode));
+        world.Actors.Remove(newX);m.Update();var fresh=Vacuum(100);world.Actors.Add(fresh);
+        Check(Shows(v2,fresh),"destruction between inactive phases prunes stale marker");
+        fresh.IsDead=true;Check(!Shows(v2,fresh),"observed dead helper excluded");fresh.IsDead=false;
+        v2.OnEventCast(fresh,new((uint)AID.VacuumExplode));Check(!Shows(v2,fresh),"confirmed current helper suppress");
+        var newEncounter=new Ex8Enuo(world,m.PrimaryActor);
+        Check(new VacuumAOE(newEncounter).Sources(newEncounter).Contains(fresh),"new module lifetime no leak");
+        ResetTracking(m);Check(Shows(new VacuumAOE(m),fresh),"fresh encounter P1 explicit reset");
+        Console.WriteLine($"EX75 native lifetime {checks-fail}/{checks} checks passed, {fail} failed");
+        Environment.ExitCode=fail==0?0:1;
+    }
+}
+public enum Role{Tank,Other}
+public record struct WPos(float X,float Z)
+{
+ public static WDir operator -(WPos a,WPos b)=>new(a.X-b.X,a.Z-b.Z);
+ public bool AlmostEqual(WPos other,float eps)=>InCircle(other,eps);
+ public bool InCircle(WPos other,float r)=>MathF.Pow(X-other.X,2)+MathF.Pow(Z-other.Z,2)<=r*r;
+}
+public record struct WDir(float X,float Z);
+public record struct Angle(float Rad){public static Angle FromDirection(WDir d)=>new(MathF.Atan2(d.X,d.Z));}
+public struct ActorStatus(uint id,ushort extra,DateTime expireAt,ulong sourceId){public readonly uint ID=id;public readonly ushort Extra=extra;public DateTime ExpireAt=expireAt;public readonly ulong SourceID=sourceId;}
+public sealed class Actor(uint oid,ulong id,WPos pos,Role role)
+{
+ public uint OID=oid;public ulong InstanceID=id;public WPos Position=pos;public Role Role=role;
+ public ActorStatus[] Statuses=new ActorStatus[60];public int Renderflags;public WDir LastFrameMovement;
+ public bool IsDead,IsDestroyed;public bool IsDeadOrDestroyed=>IsDead||IsDestroyed;
+}
+public record struct ActionID(uint ID);
+public sealed class ActorCastEvent(uint id){public ActionID Action=new(id);}
+public sealed class ActorCastInfo(uint id){public ActionID Action=new(id);}
+public record struct ActorTetherInfo(uint ID);
+public class Actors
+{
+ public List<Actor> Items=[];
+ public Actor? Find(ulong id)=>id==0?null:Items.Find(x=>x.InstanceID==id);
+ public void Add(Actor a)=>Items.Add(a);
+ public void Remove(Actor a){Items.Remove(a);a.IsDestroyed=true;}
+}
+public class WorldState{public DateTime CurrentTime;public Actors Actors=new();}
+public class ArenaBoundsCircle(float r){public float Radius=r;}
+public class Arena(WPos center){public WPos Center=center;public List<uint> Drawn=[];public void ZoneCircleOutline(WPos p,float r,uint col)=>Drawn.Add(col);}
+public class PartyState
+{
+ public const int MaxPartySize=8;
+ private Actor?[] _a=new Actor?[8];public Actor? this[int slot]=>slot>=0&&slot<8?_a[slot]:null;
+ public record struct Member(ulong ContentId);
+ public Member[] Members=new Member[8];
+ public void Set(int slot,Actor actor){_a[slot]=actor;Members[slot]=new(actor.InstanceID);}
+ public int FindSlot(ulong instance)=>Array.FindIndex(_a,a=>a?.InstanceID==instance);
+}
+public class BossModule(WorldState ws,Actor primary,WPos center,ArenaBoundsCircle bounds)
+{
+ public WorldState WorldState=ws;public Actor PrimaryActor=primary;public Arena Arena=new(center);public ArenaBoundsCircle Bounds=bounds;public PartyState Raid=new();
+ public List<Actor> Enemies(uint oid)=>WorldState.Actors.Items.Where(a=>a.OID==oid).ToList();
+ protected Actor? GetActor(uint oid)=>Enemies(oid).FirstOrDefault();
+ protected virtual void UpdateModule(){}
+ public void Update()=>UpdateModule();
+}
+public class BossComponent(BossModule module)
+{
+ protected BossModule Module=>module;protected WorldState WorldState=>module.WorldState;protected PartyState Raid=>module.Raid;protected Arena Arena=>module.Arena;
+ public virtual void OnStatusGain(Actor actor,ref ActorStatus status){}
+ public virtual void OnStatusLose(Actor actor,ref ActorStatus status){}
+ public virtual void OnTethered(Actor source,in ActorTetherInfo tether){}
+ public virtual void OnEventCast(Actor caster,ActorCastEvent spell){}
+ public virtual void OnCastFinished(Actor caster,ActorCastInfo spell){}
+ public virtual void OnActorDestroyed(Actor actor){}
+ public virtual void AddGlobalHints(Actor actor,GlobalHints hints){}
+ public virtual void AddHints(int slot,Actor actor,TextHints hints){}
+ public virtual void AddAIHints(int slot,Actor actor,PartyRolesConfig.Assignment assignment,AIHints hints){}
+ public virtual void DrawArenaForeground(int slot,Actor actor){}
+}
+public static class Components
+{
+ public class Voidzone(BossModule module,float radius,Func<BossModule,IEnumerable<Actor>> sources):BossComponent(module)
+ { public readonly Func<BossModule,IEnumerable<Actor>> Sources=sources;public float Radius=radius; }
+}
+public class Ex8EnuoConfig{public bool UseWTFDIG;}
+public class PartyRolesConfig
+{
+ public enum Assignment{MT,ST,H1,H2,M1,M2,R1,R2,Unassigned}
+ public Assignment this[ulong id]=>Assignment.Unassigned;
+}
+public class Config{public T Get<T>() where T:new()=>new();}
+public static class Service{public static Config Config=new();}
+public class GlobalHints{public void Add(string s){}}
+public class TextHints{public void Add(string s){}}
+public abstract class ShapeDistance{}
+public sealed class SDInvertedCircle(WPos p,float r):ShapeDistance{public WPos Center=p;public float Radius=r;}
+public sealed class SDCircle(WPos p,float r):ShapeDistance{public WPos Center=p;public float Radius=r;}
+public sealed class SDIntersection(ShapeDistance[] ds):ShapeDistance{public ShapeDistance[] Shapes=ds;}
+public class AIHints{public void AddForbiddenZone(ShapeDistance s,DateTime t){}}
+public static class Colors{public const uint Safe=1,Danger=2;}

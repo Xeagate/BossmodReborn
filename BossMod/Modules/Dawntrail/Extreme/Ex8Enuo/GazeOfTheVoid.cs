@@ -16,7 +16,6 @@ sealed class GazeOfTheVoidSoaks(BossModule module) : BossComponent(module)
     private readonly Ex8EnuoConfig _config = Service.Config.Get<Ex8EnuoConfig>();
     private readonly PartyRolesConfig _roles = Service.Config.Get<PartyRolesConfig>();
     private readonly List<Orb> _orbs = [with(8)];
-    private readonly DateTime[] _vuln = new DateTime[PartyState.MaxPartySize];
     private bool _ordered;
 
     public override void OnTethered(Actor source, in ActorTetherInfo tether)
@@ -121,10 +120,26 @@ sealed class GazeOfTheVoidSoaks(BossModule module) : BossComponent(module)
         return found;
     }
 
-    public bool IsVulnerable(int slot) => slot >= 0 && slot < _vuln.Length && _vuln[slot] > WorldState.CurrentTime;
+    public bool IsVulnerable(int slot) => slot is >= 0 and < PartyState.MaxPartySize && Raid[slot] is { } actor && IsVulnerable(actor);
+
+    // Native OpStatus writes the new status after its loss callback. Read the live
+    // actor status table when producing hints, not an expiry cached by party slot.
+    // Scan every entry so overlapping sources/refreshes cannot clear each other.
+    // A present 2941 with unspecified expiry remains restrictive until native removal.
+    private bool IsVulnerable(Actor actor)
+    {
+        foreach (ref readonly var status in actor.Statuses.AsSpan())
+        {
+            if (status.ID == (uint)SID.MagicVulnerabilityUp && (status.ExpireAt == default || status.ExpireAt > WorldState.CurrentTime))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private bool CanSoak(int slot, Actor actor, in Orb orb)
-        => orb.Imminent && orb.Big == (actor.Role == Role.Tank) && (slot >= _vuln.Length || _vuln[slot] < WorldState.CurrentTime) && IsAssigned(slot, orb);
+        => orb.Imminent && orb.Big == (actor.Role == Role.Tank) && !IsVulnerable(actor) && IsAssigned(slot, orb);
 
     private bool IsAssigned(int slot, in Orb orb)
     {
@@ -167,14 +182,6 @@ sealed class GazeOfTheVoidSoaks(BossModule module) : BossComponent(module)
                 }
                 return;
             }
-        }
-    }
-
-    public override void OnStatusGain(Actor actor, ref ActorStatus status)
-    {
-        if (status.ID == (uint)SID.MagicVulnerabilityUp && Raid.FindSlot(actor.InstanceID) is var slot && slot >= 0 && slot < _vuln.Length)
-        {
-            _vuln[slot] = status.ExpireAt;
         }
     }
 
