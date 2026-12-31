@@ -1,0 +1,21 @@
+public enum OID:uint { Helper=0x233c, Boss=0x348a }
+public enum AID:uint { TrueAeroTarget=25887, TrueAeroFirst=25900 }
+public record ActionID(uint ID);
+public record ActorCastEvent(ActionID Action, ulong MainTargetID);
+public class Actor(ulong id,uint oid) { public ulong InstanceID=id; public uint OID=oid; public bool IsDeadOrDestroyed; }
+public class ActorCollection : Dictionary<ulong,Actor> { public Actor? Find(ulong id)=>TryGetValue(id,out var a)?a:null; }
+public class WorldState { public DateTime CurrentTime = new(2026,12,31); public ActorCollection Actors=new(); public DateTime FutureTime(double d)=>CurrentTime.AddSeconds(d); }
+public class RaidState { public List<ulong> Members=[]; public int FindSlot(ulong id)=>Members.IndexOf(id); }
+public class BossModule { public Actor PrimaryActor=new(99,(uint)OID.Boss); public WorldState WorldState=new(); public RaidState Raid=new(); }
+public class AOEShapeRect(float length,float halfWidth) { public float Length=length; public float HalfWidth=halfWidth; }
+namespace Components {
+ public class GenericBaitAway(BossModule module) {
+  public record struct Bait(Actor Source, Actor Target, AOEShapeRect Shape, DateTime Activation);
+  public List<Bait> CurrentBaits=[];
+  protected BossModule Module=module;
+  protected WorldState WorldState=>Module.WorldState;
+  protected RaidState Raid=>Module.Raid;
+  public virtual void Update(){}
+  public virtual void OnEventCast(Actor caster,ActorCastEvent spell){}
+ }
+}

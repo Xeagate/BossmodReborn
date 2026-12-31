@@ -85,15 +85,47 @@ sealed class TrueTornadoAOE(BossModule module) : Components.SimpleAOEs(module, (
 sealed class TrueAeroFirst(BossModule module) : Components.GenericBaitAway(module)
 {
     private static readonly AOEShapeRect rect = new(40f, 3f);
+    private readonly List<ulong> _helpers = [];
+
+    private void RemoveAt(int index)
+    {
+        CurrentBaits.RemoveAt(index);
+        _helpers.RemoveAt(index);
+    }
+
+    public override void Update()
+    {
+        for (var i = CurrentBaits.Count - 1; i >= 0; --i)
+        {
+            var bait = CurrentBaits[i];
+            if (bait.Target.IsDeadOrDestroyed || WorldState.CurrentTime > bait.Activation.AddSeconds(1d))
+                RemoveAt(i);
+        }
+    }
+
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
+        if (spell.Action.ID != (uint)AID.TrueAeroTarget && spell.Action.ID != (uint)AID.TrueAeroFirst)
+            return;
+        if (caster.OID != (uint)OID.Helper || caster.InstanceID == 0)
+            return;
+
+        var index = _helpers.IndexOf(caster.InstanceID);
         if (spell.Action.ID == (uint)AID.TrueAeroTarget)
         {
-            CurrentBaits.Add(new(Module.PrimaryActor, WorldState.Actors.Find(spell.MainTargetID)!, rect, WorldState.FutureTime(5.7d)));
+            var target = WorldState.Actors.Find(spell.MainTargetID);
+            if (target == null || target.IsDeadOrDestroyed || Raid.FindSlot(target.InstanceID) < 0)
+                return;
+            // Preserve four independent helper-owned lines. Duplicate notifications
+            // for the same marker must not extend or clear another player's bait.
+            if (index >= 0 || CurrentBaits.Count >= 4)
+                return;
+            _helpers.Add(caster.InstanceID);
+            CurrentBaits.Add(new(Module.PrimaryActor, target, rect, WorldState.FutureTime(5.7d)));
         }
-        else if (spell.Action.ID == (uint)AID.TrueAeroFirst)
+        else if (index >= 0)
         {
-            CurrentBaits.Clear();
+            RemoveAt(index);
         }
     }
 }

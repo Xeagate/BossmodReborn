@@ -1,0 +1,35 @@
+int ok=0,fail=0;
+void Check(bool cond,string info) { if(cond){ok++;Console.WriteLine("PASS "+info);}else{fail++;Console.WriteLine("FAIL "+info);} }
+var m=new BossModule();
+var b=new TrueAeroFirst(m);
+var helpers=Enumerable.Range(1,5).Select(i=>new Actor((ulong)i,(uint)OID.Helper)).ToArray();
+var targets=Enumerable.Range(1,5).Select(i=>new Actor((ulong)i+100,1)).ToArray();
+foreach(var t in targets){m.WorldState.Actors.Add(t.InstanceID,t);m.Raid.Members.Add(t.InstanceID);}
+void Mark(int i)=>b.OnEventCast(helpers[i],new(new((uint)AID.TrueAeroTarget),targets[i].InstanceID));
+void Resolve(int i)=>b.OnEventCast(helpers[i],new(new((uint)AID.TrueAeroFirst),0));
+for(int i=0;i<4;i++) Mark(i);
+Check(b.CurrentBaits.Count==4,"four independent targets");
+Check(b.CurrentBaits.All(x=>x.Source==m.PrimaryActor&&x.Shape.Length==40&&x.Shape.HalfWidth==3),"original geometry and source");
+Mark(1);Check(b.CurrentBaits.Count==4,"duplicate marker ignored");
+Mark(4);Check(b.CurrentBaits.Count==4,"cap prevents unverified extra");
+m.WorldState.CurrentTime=m.WorldState.CurrentTime.AddSeconds(5.796);
+Resolve(0);Check(b.CurrentBaits.Count==3,"live first resolution does not clear others");
+Check(b.CurrentBaits.Select(x=>x.Target).SequenceEqual(targets.Skip(1).Take(3)),"correct three survivors");
+Resolve(0);Check(b.CurrentBaits.Count==3,"duplicate hit ignored");
+Resolve(4);Check(b.CurrentBaits.Count==3,"unmatched hit ignored");
+Resolve(2);Check(b.CurrentBaits.Count==2,"out-of-order second clears itself");
+Resolve(1);Resolve(3);Check(b.CurrentBaits.Count==0,"all four resolved");
+b=new(m);
+b.OnEventCast(helpers[0],new(new((uint)AID.TrueAeroTarget),999));
+Check(b.CurrentBaits.Count==0,"unresolved actor does not create null bait");
+m.Raid.Members.Remove(targets[4].InstanceID);Mark(4);
+Check(b.CurrentBaits.Count==0,"non-party excluded");
+b.OnEventCast(m.PrimaryActor,new(new((uint)AID.TrueAeroTarget),targets[0].InstanceID));
+Check(b.CurrentBaits.Count==0,"wrong source excluded");
+b=new(m);Mark(0);Mark(1);
+targets[1].IsDeadOrDestroyed=true;b.Update();
+Check(b.CurrentBaits.Count==1&&b.CurrentBaits[0].Target==targets[0],"dead target cleared");
+m.WorldState.CurrentTime=m.WorldState.CurrentTime.AddSeconds(6.8);b.Update();
+Check(b.CurrentBaits.Count==0,"stale marker expires");
+Mark(0);Check(b.CurrentBaits.Count==1,"next cycle reuses helper");
+Console.WriteLine($"RESULT {ok}/{ok+fail}");return fail==0?0:1;
