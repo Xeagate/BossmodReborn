@@ -160,23 +160,99 @@ sealed class MightyBlorp1(BossModule module) : MightyBlorp(module, (uint)IconID.
 sealed class MightyBlorp2(BossModule module) : MightyBlorp(module, (uint)IconID.MightyBlorp2, (uint)AID.MightyBlorp2, 5f);
 sealed class MightyBlorp3(BossModule module) : MightyBlorp(module, (uint)IconID.MightyBlorp3, (uint)AID.MightyBlorp3, 4f);
 
-abstract class SludgeVoidzone(BossModule module, float radius, uint oid) : Components.Voidzone(module, radius, m => GetVoidzones(m, oid))
+abstract class SludgeVoidzone(BossModule module, float radius, uint oid, uint resolveAid) : Components.Voidzone(module, radius, m => GetVoidzones(m, oid))
 {
+    // AE #416 regression fixture: 39983 resolves at 129.229s, its event object
+    // appears at 130.840s. Warn conservatively from +1.0s and retire on native
+    // object handoff; never infer a location from the caster.
+    private WPos? _pendingPosition;
+    private DateTime _pendingActivation;
+    private DateTime _pendingExpires;
+    private DateTime _lastEventAt;
+    private readonly HashSet<uint> _seenSequences = [];
+    private readonly HashSet<ulong> _previousPoolIds = [];
+    private readonly List<AOEInstance> _combined = [];
+
     private static Actor[] GetVoidzones(BossModule module, uint oid)
     {
-        var enemies = module.Enemies(oid);
-        if (enemies.Count != 0 && enemies[0].EventState != 7)
-        {
-            return [enemies[0]];
-        }
+        return [.. module.Enemies(oid).Where(e => e.EventState != 7)];
+    }
 
-        return [];
+    public override void OnEventCast(Actor caster, ActorCastEvent spell)
+    {
+        if (spell.Action.ID != resolveAid ||
+            (spell.GlobalSequence != 0 && (_seenSequences.Contains(spell.GlobalSequence) || _seenSequences.Count >= 64)))
+            return;
+
+        var target = WorldState.Actors.Find(spell.MainTargetID);
+        if (target == null || Raid.FindSlot(target.InstanceID) < 0 ||
+            !float.IsFinite(target.Position.X) || !float.IsFinite(target.Position.Z))
+            return;
+
+        var now = WorldState.CurrentTime;
+        if (spell.GlobalSequence == 0 && _lastEventAt != default && now - _lastEventAt < TimeSpan.FromSeconds(1))
+            return;
+
+        if (spell.GlobalSequence != 0)
+            _seenSequences.Add(spell.GlobalSequence);
+        _lastEventAt = now;
+        _pendingPosition = target.Position.Quantized();
+        _pendingActivation = WorldState.FutureTime(1d);
+        _pendingExpires = WorldState.FutureTime(5d);
+        _previousPoolIds.Clear();
+        foreach (var pool in Sources(Module))
+            _previousPoolIds.Add(pool.InstanceID);
+    }
+
+    private bool HasMatchingPool(WPos position, bool newOnly)
+    {
+        foreach (var pool in Sources(Module))
+            if ((!newOnly || !_previousPoolIds.Contains(pool.InstanceID)) && position.InCircle(pool.Position, 2f))
+                return true;
+        return false;
+    }
+
+    public override void Update()
+    {
+        if (_pendingPosition is { } position &&
+            (WorldState.CurrentTime >= _pendingExpires || HasMatchingPool(position, newOnly: true)))
+        {
+            _pendingPosition = null;
+            _previousPoolIds.Clear();
+        }
+    }
+
+    private WPos? VisiblePreview()
+    {
+        Update();
+        return _pendingPosition is { } position && !HasMatchingPool(position, newOnly: false) ? position : null;
+    }
+
+    public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
+    {
+        var pools = base.ActiveAOEs(slot, actor);
+        if (VisiblePreview() is not { } position)
+            return pools;
+        _combined.Clear();
+        foreach (ref readonly var pool in pools)
+            _combined.Add(pool);
+        _combined.Add(new(Shape, position, default, _pendingActivation));
+        return CollectionsMarshal.AsSpan(_combined);
+    }
+
+    public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
+    {
+        // Retain the original spawned-pool temporary obstacles. The short
+        // prediction is a separate deadline, not a permanent arena obstacle.
+        base.AddAIHints(slot, actor, assignment, hints);
+        if (VisiblePreview() is { } position)
+            hints.AddForbiddenZone(Shape, position, activation: _pendingActivation);
     }
 }
 
-sealed class SludgeVoidzone1(BossModule module) : SludgeVoidzone(module, 6f, (uint)OID.SludgeVoidzone1);
-sealed class SludgeVoidzone2(BossModule module) : SludgeVoidzone(module, 5f, (uint)OID.SludgeVoidzone2);
-sealed class SludgeVoidzone3(BossModule module) : SludgeVoidzone(module, 4f, (uint)OID.SludgeVoidzone3);
+sealed class SludgeVoidzone1(BossModule module) : SludgeVoidzone(module, 6f, (uint)OID.SludgeVoidzone1, (uint)AID.MightyBlorp1);
+sealed class SludgeVoidzone2(BossModule module) : SludgeVoidzone(module, 5f, (uint)OID.SludgeVoidzone2, (uint)AID.MightyBlorp2);
+sealed class SludgeVoidzone3(BossModule module) : SludgeVoidzone(module, 4f, (uint)OID.SludgeVoidzone3, (uint)AID.MightyBlorp3);
 
 sealed class DubiousTulidisasterGreatestLabyrinthFlood(BossModule module) : Components.RaidwideCasts(module, [(uint)AID.DubiousTulidisaster, (uint)AID.GreatestLabyrinth, (uint)AID.GreatestFlood]);
 sealed class ExaltedWobble(BossModule module) : Components.SimpleAOEs(module, (uint)AID.ExaltedWobble, 9f);
@@ -209,3 +285,4 @@ sealed class D074GreatestSerpentOfTuralStates : StateMachineBuilder
 
 [ModuleInfo(BossModuleInfo.Maturity.AISupport, Contributors = "The Combat Reborn Team (Malediktus, LTS)", GroupType = BossModuleInfo.GroupType.CFC, GroupID = 834u, NameID = 12709u)]
 public sealed class D074GreatestSerpentOfTural(WorldState ws, Actor primary) : BossModule(ws, primary, new(-130f, -554f), new ArenaBoundsSquare(14.5f));
+

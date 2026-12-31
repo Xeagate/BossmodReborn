@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+
+var epoch = new DateTime(2026,12,31);
+int failures=0,checks=0;
+void Check(bool pass,string name) { checks++; if(!pass){failures++;Console.WriteLine("FAIL "+name);} }
+var cases = new (uint Aid,uint Oid,float Radius,WPos Target,double Time)[] {
+    (39983,0x1EBA86,6,new(-130.877f,-548.669f),129.229),
+    (39982,0x1EBA87,5,new(-123.949f,-548.821f),135.640),
+    (39981,0x1EBA88,4,new(-121.050f,-554.345f),141.907)
+};
+foreach(var test in cases){
+    var m=new BossModule(); m.WorldState.CurrentTime=epoch.AddSeconds(test.Time);
+    var target=new Actor{InstanceID=2,Position=test.Target};
+    var caster=new Actor{InstanceID=3,Position=new(-99,-88)};
+    m.WorldState.Actors.Map[2]=target; m.Raid.Slots.Add(2);
+    var component = test.Radius switch { 6 => (GenericAOEs)new SludgeVoidzone1(m), 5 => new SludgeVoidzone2(m), _=>new SludgeVoidzone3(m)};
+    var hints=new AIHints();
+    component.OnEventCast(caster,new(new(test.Aid+100u),2,100));
+    component.OnEventCast(caster,new(new(test.Aid),999,101));
+    Check(component.ActiveAOEs(0,target).Length==0,"unrelated event / unknown target ignored");
+    component.OnEventCast(caster,new(new(test.Aid),2,102));
+    var preview=component.ActiveAOEs(0,target).ToArray();
+    Check(preview.Length==1,"one predicted puddle");
+    if(preview.Length==1){
+        Check(preview[0].Origin==test.Target,"target not caster");
+        Check(preview[0].Shape.Radius==test.Radius,"radius");
+        Check(preview[0].Activation==m.WorldState.CurrentTime.AddSeconds(1),"source fixture early warning deadline");
+    }
+    component.AddAIHints(0,target,default,hints);
+    Check(hints.Forbidden.Count==1 && hints.TemporaryObstacles.Count==0,"one finite deadline, no permanent prediction");
+    // Follow-up duplicate after target moves must not relocate preview.
+    target.Position=new(-100,-90);
+    m.WorldState.CurrentTime=m.WorldState.CurrentTime.AddMilliseconds(200);
+    component.OnEventCast(caster,new(new(test.Aid),2,102));
+    var duplicate=component.ActiveAOEs(0,target).ToArray();
+    Check(duplicate.Length==1 && duplicate[0].Origin==test.Target,"duplicate native sequence doesn't move preview");
+    // Actual object arrives at same sampled position.
+    var pool=new Actor{InstanceID=99,Position=test.Target,EventState=0};
+    m.Enemies(test.Oid).Add(pool);
+    m.WorldState.CurrentTime=epoch.AddSeconds(test.Time+1.611);
+    component.Update();
+    var after=component.ActiveAOEs(0,target).ToArray(); hints=new(); component.AddAIHints(0,target,default,hints);
+    Check(after.Length==1 && after[0].Activation==default,"actual pool cleanly replaces prediction");
+    Check(hints.Forbidden.Count==0 && hints.TemporaryObstacles.Count==1,"native static obstacle preserved");
+    pool.EventState=7; component.Update();
+    Check(component.ActiveAOEs(0,target).Length==0,"despawn clears without ghost");
+    // A later cast on the same puddle type may appear after a previously dead first list entry.
+    var p2=new Actor{InstanceID=100,Position=new(-100,-91),EventState=0};m.Enemies(test.Oid).Add(p2);
+    Check(component.ActiveAOEs(0,target).Length==1,"active second entry after inactive first retained");
+    p2.EventState=7;
+    // Missing native object expires.
+    m.WorldState.CurrentTime=epoch.AddSeconds(test.Time+10);
+    component.OnEventCast(caster,new(new(test.Aid),2,103));
+    Check(component.ActiveAOEs(0,target).Length==1,"a separate cast creates a fresh preview");
+    var freshPos=target.Position;
+    target.Position=new(-90,-80);
+    component.OnEventCast(caster,new(new(test.Aid),2,102));
+    var stale=component.ActiveAOEs(0,target).ToArray();
+    Check(stale.Length==1 && stale[0].Origin==freshPos,"out-of-order older sequence cannot move fresh target");
+    var unrelated=new Actor{InstanceID=200,Position=new(-70,-70),EventState=0};
+    m.Enemies(test.Oid).Add(unrelated);
+    Check(component.ActiveAOEs(0,target).Length==2,"unrelated new pool does not retire pending preview");
+    unrelated.EventState=7;
+    target.Position=freshPos;
+    m.WorldState.CurrentTime=m.WorldState.CurrentTime.AddSeconds(5);
+    Check(component.ActiveAOEs(0,target).Length==0,"bounded no-spawn timeout");
+    // Non-party target and non-finite coords never create an unsafe forecast.
+    m.Raid.Slots.Clear(); component.OnEventCast(caster,new(new(test.Aid),2,104));
+    Check(component.ActiveAOEs(0,target).Length==0,"non-party target refused");
+    m.Raid.Slots.Add(2);target.Position=new(float.NaN,0);
+    component.OnEventCast(caster,new(new(test.Aid),2,105));
+    Check(component.ActiveAOEs(0,target).Length==0,"non-finite target refused");
+}
+Console.WriteLine($"Tender Valley native-source fixture {checks-failures}/{checks} pass; {failures} failed.");
+return failures==0?0:1;
+
+public enum AID:uint { MightyBlorp1=39983,MightyBlorp2=39982,MightyBlorp3=39981 }
+public enum OID:uint { SludgeVoidzone1=0x1EBA86,SludgeVoidzone2=0x1EBA87,SludgeVoidzone3=0x1EBA88 }
+public readonly record struct WPos(float X,float Z) {
+  public WPos Quantized()=>this; public bool InCircle(WPos b,float r)=>(X-b.X)*(X-b.X)+(Z-b.Z)*(Z-b.Z)<=r*r;
+}
+public readonly record struct Angle(float Rad);
+public readonly record struct ActionID(uint ID);
+public readonly record struct ActorCastEvent(ActionID Action,ulong MainTargetID,uint GlobalSequence);
+public class Actor { public ulong InstanceID; public WPos Position; public int EventState; public Angle Rotation; public bool IsDead; }
+public class ActorRegistry {public Dictionary<ulong,Actor> Map=[];public Actor? Find(ulong id)=>Map.GetValueOrDefault(id);}
+public class WorldState {public DateTime CurrentTime;public DateTime FutureTime(double s)=>CurrentTime.AddSeconds(s);public ActorRegistry Actors=new();}
+public class RaidState {public HashSet<ulong> Slots=[];public int FindSlot(ulong id)=>Slots.Contains(id)?0:-1;}
+public class BossModule {public WorldState WorldState=new(); public RaidState Raid=new(); private Dictionary<uint,List<Actor>> enemies=[];public List<Actor> Enemies(uint id){if(!enemies.TryGetValue(id,out var list)){list=[];enemies[id]=list;}return list;}}
+public abstract record AOEShape(float Radius);
+public record AOEShapeCircle(float R):AOEShape(R);
+public record AOEShapeCapsule(float R,float Len):AOEShape(R);
+public readonly record struct AOEInstance(AOEShape Shape,WPos Origin,Angle Rotation=default,DateTime Activation=default,int? arenaProjectionLayer=null,bool? restrictToArenaProjectionLayer=null);
+public abstract record ShapeDistance;
+public record SDCircle(WPos Origin,float Radius):ShapeDistance;
+public record SDCapsule(WPos Origin,Angle Rotation,float Len,float Radius):ShapeDistance;
+public class AIHints {
+ public List<ShapeDistance> TemporaryObstacles=[];
+ public List<(object Zone,DateTime When)> Forbidden=[];
+ public ShapeDistance ClipToArenaProjectionLayer(ShapeDistance z,int? layer)=>z;
+ public void AddForbiddenZone(ShapeDistance zone,DateTime activation=default,ulong source=default,int? arenaProjectionLayer=null)=>Forbidden.Add((zone,activation));
+ public void AddForbiddenZone(AOEShape shape,WPos origin,Angle rot=default,DateTime activation=default,ulong source=default,int? arenaProjectionLayer=null)=>Forbidden.Add((shape,activation));
+}
+public static class PartyRolesConfig { public enum Assignment { None } }
+public class GenericAOEs(BossModule module,uint watched,string msg){
+ protected BossModule Module=>module; protected WorldState WorldState=>Module.WorldState; protected RaidState Raid=>Module.Raid;
+ protected bool ArenaProjectionLayerParticipantApplies(Actor a,int? l,bool? r)=>true;
+ protected bool ArenaProjectionLayerApplies(Actor a,int? l,bool? r)=>true;
+ protected int? ArenaProjectionLayerForAI(int? l,bool? r)=>l;
+ public virtual ReadOnlySpan<AOEInstance> ActiveAOEs(int slot,Actor actor)=>[];
+ public virtual void OnEventCast(Actor caster,ActorCastEvent spell){}
+ public virtual void Update(){}
+ public virtual void AddAIHints(int slot,Actor actor,PartyRolesConfig.Assignment assignment,AIHints hints){}
+}
