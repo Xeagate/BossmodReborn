@@ -111,6 +111,11 @@ sealed class Orbs(BossModule module) : Components.GenericAOEs(module, default, "
 sealed class GoldChaser(BossModule module) : Components.GenericAOEs(module)
 {
     private DateTime _activation;
+    private uint _ringsmithSequence;
+    private readonly HashSet<ulong> _settledOrbs = [];
+    // Ring origins are quantized to ~0.031 yalms; observed VenaAmoris orb X differs by <0.03.
+    // Only a unique lane-center match within this conservative tolerance may clear an AOE.
+    private const float LaneMatchTolerance = 0.1f;
     private readonly List<Actor> _casters = [with(6)];
     private readonly AOEShapeRect rect = new(40f, 2.5f);
     private readonly WPos[] positionsSet1 = [new(-227.5f, 253f), new(-232.5f, 251.5f)];
@@ -201,17 +206,53 @@ sealed class GoldChaser(BossModule module) : Components.GenericAOEs(module)
         switch (spell.Action.ID)
         {
             case (uint)AID.Ringsmith:
+                if (caster != Module.PrimaryActor || caster.OID != (uint)OID.Boss ||
+                    (spell.GlobalSequence != 0 && spell.GlobalSequence == _ringsmithSequence) ||
+                    (spell.GlobalSequence == 0 && (_casters.Count != 0 || _aoes.Count != 0)))
+                {
+                    break;
+                }
+                // An explicit new boss Ringsmith starts the next six lanes. Never use an
+                // estimated timer to remove a still-unmatched hazard from the current round.
                 _activation = WorldState.CurrentTime;
+                _ringsmithSequence = spell.GlobalSequence;
+                _casters.Clear();
+                _aoes.Clear();
+                _settledOrbs.Clear();
+                NumCasts = 0;
                 break;
             case (uint)AID.VenaAmoris:
-                if (_aoes.Count != 0)
+                if (caster.OID != (uint)OID.Orbs || caster.InstanceID is 0 or 0xE0000000 ||
+                    !float.IsFinite(caster.Position.X) || _settledOrbs.Contains(caster.InstanceID))
                 {
-                    _aoes.RemoveAt(0);
-                    UpdateAOEs();
+                    break;
                 }
+                var match = -1;
+                for (var i = 0; i < _aoes.Count; ++i)
+                {
+                    var x = _aoes[i].Origin.X;
+                    if (!float.IsFinite(x) || MathF.Abs(x - caster.Position.X) > LaneMatchTolerance)
+                    {
+                        continue;
+                    }
+                    if (match >= 0)
+                    {
+                        match = -1; // Multiple matching centers: do not guess the resolved lane.
+                        break;
+                    }
+                    match = i;
+                }
+                if (match < 0)
+                {
+                    break;
+                }
+                _settledOrbs.Add(caster.InstanceID);
+                _aoes.RemoveAt(match);
+                UpdateAOEs();
                 if (++NumCasts == 6)
                 {
                     _casters.Clear();
+                    _settledOrbs.Clear();
                     NumCasts = 0;
                 }
                 break;

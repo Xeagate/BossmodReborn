@@ -1,0 +1,97 @@
+using System.Runtime.InteropServices;
+static class Program
+{
+    static int checks,fail;
+    static ulong nextId=100;
+    static Actor Ring(float x,float z)=>new((uint)OID.Rings,new(x,z),nextId++);
+    static Actor Orb(float x,float z)=>new((uint)OID.Orbs,new(x,z),nextId++);
+    static void Check(bool condition,string label){++checks;if(!condition){++fail;Console.WriteLine("FAIL "+label);}}
+    static readonly Actor Boss=new((uint)OID.Boss,new(-240f,263f),1);
+    static readonly Actor[] Rings=[Ring(-252.5f,253),Ring(-247.5f,251.5f),Ring(-242.5f,250),Ring(-237.5f,248.5f),Ring(-232.5f,247),Ring(-227.5f,241)];
+    // Public AE test 510c857 records three orb locations; test reversed ring delivery deliberately.
+    static readonly Actor[] Orbs=[Orb(-252.522f,256.440f),Orb(-247.517f,255.070f),Orb(-242.512f,253.629f),
+        Orb(-237.5f,252f),Orb(-232.5f,250f),Orb(-227.5f,244f)];
+    static GoldChaser Start(bool reverse=false)
+    {
+        var c=new GoldChaser(new BossModule(Boss));c.OnEventCast(Boss,new((uint)AID.Ringsmith,100));
+        foreach(var i in reverse?new[]{0,1,3,2,4,5}:new[]{0,1,2,3,4,5})c.OnActorCreated(Rings[i]);
+        return c;
+    }
+    static int Lane(float x)=>(int)MathF.Round((x+252.5f)/5f);
+    static int[] Active(GoldChaser c)=>c.ActiveAOEs(0,Boss).ToArray().Select(a=>Lane(a.Origin.X)).ToArray();
+    static void Cast(GoldChaser c,Actor a)=>c.OnEventCast(a,new((uint)AID.VenaAmoris));
+    public static void Main()
+    {
+        foreach(bool reverse in new[]{false,true})
+        {
+            var c=Start(reverse);
+            var initial=c.ActiveAOEs(0,Boss).ToArray();
+            Check(initial.Length==4,"original preview cap");
+            Check(initial.All(a=>a.Shape.LengthFront==40f&&a.Shape.HalfWidth==2.5f&&a.Shape.LengthBack==0&&a.Rotation.Rad==MathF.PI),"original geometry/direction");
+            Check(initial[0].Activation==new BossModule(Boss).WorldState.CurrentTime.AddSeconds(7.1),"original first timing");
+            c.OnEventCast(Boss,new((uint)AID.GoldChaser));Check(Active(c).SequenceEqual(initial.Select(a=>Lane(a.Origin.X))),"non-impact event no removal");
+            for(int i=0;i<3;i++){Cast(c,Orbs[i]);var remaining=Active(c);Check(!remaining.Contains(i),$"completed lane{i}, reverse={reverse} absent");}
+            Check(Active(c).SequenceEqual(new[]{3,4,5}),$"remaining lane4/5/6, reverse={reverse}");
+            for(int i=3;i<6;i++)Cast(c,Orbs[i]);
+            Check(Active(c).Length==0&&c.NumCasts==0,"six actual impacts retain full reset");
+            c.OnEventCast(Boss,new((uint)AID.Ringsmith,101));foreach(var ring in Rings)c.OnActorCreated(ring);
+            Check(Active(c).Length==4,"next sequence builds");
+        }
+        var x=Start();
+        var before=Active(x);
+        Cast(x,Orb(-260,260));Check(Active(x).SequenceEqual(before),"unmatched caster does not clear foreign lane");
+        x=Start();before=Active(x);Cast(x,new Actor((uint)OID.Helper,Orbs[0].Position,999));Check(Active(x).SequenceEqual(before),"unverified caster OID cannot remove lane");
+        x=Start();before=Active(x);Cast(x,Orb(float.NaN,260));Check(Active(x).SequenceEqual(before),"nonfinite caster coordinate no removal");
+        x=Start();before=Active(x);Cast(x,Orb(-250.0f,260));Check(Active(x).SequenceEqual(before),"midpoint ambiguity no lane removal");
+        var duplicate=new GoldChaser(new BossModule(Boss));duplicate.OnEventCast(Boss,new((uint)AID.Ringsmith,100));
+        duplicate.OnActorCreated(Ring(-252.5f,253));duplicate.OnActorCreated(Ring(-252.5f,251.5f));
+        before=Active(duplicate);Cast(duplicate,Orbs[0]);Check(Active(duplicate).SequenceEqual(before),"duplicate lane ambiguity no removal");
+        x=Start();Cast(x,Orbs[0]);before=Active(x);Cast(x,Orbs[0]);Check(Active(x).SequenceEqual(before),"already-cleared duplicate event no additional lane");
+        x=Start();before=Active(x);Cast(x,new Actor((uint)OID.Orbs,Orbs[0].Position,0));Check(Active(x).SequenceEqual(before),"invalid orb identity cannot remove lane");
+        x=Start();before=Active(x);Cast(x,new Actor((uint)OID.Orbs,Orbs[0].Position,0xE0000000));Check(Active(x).SequenceEqual(before),"invalid sentinel identity cannot remove lane");
+        x=Start();Cast(x,Orbs[0]);before=Active(x);Cast(x,new Actor((uint)OID.Orbs,Orbs[1].Position,Orbs[0].InstanceID));Check(Active(x).SequenceEqual(before),"same orb cannot clear another lane");
+        x=Start();Cast(x,Orb(-260,260));before=Active(x);x.OnEventCast(Boss,new((uint)AID.Ringsmith,100));Check(Active(x).SequenceEqual(before),"duplicate Ringsmith sequence no reset");
+        x.OnEventCast(new Actor((uint)OID.Boss,Boss.Position,999),new((uint)AID.Ringsmith,101));Check(Active(x).SequenceEqual(before),"other boss instance no reset");
+        x.OnEventCast(Boss,new((uint)AID.Ringsmith));Check(Active(x).SequenceEqual(before),"unknown sequence cannot clear unresolved round");
+        x.OnEventCast(Boss,new((uint)AID.Ringsmith,101));Check(Active(x).Length==0&&x.NumCasts==0,"explicit new native round clears prior unresolved hazards");
+        foreach(var ring in Rings)x.OnActorCreated(ring);Check(Active(x).Length==4,"new round starts cleanly");
+        Console.WriteLine($"{checks} source-linked event checks, {fail} failures");Environment.ExitCode=fail==0?0:1;
+    }
+}
+public readonly record struct WPos(float X,float Z)
+{
+/*ACTUAL_QUANTIZATION*/
+}
+public readonly record struct Angle(float Rad)
+{
+    public static Angle[] AnglesCardinals=[new(0),new(MathF.PI/2),new(MathF.PI),new(-MathF.PI/2)];
+}
+public sealed record Actor(uint OID,WPos Position,ulong InstanceID);
+public readonly record struct ActionID(uint ID);
+public readonly record struct ActorCastEvent(uint Raw,uint GlobalSequence=0){public ActionID Action=>new(Raw);}
+public sealed record AOEShapeRect(float LengthFront,float HalfWidth,float LengthBack=0){public object Distance(WPos p,Angle r)=>new object();}
+public static class Colors{public const uint Danger=1u;}
+public class World{public DateTime CurrentTime=new(2026,12,31,0,0,0,DateTimeKind.Utc);}
+public class BossModule(Actor primary){public World WorldState=new();public Actor PrimaryActor=>primary;}
+public static class Components
+{
+    public class GenericAOEs(BossModule module)
+    {
+        protected World WorldState=>module.WorldState;
+        protected BossModule Module=>module;
+        public int NumCasts;
+        public virtual ReadOnlySpan<AOEInstance> ActiveAOEs(int slot,Actor actor)=>[];
+        public virtual void OnActorCreated(Actor actor){}
+        public virtual void OnEventCast(Actor caster,ActorCastEvent spell){}
+        public struct AOEInstance(AOEShapeRect shape,WPos origin,Angle rotation=default,DateTime activation=default,uint color=0,bool risky=true,object? shapeDistance=null)
+        {
+            public AOEShapeRect Shape=shape;
+            public WPos Origin=origin;
+            public Angle Rotation=rotation;
+            public DateTime Activation=activation;
+            public uint Color=color;
+            public bool Risky=risky;
+            public object? ShapeDistance=shapeDistance;
+        }
+    }
+}
