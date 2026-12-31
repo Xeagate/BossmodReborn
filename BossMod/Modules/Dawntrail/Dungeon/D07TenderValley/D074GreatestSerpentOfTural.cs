@@ -175,7 +175,12 @@ abstract class SludgeVoidzone(BossModule module, float radius, uint oid, uint re
 
     private static Actor[] GetVoidzones(BossModule module, uint oid)
     {
-        return [.. module.Enemies(oid).Where(e => e.EventState != 7)];
+        var enemies = module.Enemies(oid);
+        var result = new List<Actor>(enemies.Count);
+        foreach (var pool in enemies)
+            if (pool.EventState != 7)
+                result.Add(pool);
+        return result.ToArray();
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
