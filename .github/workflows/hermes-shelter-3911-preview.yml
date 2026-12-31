@@ -1,0 +1,136 @@
+name: BMR 7.5.8.3911 Hermes shelter lifetime preview and full Windows validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [candidate/xiaoye-bmr-hermes-shelter-3911]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Download API15 SDK
+        run: |
+          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
+          Expand-Archive -Force latest.zip -DestinationPath "$env:AppData\XIVLauncher\addon\Hooks\dev"
+      - name: Build exact separate LGPL source
+        run: |
+          $actual = (Get-FileHash third-party\RebornMaterial\source.zip -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne '78e61f38b8b0e3fcd39ec8fcb99ad8c84ef72de2988b973a71aafbce2cc4b4c4') { throw "Source SHA mismatch" }
+          Expand-Archive third-party\RebornMaterial\source.zip -DestinationPath "$env:RUNNER_TEMP\lgpl"
+          $source = "$env:RUNNER_TEMP\lgpl\RebornMaterial-7.5.8.29-Xaiver-font-source\RebornMaterial"
+          dotnet build "$source\RebornMaterial.csproj" -c Release -p:Version=7.5.8.29
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $dll = "$source\bin\Release\RebornMaterial.dll"
+          if (!(Test-Path $dll)) { throw "Library build absent" }
+          "XAIVER_FONT_DLL=$dll" >> $env:GITHUB_ENV
+      - name: Regression and source audit
+        run: |
+          dotnet run --project tests/ExternalActionSafety/ExternalActionSafety.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/ExternalActionSafety/audit_localization_next.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Exact Hermes independent line-bait native-event fixture
+        run: |
+          python tests/HermesAero/verify.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $baseline = python tests/HermesAero/verify.py --baseline | Out-String
+          $code = $LASTEXITCODE
+          Write-Output $baseline
+          if ($code -ne 1 -or $baseline -notmatch "RESULT 3/16") { throw "Expected exact published .3909 failure, not compiler failure" }
+          $global:LASTEXITCODE=0
+      - name: Exact Hermes shelter native-source overlapping cast and meteor fixture
+        run: |
+          python tests/HermesShelter/verify.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $baseline = python tests/HermesShelter/verify.py --baseline | Out-String
+          $code = $LASTEXITCODE
+          Write-Output $baseline
+          if ($code -ne 1 -or $baseline -notmatch "5/18") { throw "Expected exact .3910 fixture failure, not compiler failure" }
+          $global:LASTEXITCODE=0
+      - name: Exact Tender Valley native source regression
+        run: |
+          python tests/TenderSludge/verify.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $baseline = python tests/TenderSludge/verify.py --baseline | Out-String
+          $code = $LASTEXITCODE
+          Write-Output $baseline
+          if ($code -ne 1 -or $baseline -notmatch "Tender Valley native-source fixture 21/42 pass; 21 failed") { throw "Expected compiled exact old .3908 failure, not compiler failure" }
+          $global:LASTEXITCODE=0
+      - name: Exact EX75 source-linked native event regression
+        run: |
+          python tests/Ex75NativeLifetime/verify.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $baseline = python tests/Ex75NativeLifetime/verify.py --baseline | Out-String
+          $code = $LASTEXITCODE
+          Write-Output $baseline
+          if ($code -ne 1 -or $baseline -notmatch "EX75 native lifetime 25/39 checks passed, 14 failed") { throw "Expected compiled exact old .3907 native event regression failures, not compiler failure" }
+          $global:LASTEXITCODE=0
+      - name: Gulg GoldChaser confirmed lane and previous regressions
+        run: |
+          python tests/GulgGoldChaser/verify.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/GoraiArena/verify.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/ErosPoison/verify.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project tests/QitanaRavel/QitanaRavel.Tests.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project tests/DrawReference/DrawReference.Tests.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project tests/StateOverlay/StateOverlay.Tests.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build BMR with verified library
+        run: |
+          dotnet build BossMod/BossModReborn.csproj -c Release -p:XaiverRebornMaterialDll="$env:XAIVER_FONT_DLL" -p:AssemblyVersion=7.5.8.3911 -p:FileVersion=7.5.8.3911 -p:PackageVersion=7.5.8.3911 -p:InformationalVersion=7.5.8.3911 -o build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $linked = (Get-FileHash build\RebornMaterial.dll).Hash
+          if ($linked -ne (Get-FileHash "$env:XAIVER_FONT_DLL").Hash) { throw "Packaged dependency mismatch" }
+      - name: Inspect actual compiled EX75 IL
+        run: |
+          dotnet run --project tests/Ex75NativeLifetime/CompiledAudit/CompiledAudit.csproj -c Release -- ./build/XaiverBossModReborn.dll 7.5.8.3911
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify built theme and configuration roundtrip
+        run: |
+          dotnet run --project tests/ThemePaletteAudit/ThemePaletteAudit.csproj -c Release -- ./build/RebornMaterial.dll ./build/XaiverBossModReborn.dll "$env:AppData\XIVLauncher\addon\Hooks\dev"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package developer preview and corresponding source
+        shell: pwsh
+        run: |
+          New-Item -Type Directory -Force preview | Out-Null
+          Copy-Item build\XaiverBossModReborn.dll,build\XaiverBossModReborn.json,build\RebornMaterial.dll,build\RebornPresets.json preview
+          Copy-Item LICENSE,THIRD_PARTY_NOTICES.md preview
+          Copy-Item BossMod\UI\Images\XiaoyeIcon.png preview\icon.png
+          New-Item -Type Directory -Force preview\RebornMaterial-source | Out-Null
+          Copy-Item third-party\RebornMaterial\* preview\RebornMaterial-source
+          foreach ($optional in @('DefaultRotationPresets.json','PInvoke.User32.dll')) { if (Test-Path "build/$optional") { Copy-Item "build/$optional" preview } }
+          Compress-Archive -Path preview\* -DestinationPath XaiverBMR-3911-hermes-shelter-DEV-TEST-NOT-A-RELEASE.zip
+          Get-FileHash XaiverBMR-3911-hermes-shelter-DEV-TEST-NOT-A-RELEASE.zip -Algorithm SHA256
+      - name: Verify exact release-candidate package CRC and contents
+        shell: python
+        run: |
+          import zipfile,hashlib,json
+          from pathlib import Path
+          package=Path("XaiverBMR-3911-hermes-shelter-DEV-TEST-NOT-A-RELEASE.zip")
+          with zipfile.ZipFile(package) as z:
+              assert z.testzip() is None
+              required={"XaiverBossModReborn.dll","XaiverBossModReborn.json","RebornMaterial.dll","RebornPresets.json","LICENSE","THIRD_PARTY_NOTICES.md","icon.png","RebornMaterial-source/source.zip","RebornMaterial-source/NOTICE.md","RebornMaterial-source/LGPL-3.0.txt","RebornMaterial-source/GPL-3.0.txt"}
+              assert required <= set(z.namelist()), set(z.namelist())
+              m=json.loads(z.read("XaiverBossModReborn.json").decode("utf-8-sig"))
+              assert (m["Name"],m["InternalName"],m["Author"],m["AssemblyVersion"],m["DalamudApiLevel"])==("Xaiver B.M.R","XaiverBossModReborn","Xaiver｜Maintained by Xiaoye","7.5.8.3911",15),m
+              assert z.read("RebornMaterial.dll")==Path("build/RebornMaterial.dll").read_bytes()
+              assert hashlib.sha256(z.read("RebornMaterial-source/source.zip")).hexdigest()=="78e61f38b8b0e3fcd39ec8fcb99ad8c84ef72de2988b973a71aafbce2cc4b4c4"
+              assert z.read("icon.png")==Path("BossMod/UI/Images/XiaoyeIcon.png").read_bytes()
+              assert "BossModReborn.dll" not in z.namelist()
+              print("Package CRC/identity/licensing PASS",hashlib.sha256(package.read_bytes()).hexdigest())
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BMR-hermes-shelter-3911-DEV-TEST-NOT-A-RELEASE
+          path: XaiverBMR-3911-hermes-shelter-DEV-TEST-NOT-A-RELEASE.zip

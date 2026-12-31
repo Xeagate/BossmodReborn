@@ -143,60 +143,160 @@ sealed class CosmicKiss(BossModule module) : Components.SimpleAOEs(module, (uint
 sealed class TrueAeroIVLOS(BossModule module) : Components.CastLineOfSightAOE(module, (uint)AID.TrueAeroIVLOS, 50f, false, true)
 {
     private readonly CosmicKiss _aoe = module.FindComponent<CosmicKiss>()!;
-
+    private readonly HashSet<ulong> _retiredMeteors = [];
+    private readonly HashSet<ulong> _seenMeteors = [];
     private readonly Actor[] _oneActor = new Actor[1];
+    private ulong _survivor;
+    private bool _lost;
+    private bool _sawWave;
+    private bool _dirty;
+
+    private Actor? ObserveMeteor()
+    {
+        // CastLineOfSightAOE calls the virtual BlockerActors from its constructor.
+        if (_retiredMeteors == null || _lost)
+            return null;
+        var meteors = Module.Enemies((uint)OID.Meteor);
+        Actor? intact = null;
+        var intactCount = 0;
+        var crackedCount = 0;
+        var unknown = false;
+        for (var i = 0; i < meteors.Count; ++i)
+        {
+            var m = meteors[i];
+            if (m.InstanceID == 0 || _retiredMeteors.Contains(m.InstanceID))
+                continue;
+            _seenMeteors.Add(m.InstanceID);
+            if (m.IsDeadOrDestroyed)
+                continue;
+            if (_survivor != 0 && m.InstanceID == _survivor)
+                return m;
+            if (m.ModelState.AnimState2 == 0)
+            {
+                intact = m;
+                ++intactCount;
+            }
+            else if (m.ModelState.AnimState2 == 1)
+                ++crackedCount;
+            else
+                unknown = true;
+        }
+        // Once identified, only that exact meteor can provide cover, including
+        // after the first wave cracks it. Never promote another cracked meteor.
+        if (_survivor != 0)
+        {
+            _lost = true;
+            _dirty = true;
+            return null;
+        }
+        if (!unknown && intactCount == 1 && crackedCount == 3 && intact is { } selected)
+        {
+            _survivor = selected.InstanceID;
+            _dirty = true;
+            return selected;
+        }
+        return null;
+    }
+
     public override ReadOnlySpan<Actor> BlockerActors()
     {
-        var meteors = Module.Enemies((uint)OID.Meteor);
-        var count = meteors.Count;
-        if (count != 0)
+        if (ObserveMeteor() is not { } meteor)
+            return [];
+        _oneActor[0] = meteor;
+        return _oneActor;
+    }
+
+    private void RebuildIfNeeded()
+    {
+        var meteor = ObserveMeteor();
+        if (!_dirty)
+            return;
+        _dirty = false;
+        Safezones.Clear();
+        if (meteor != null)
         {
-            for (var i = 0; i < count; ++i)
+            // Each native cast owns its own zone, with its original cast origin,
+            // rotation, end time and actor ID even if shelter becomes known late.
+            for (var i = 0; i < Casters.Count; ++i)
             {
-                var m = meteors[i];
-                if (m.ModelState.AnimState2 != 1)
+                var caster = Casters[i];
+                if (!caster.IsDeadOrDestroyed && caster.CastInfo is { } spell && spell.Action.ID == WatchedAction)
                 {
-                    {
-                        _oneActor[0] = m;
-                        return _oneActor;
-                    }
+                    Modify(spell.LocXZ, [(meteor.Position, BlockerRadius(meteor))], Module.CastFinishAt(spell));
+                    AddSafezone(Module.CastFinishAt(spell), spell.Rotation, caster.InstanceID);
                 }
             }
-            return [];
+            SortHelpers.SortAOEByActivation(Safezones);
         }
-        return [];
+        Refresh();
+    }
+
+    public override void OnCastStarted(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == (uint)AID.Meteor && caster == Module.PrimaryActor && Casters.Count == 0)
+        {
+            // Exclude surviving actors from the preceding summon as the new
+            // meteor set arrives; don't assume their old animation gives cover.
+            foreach (var id in _seenMeteors)
+                _retiredMeteors.Add(id);
+            _seenMeteors.Clear();
+            var meteors = Module.Enemies((uint)OID.Meteor);
+            for (var i = 0; i < meteors.Count; ++i)
+                _retiredMeteors.Add(meteors[i].InstanceID);
+            _survivor = 0;
+            _lost = false;
+            _sawWave = false;
+            _dirty = true;
+        }
+        else if (spell.Action.ID == WatchedAction && caster.InstanceID != 0 && !Casters.Contains(caster))
+        {
+            _sawWave = true;
+            Casters.Add(caster);
+            _dirty = true;
+        }
+        RebuildIfNeeded();
+    }
+
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        if (spell.Action.ID == WatchedAction && Casters.Remove(caster))
+        {
+            _dirty = true;
+            RebuildIfNeeded();
+        }
+    }
+
+    public override void Update()
+    {
+        // A destroyed caster cannot leave a stale zone. Do not substitute an
+        // unknown cast when a source drops out of the native actor table.
+        for (var i = Casters.Count - 1; i >= 0; --i)
+        {
+            var caster = Casters[i];
+            if (caster.IsDeadOrDestroyed || caster.CastInfo is not { } spell || spell.Action.ID != WatchedAction)
+            {
+                Casters.RemoveAt(i);
+                _dirty = true;
+            }
+        }
+        RebuildIfNeeded();
+    }
+
+    public override void AddHints(int slot, Actor actor, TextHints hints)
+    {
+        RebuildIfNeeded();
+        base.AddHints(slot, actor, hints);
+        if (Casters.Count != 0 && Safezones.Count == 0)
+            hints.Add("No meteor cover confirmed!");
     }
 
     public override void AddAIHints(int slot, Actor actor, PartyRolesConfig.Assignment assignment, AIHints hints)
     {
-        var meteors = Module.Enemies((uint)OID.Meteor);
-        var count = meteors.Count;
-        if (count == 0)
-        {
-            return;
-        }
-
+        RebuildIfNeeded();
         base.AddAIHints(slot, actor, assignment, hints);
-
-        Actor? meteor = null;
-        var countBroken = 0;
-        for (var i = 0; i < count; ++i)
-        {
-            var m = meteors[i];
-            if (m.ModelState.AnimState2 != 1)
-            {
-                meteor = m;
-            }
-            else
-            {
-                ++countBroken;
-            }
-        }
-
-        if (countBroken == 3 && meteor is Actor met && _aoe.Casters.Count == 0) // force AI to move closer to the meteor as soon as they become visible
-        {
-            hints.GoalZones.Add(AIHints.GoalSingleTarget(met, 5f, 5f));
-        }
+        var blockers = BlockerActors();
+        if (blockers.Length == 1 && _aoe.Casters.Count == 0 && (!_sawWave || Casters.Count != 0))
+            hints.GoalZones.Add(AIHints.GoalSingleTarget(blockers[0], 5f, 5f));
     }
 }
 

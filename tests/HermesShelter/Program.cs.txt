@@ -1,0 +1,53 @@
+using BossMod;
+var fails=0;var total=0;
+void Check(bool x,string s){total++;if(!x)fails++;Console.WriteLine((x?"PASS ":"FAIL ")+s);}
+Actor M(ulong id,float x,float z,int anim=1)=>new(){InstanceID=id,Position=new(x,z),ModelState=new(){AnimState2=anim}};
+Actor C(ulong id,float sec,float facing)=>new(){InstanceID=id,CastInfo=new(){Action=new(27836),LocXZ=new(0,-50),Rotation=new(facing),RemainingTime=sec,Finish=DateTime.UnixEpoch.AddSeconds(sec)}};
+BossModule Fresh()=>new(){Meteors=[M(1,-13,-47),M(2,3,-37),M(3,-3,-63),M(4,13,-53,0)]};
+void Start(TrueAeroIVLOS t,Actor a)=>t.OnCastStarted(a,a.CastInfo!);
+void End(TrueAeroIVLOS t,Actor a)=>t.OnCastFinished(a,a.CastInfo!);
+bool Correct(TrueAeroIVLOS t,Actor a)=>t.BlockerActors().Length==1 && t.BlockerActors()[0]==a;
+bool ZoneCorrect(TrueAeroIVLOS t,Actor a)=>t.Safezones.All(z=>z.Shape.Unions.Length==1&&z.Shape.Unions[0] is RectangleSE r&&MathF.Abs(r.Start.X-a.Position.X)<=.21f&&MathF.Abs(r.Start.Z-a.Position.Z)<=.21f&&r.Radius==a.HitboxRadius);
+int Goals(TrueAeroIVLOS t){AIHints h=new();t.AddAIHints(0,new(),PartyRolesConfig.Assignment.None,h);return h.GoalZones.Count;}
+{
+var m=Fresh();var s=m.Meteors[3];var t=new TrueAeroIVLOS(m);
+Check(Correct(t,s),"one intact three cracked");Check(Goals(t)==1,"prewave shelter goal");
+var first=Enumerable.Range(0,4).Select(i=>C((ulong)(100+i),65.451f,0)).ToArray();
+var second=Enumerable.Range(0,4).Select(i=>C((ulong)(200+i),68.45f,1.57f)).ToArray();
+foreach(var c in first.Concat(second))Start(t,c);
+Check(t.Safezones.Count==8&&ZoneCorrect(t,s),"eight exact overlapping caster zones");
+Start(t,second[0]);Check(t.Safezones.Count==8,"duplicate event doesn't duplicate zone");
+s.ModelState.AnimState2=1;m.Meteors.RemoveAt(2);m.Meteors.RemoveAt(1);
+foreach(var c in first)End(t,c);
+Check(Correct(t,s),"cracked survivor remains exact");
+Check(t.Safezones.Count==4&&t.Safezones.All(x=>x.ActorID>=200)&&ZoneCorrect(t,s),"second wave retains correct shelter");
+Check(Goals(t)==1,"second wave correct goal");
+foreach(var c in second)End(t,c);
+Check(t.Safezones.Count==0&&Goals(t)==0,"no goal or zones after waves");
+var meteor=new ActorCastInfo{Action=new(25890)};
+t.OnCastStarted(m.PrimaryActor,meteor);
+Check(t.BlockerActors().Length==0&&Goals(t)==0,"new summon ignores retired actors");
+m.Meteors.AddRange([M(11,-13,-47),M(12,3,-37),M(13,-3,-63),M(14,-13,-53,0)]);
+Check(Correct(t,m.Meteors[^1]),"new unique actor identified despite old actors");
+}
+{
+var m=Fresh();var s=m.Meteors[3];m.Meteors[2].ModelState.AnimState2=0;
+var t=new TrueAeroIVLOS(m);var c=C(101,65.451f,0);Start(t,c);
+Check(t.BlockerActors().Length==0&&t.Safezones.Count==0,"ambiguous cover not guessed");
+m.Meteors[2].ModelState.AnimState2=1;t.Update();
+Check(Correct(t,s)&&t.Safezones.Count==1&&ZoneCorrect(t,s),"late unique shelter rebuilds native caster zone");
+s.IsDeadOrDestroyed=true;t.Update();
+Check(t.Safezones.Count==0&&t.BlockerActors().Length==0&&Goals(t)==0,"destroyed shelter clears all stale geometry");
+m.Meteors[0].ModelState.AnimState2=0;t.Update();
+Check(t.Safezones.Count==0&&t.BlockerActors().Length==0,"never substitutes another actor after loss");
+TextHints h=new();t.AddHints(0,new(),h);Check(h.Lines.Contains("No meteor cover confirmed!"),"missing cover explicitly indicated");
+}
+{
+var m=Fresh();m.Meteors[2].ModelState.AnimState2=2;var t=new TrueAeroIVLOS(m);
+Check(t.BlockerActors().Length==0,"unknown animation not safe");
+m.Meteors[2].ModelState.AnimState2=1;var c=C(801,65,0);Start(t,c);c.IsDeadOrDestroyed=true;t.Update();
+Check(t.Safezones.Count==0&&t.Casters.Count==0,"destroyed caster clears stale zone");
+var missing=C(802,68,0);Start(t,missing);missing.CastInfo=null;t.Update();
+Check(t.Safezones.Count==0&&t.Casters.Count==0,"missing native cast clears stale zone");
+}
+Console.WriteLine($"{total-fails}/{total}");return fails==0?0:1;

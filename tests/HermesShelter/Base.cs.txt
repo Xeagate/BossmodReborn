@@ -1,0 +1,55 @@
+global using System.Runtime.InteropServices;
+global using BossMod;
+namespace BossMod {
+public record struct WPos(float X,float Z) {
+ public static WPos operator -(WPos a,WPos b)=>new(a.X-b.X,a.Z-b.Z);
+ public static WPos operator +(WPos a,WPos b)=>new(a.X+b.X,a.Z+b.Z);
+ public static WPos operator *(float f,WPos a)=>new(f*a.X,f*a.Z);
+ public float LengthSq()=>X*X+Z*Z;
+ public float Length()=>MathF.Sqrt(LengthSq());
+}
+public record struct Angle(float Value) {
+ public static Angle FromDirection(WPos x)=>new(MathF.Atan2(x.X,x.Z));
+ public static Angle Asin(float x)=>new(MathF.Asin(x));
+ public WPos ToDirection()=>new(MathF.Sin(Value),MathF.Cos(Value));
+}
+public static class Angles { public static Angle Degrees(this float x)=>new(x*MathF.PI/180); }
+public class Shape {}
+public class DonutSegmentHA(WPos origin,float min,float max,Angle dir,Angle half):Shape {}
+public class RectangleSE(WPos start,WPos end,float radius):Shape { public WPos Start=start;public WPos End=end;public float Radius=radius; }
+public class Circle(WPos center,float radius):Shape {}
+public class SDCircle(WPos center,float radius) {}
+public class AOEShapeCustom(WPos origin,Shape[] unions,Shape[] differences,bool invertForbiddenZone) {
+ public Shape[] Unions=unions; public object Distance(WPos p,Angle a)=>new();
+}
+public class AOEInstance(AOEShapeCustom shape,WPos origin,Angle rot,DateTime activation,uint color,ulong actorID=0,object? shapeDistance=null,int? arenaProjectionLayer=null,bool? restrictToArenaProjectionLayer=false) {
+ public AOEShapeCustom Shape=shape;public DateTime Activation=activation;public ulong ActorID=actorID;public bool Risky=true;public int? ArenaProjectionLayer=arenaProjectionLayer;public bool? RestrictToArenaProjectionLayer=restrictToArenaProjectionLayer;public bool Check(WPos p)=>false;
+}
+public static class Colors {public const uint SafeFromAOE=1;}
+public struct BitMask {public bool this[int x]=>false;}
+public class ArenaBoundsCustom {public bool IsValidProjectionLayer(int? x)=>false;}
+public class Arena {public WPos Center=new(0,-50);}
+public class TextHints {public List<string> Lines=[];public void Add(string x)=>Lines.Add(x);}
+public class PartyRolesConfig {public enum Assignment {None}}
+public class AIHints {public List<Actor> GoalZones=[];public static Actor GoalSingleTarget(Actor a,float r,float w)=>a;}
+public class Actor {public ulong InstanceID;public bool IsDeadOrDestroyed;public WPos Position;public float HitboxRadius=2.4f;public ActorCastInfo? CastInfo;public ModelState ModelState=new();}
+public class ModelState {public int AnimState2;}
+public record struct ActionID(uint ID);
+public class ActorCastInfo {public ActionID Action;public WPos LocXZ;public Angle Rotation;public double RemainingTime;public DateTime Finish;}
+public class BossModule {public Actor PrimaryActor=new();public List<Actor> Meteors=[];public CosmicKiss Kiss=new();public Arena Arena=new();public object Bounds=new();public List<Actor> Enemies(uint id)=>Meteors;public T? FindComponent<T>() where T:class=>Kiss as T;public DateTime CastFinishAt(ActorCastInfo? c)=>c?.Finish??default;}
+public static class SortHelpers {public static void SortAOEByActivation(List<AOEInstance> l)=>l.Sort((a,b)=>a.Activation.CompareTo(b.Activation));}
+public enum OID:uint {Meteor=0x348C}
+public enum AID:uint {Meteor=25890,TrueAeroIVLOS=27836}
+public class CosmicKiss {public List<Actor> Casters=[];}
+}
+namespace BossMod.Components {
+public class GenericAOEs(BossModule module,uint aid,string warning) {
+ public BossModule Module=module;public uint WatchedAction=aid;public Arena Arena=>module.Arena; public string WarningText=warning;
+ public virtual ReadOnlySpan<AOEInstance> ActiveAOEs(int slot,Actor actor)=>[];
+ public virtual void AddHints(int slot,Actor actor,TextHints hints){}
+ public virtual void AddAIHints(int slot,Actor actor,PartyRolesConfig.Assignment assignment,AIHints hints){}
+ public virtual void OnCastStarted(Actor caster,ActorCastInfo spell){}
+ public virtual void OnCastFinished(Actor caster,ActorCastInfo spell){}
+ public virtual void Update(){}
+ public bool ArenaProjectionLayerParticipantApplies(Actor actor,int? layer,bool? restrict)=>true;
+}}
