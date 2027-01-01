@@ -52,5 +52,6 @@ Check(Get()=="","out of combat suppresses");actor.InCombat=true;
 Begin(); End();Thread.Sleep(300);
 Check(Get()=="","expired frame suppressed");
 export.Begin(mod,1,actor);End(); Check(Get()=="","nonlocal slot suppressed");
-mod.Bounds=new object();Begin();End();Check(Get()=="","noncircle arena suppressed");
+mod.Bounds=new UnknownBounds();Begin();End();Check(Get()=="","noncircle arena suppressed");
+ReferenceV2Tests.Run(Check);
 Console.WriteLine($"{pass} PASS (synthetic producer contract; no game)");
