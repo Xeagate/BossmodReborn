@@ -57,4 +57,5 @@ ReferenceV2Tests.Run(Check);
 TargetReferenceTests.Run(Check);
 CircleReferenceTests.Run(Check);
 EventReferenceTests.Run(Check);
+BaitShapeTests.Run(Check);
 Console.WriteLine($"{pass} PASS (synthetic producer contract; no game)");

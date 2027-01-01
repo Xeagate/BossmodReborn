@@ -54,7 +54,7 @@ namespace BossMod.Components
     }
     public class GenericBaitAway(BossModule module):BossComponent(module)
     {
-        public record struct Bait(Actor Source,Actor Target,AOEShape Shape,WDir Offset=default,int? Layer=null){public int? ResolveArenaProjectionLayer(BossModule module)=>Layer;}
+        public record struct Bait(Actor Source,Actor Target,AOEShape Shape,WDir Offset=default,int? Layer=null,DateTime Activation=default,Angle Rotation=default){public int? ResolveArenaProjectionLayer(BossModule module)=>Layer;}
         public List<Bait> CurrentBaits=[];public bool CenterAtTarget,IgnoreOtherBaits,OnlyShowOutlines;public bool AlwaysDrawOtherBaits=true;
         public WPos BaitOrigin(ref Bait b)=>(CenterAtTarget?b.Target:b.Source).Position+b.Offset;
     }
@@ -76,8 +76,8 @@ namespace BossMod.Components
 namespace BossMod.Stormblood.Ultimate.UCOB { public class P2BahamutsFavorFireball(BossModule m):BossComponent(m){} }
 namespace BossMod.Stormblood.Ultimate.UWU { public class Mesohigh(BossModule m):BossComponent(m){} }
 namespace BossMod.Shadowbringers.Ultimate.TEA { public class P1Drainage(BossModule m):BossComponent(m){} }
-namespace BossMod.Endwalker.Ultimate.DSW1 { public class HolyShieldBash(BossModule m):BossComponent(m){} }
+namespace BossMod.Endwalker.Ultimate.DSW1 { public class HolyShieldBash(BossModule m):Components.GenericBaitAway(m){} public class HolyBladedance(BossModule m):Components.GenericBaitAway(m){} }
 namespace BossMod.Endwalker.Ultimate.DSW2 { public class P3SoulTether(BossModule m):BossComponent(m){} }
-namespace BossMod.Endwalker.Ultimate.TOP { public class P5Sigma(BossModule m):BossComponent(m){} }
+namespace BossMod.Endwalker.Ultimate.TOP { public class P5Sigma(BossModule m):BossComponent(m){} public class P2OptimizedBladedance(BossModule m):Components.GenericBaitAway(m){} }
 namespace BossMod.Dawntrail.Ultimate.FRU { public class P2LightRampant(BossModule m):BossComponent(m){} public class P4DarklitDragonsong(BossModule m):BossComponent(m){} }
-namespace BossMod.Dawntrail.Ultimate.DMU { public class Gravitas(BossModule m):BossComponent(m){} public class TeleTrouncingTethers(BossModule m):BossComponent(m){} public class PulseWave(BossModule m):BossComponent(m){} }
+namespace BossMod.Dawntrail.Ultimate.DMU { public class BlackHole(BossModule m):Components.GenericBaitAway(m){} public class Gravitas(BossModule m):BossComponent(m){} public class TeleTrouncingTethers(BossModule m):BossComponent(m){} public class PulseWave(BossModule m):BossComponent(m){} }

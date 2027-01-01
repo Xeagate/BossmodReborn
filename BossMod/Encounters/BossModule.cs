@@ -18,6 +18,7 @@ public abstract class BossModule : IDisposable
     internal readonly DrawTargetReference DrawTargetReference = new();
     internal readonly DrawCircleReference DrawCircleReference = new();
     internal readonly DrawEventReference DrawEventReference = new();
+    internal readonly DrawBaitShapeReference DrawBaitShapeReference = new();
     public readonly Pathfinding.ObstacleMapManager Obstacles;
     public readonly bool OnlyLoadIfTargetable;
     public virtual bool ShouldLoad(WPos playerPos) => true;
@@ -555,6 +556,7 @@ public abstract class BossModule : IDisposable
         DrawTargetReference.Begin(this, slot, actor);
         DrawCircleReference.Begin(this, slot, actor);
         DrawEventReference.Begin(this, slot, actor);
+        DrawBaitShapeReference.Begin(this, slot, actor);
         var count = Components.Count;
         for (var i = 0; i < count; ++i)
         {
@@ -567,6 +569,7 @@ public abstract class BossModule : IDisposable
         DrawTargetReference.End(this, actor);
         DrawCircleReference.End(this, actor);
         DrawEventReference.End(this, actor);
+        DrawBaitShapeReference.End(this, actor);
         if (Arena.Bounds.AllowObstacleMap)
         {
             var center = hints.PathfindMapCenter;
