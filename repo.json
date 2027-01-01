@@ -3,7 +3,7 @@
     "Author": "Xaiver｜Maintained by Xiaoye",
     "Name": "Xaiver B.M.R",
     "InternalName": "XaiverBossModReborn",
-    "AssemblyVersion": "7.5.8.3912",
+    "AssemblyVersion": "7.5.8.3913",
     "Description": "Xaiver B.M.R（BossMod Reborn 繁體中文獨立版），原作：The Combat Reborn Team；保留原作者及 BSD 3-Clause 授權。不可與原版同時安裝。",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Xeagate/BossmodReborn",
@@ -31,9 +31,9 @@
     "AcceptsFeedback": false,
     "IsTestingExclusive": false,
     "IsHide": false,
-    "DownloadLinkInstall": "https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3912/XaiverBossModReborn.zip",
-    "DownloadLinkUpdate": "https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3912/XaiverBossModReborn.zip",
-    "LastUpdate": 1798776540,
-    "Changelog": "7.5.8.3912：七絕 Draw V2 當前影格風險區域唯讀參考，涵蓋七個副本、八個原生模組與39個原生階段索引；舊絕巴哈 V1 保持不變。181 項來源參考測試、既有回歸、Windows API15 與正式 ZIP/DLL 及 LGPL 對應來源驗證通過；非全機制或安全判定，遊戲內實測待確認。"
+    "DownloadLinkInstall": "https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3913/XaiverBossModReborn.zip",
+    "DownloadLinkUpdate": "https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3913/XaiverBossModReborn.zip",
+    "LastUpdate": 1798780782,
+    "Changelog": "7.5.8.3913：七絕獨立預設關閉的分攤／分散目標輪廓唯讀參考，保留既有 V1/V2；不代表集合指令、安全點或全機制。358 項來源參考、156 項成對 IPC、既有機制回歸、Windows API15 與正式 ZIP/對應 LGPL 來源驗證通過；遊戲內實測待確認。"
   }
 ]
