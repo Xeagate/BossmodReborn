@@ -11,7 +11,7 @@ internal sealed class DrawReferenceV2
     internal const int MaxShapes = DrawReference.MaxShapes;
     internal sealed record Frame(int Version, uint Territory, ulong Player, string Module, int Phase, uint State, int PlaneSource, float PlaneY, float PlayerY, DrawReference.Shape[] Shapes);
 
-    private sealed record Context(BossModule Module, Actor Actor, ulong PlayerId, ArenaBounds Bounds, WPos Center, DateTime WorldTime, StateMachine.State State, uint StateId,
+    internal sealed record Context(BossModule Module, Actor Actor, ulong PlayerId, ArenaBounds Bounds, WPos Center, DateTime WorldTime, StateMachine.State State, uint StateId,
         uint Territory, string ModuleKey, int Phase, int PlaneSource, float PlaneY, float PlayerY)
     {
         public bool Same(Context other) =>
@@ -40,7 +40,7 @@ internal sealed class DrawReferenceV2
     // Only the flat outline reference is exported. No terrain clip, path or
     // arena layering is inferred. DMU's authored Y is retained; default single
     // floors use the sampled local player height, as V1 did for UCoB.
-    private static Context? Capture(BossModule module, Actor? actor)
+    internal static Context? Capture(BossModule module, Actor? actor)
     {
         if (actor == null || actor != module.WorldState.Party.Player() ||
             actor.InstanceID is 0 or 0xE0000000 || actor.IsDeadOrDestroyed || !actor.InCombat ||

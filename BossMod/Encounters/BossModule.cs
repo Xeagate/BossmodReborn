@@ -15,6 +15,7 @@ public abstract class BossModule : IDisposable
     public readonly StateMachine StateMachine;
     internal readonly DrawReference DrawReference = new();
     internal readonly DrawReferenceV2 DrawReferenceV2 = new();
+    internal readonly DrawTargetReference DrawTargetReference = new();
     public readonly Pathfinding.ObstacleMapManager Obstacles;
     public readonly bool OnlyLoadIfTargetable;
     public virtual bool ShouldLoad(WPos playerPos) => true;
@@ -549,6 +550,7 @@ public abstract class BossModule : IDisposable
 
         DrawReference.Begin(this, slot, actor);
         DrawReferenceV2.Begin(this, slot, actor);
+        DrawTargetReference.Begin(this, slot, actor);
         var count = Components.Count;
         for (var i = 0; i < count; ++i)
         {
@@ -558,6 +560,7 @@ public abstract class BossModule : IDisposable
         CalculateModuleAIHints(slot, actor, assignment, hints);
         DrawReference.End(this, actor);
         DrawReferenceV2.End(this, actor);
+        DrawTargetReference.End(this, actor);
         if (Arena.Bounds.AllowObstacleMap)
         {
             var center = hints.PathfindMapCenter;
