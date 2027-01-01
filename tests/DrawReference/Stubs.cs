@@ -9,10 +9,12 @@ namespace BossMod
     public class UnknownBounds:ArenaBounds {}
     public class Actor{public ulong InstanceID=123;public bool InCombat=true;public bool IsDeadOrDestroyed;public Vector4 PosRot;public WPos Position=>new(PosRot.X,PosRot.Z);}
     public class PartyState{public const int PlayerSlot=0,MaxPartySize=8;public Actor Current=new();public Actor Player()=>Current;public List<Actor> Other=[];public Actor? this[int slot]=>slot==0?Current:slot>0&&slot<=Other.Count?Other[slot-1]:null;public int FindSlot(ulong id)=>Current.InstanceID==id?0:Other.FindIndex(a=>a.InstanceID==id) is int i&&i>=0?i+1:-1;}
-    public class WorldState{public ushort CurrentZone=733;public DateTime CurrentTime=DateTime.UtcNow;public PartyState Party=new();}
+    public class ActorState{public Dictionary<ulong,Actor> Data=[];public Actor? Find(ulong id)=>Data.GetValueOrDefault(id);}
+    public class WorldState{public ushort CurrentZone=733;public DateTime CurrentTime=DateTime.UtcNow;public PartyState Party=new();public ActorState Actors=new();}
     public class StateMachine{public class State{public uint ID=1;} public class Phase{} public State? ActiveState=new(); public int ActivePhaseIndex; public List<Phase> Phases=Enumerable.Range(0,6).Select(_=>new Phase()).ToList(); public Phase? ActivePhase=>ActivePhaseIndex>=0&&ActivePhaseIndex<Phases.Count?Phases[ActivePhaseIndex]:null; public void SetPhases(int count)=>Phases=Enumerable.Range(0,count).Select(_=>new Phase()).ToList();}
     public class BossModule{public WorldState WorldState=new();public StateMachine StateMachine=new();public ArenaBounds Bounds=new ArenaBoundsCircle();public WPos Center;public HashSet<BossComponent>? HiddenComponents;public List<BossComponent> Components=[];public PartyState Raid=>WorldState.Party;}
-    public record struct WPos(float X,float Z){public WPos Quantized(){const float gridSize=2000f/65535f;const float inv=1f/gridSize;return new(((int)MathF.Round(X*inv)-.5f)*gridSize,((int)MathF.Round(Z*inv)-.5f)*gridSize);}}
+    public record struct WDir(float X,float Z);
+    public record struct WPos(float X,float Z){public static WPos operator +(WPos p,WDir d)=>new(p.X+d.X,p.Z+d.Z);public WPos Quantized(){const float gridSize=2000f/65535f;const float inv=1f/gridSize;return new(((int)MathF.Round(X*inv)-.5f)*gridSize,((int)MathF.Round(Z*inv)-.5f)*gridSize);}}
     public class BossComponent(BossModule module){public BossModule Module=module;}
     public record struct Angle(float Rad);
     public class AOEShape{public bool InvertForbiddenZone;}
@@ -32,6 +34,18 @@ namespace BossMod.Dawntrail.Ultimate.FRU { public class FRU:BossModule {public F
 namespace BossMod.Dawntrail.Ultimate.DMU { public class DMU:BossModule {public DMU(){StateMachine.SetPhases(5);Bounds=new ArenaBoundsCircle{Y=.1f};}} }
 namespace BossMod.Components
 {
+    public class GenericTowers(BossModule module):BossComponent(module)
+    {
+        public record struct Tower(WPos Position,AOEShape Shape,ulong ActorID=0,int? ArenaProjectionLayer=null);
+        public List<Tower> Towers=[];
+        public virtual ReadOnlySpan<Tower> ActiveTowers(int slot,Actor actor)=>System.Runtime.InteropServices.CollectionsMarshal.AsSpan(Towers);
+    }
+    public class GenericBaitAway(BossModule module):BossComponent(module)
+    {
+        public record struct Bait(Actor Source,Actor Target,AOEShape Shape,WDir Offset=default,int? Layer=null){public int? ResolveArenaProjectionLayer(BossModule module)=>Layer;}
+        public List<Bait> CurrentBaits=[];public bool CenterAtTarget,IgnoreOtherBaits,OnlyShowOutlines;public bool AlwaysDrawOtherBaits=true;
+        public WPos BaitOrigin(ref Bait b)=>(CenterAtTarget?b.Target:b.Source).Position+b.Offset;
+    }
     public class GenericStackSpread(BossModule module):BossComponent(module)
     {
         public record struct Stack(Actor Target,float Radius,int? Layer=null){public int? ResolveArenaProjectionLayer(BossModule module)=>Layer;}

@@ -55,4 +55,5 @@ export.Begin(mod,1,actor);End(); Check(Get()=="","nonlocal slot suppressed");
 mod.Bounds=new UnknownBounds();Begin();End();Check(Get()=="","noncircle arena suppressed");
 ReferenceV2Tests.Run(Check);
 TargetReferenceTests.Run(Check);
+CircleReferenceTests.Run(Check);
 Console.WriteLine($"{pass} PASS (synthetic producer contract; no game)");

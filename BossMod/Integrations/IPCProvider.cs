@@ -17,6 +17,7 @@ sealed partial class IPCProvider : IDisposable
         Register<uint, ulong, string>("Draw.ReferenceV1", (territory, player) => bossmod.ActiveModule is {} module ? module.DrawReference.Get(module, territory, player) : "");
         Register<uint, ulong, string>("Draw.ReferenceV2", (territory, player) => bossmod.ActiveModule is {} module ? module.DrawReferenceV2.Get(module, territory, player) : "");
         Register<uint, ulong, string>("Draw.TargetReferenceV1", (territory, player) => bossmod.ActiveModule is {} module ? module.DrawTargetReference.Get(module, territory, player) : "");
+        Register<uint, ulong, string>("Draw.CircleReferenceV1", (territory, player) => bossmod.ActiveModule is {} module ? module.DrawCircleReference.Get(module, territory, player) : "");
         RegisterHints(bossmod, hints, autorotation);
         Register("Hints.ShouldHoldExternalActionForGaze", (ulong actorId) => amex.ShouldHoldExternalActionForGaze(actorId));
         Register<ulong, uint, ulong, int>("Hints.GetExternalActionBlockReason", amex.GetExternalActionBlockReason);
