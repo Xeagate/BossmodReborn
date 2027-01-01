@@ -28,20 +28,60 @@ internal sealed class DrawEventReference
             if(c is T&&ReferenceEquals(c.Module,m)&&m.HiddenComponents?.Contains(c)!=true)return true;
         return false;
     }
+    private static bool ActiveBait<T>(BossModule m,Actor enemy,Actor player) where T:GenericBaitAway
+    {
+        foreach(var c in m.Components)
+            if(c is T baits&&ReferenceEquals(c.Module,m)&&m.HiddenComponents?.Contains(c)!=true)
+                foreach(var b in baits.CurrentBaits)
+                    if(ReferenceEquals(b.Source,enemy)&&ReferenceEquals(b.Target,player))
+                        return true;
+        return false;
+    }
+    private static bool ProjectionOwner(BossModule m,Actor projection,out int slot)
+    {
+        slot=-1;
+        if(projection.OID!=0x2C56)return false;
+        foreach(var c in m.Components)
+            if(c is Shadowbringers.Ultimate.TEA.P4FateProjection p&&ReferenceEquals(c.Module,m)&&m.HiddenComponents?.Contains(c)!=true)
+            {
+                var i=p.ProjectionOwner(projection.InstanceID);
+                if(i<0||i>=PartyState.MaxPartySize)continue;
+                int matches=0;
+                foreach(var id in p.Projections)if(id==projection.InstanceID)matches++;
+                if(matches!=1)continue;
+                var owner=m.Raid[i];
+                if(Actual(m,owner)&&Party(m,owner!)){slot=i;return true;}
+            }
+        return false;
+    }
+    private static bool ProjectionPair(BossModule m,Actor source,Actor target)
+        =>ProjectionOwner(m,source,out var a)&&ProjectionOwner(m,target,out var b)&&a!=b;
+    private static bool ProjectionLink(BossModule m,Actor player,Actor projection)
+        =>ProjectionOwner(m,projection,out var slot)&&ReferenceEquals(m.Raid[slot],player);
     private static bool Tether(BossModule m,string key,Actor source,Actor target)
     {
         bool sp=Party(m,source),tp=Party(m,target);
         return (key,source.Tether.ID) switch
         {
             ("UCOB",5)=>!sp&&tp&&source.OID==0x1FE3&&Active<Stormblood.Ultimate.UCOB.P2BahamutsFavorFireball>(m),
+            ("UCOB",4)=>sp&&!tp&&target.OID==0x1FE8&&Active<Stormblood.Ultimate.UCOB.P3TempestWing>(m),
             ("UWU",4)=>!sp&&tp&&source.OID is 0x2212 or 0x2213&&Active<Stormblood.Ultimate.UWU.Mesohigh>(m),
             ("TEA",3)=>!sp&&tp&&source.OID==0x2C49&&Active<Shadowbringers.Ultimate.TEA.P1Drainage>(m),
+            ("TEA",12)=>!sp&&tp&&source.OID==0x2C50&&Active<Shadowbringers.Ultimate.TEA.P3Inception1>(m),
+            ("TEA",98)=>sp&&!tp&&ProjectionLink(m,source,target),
+            ("TEA",28 or 29)=>!sp&&!tp&&Active<Shadowbringers.Ultimate.TEA.P4FateCalibrationBetaDebuffs>(m)&&ProjectionPair(m,source,target),
             ("DSW1",84)=>!sp&&tp&&source.OID==0x3139&&Active<Endwalker.Ultimate.DSW1.HolyShieldBash>(m),
             ("DSW2",84)=>!sp&&tp&&source.OID is 0x313D or 0x313E&&Active<Endwalker.Ultimate.DSW2.P3SoulTether>(m),
             ("TOP",222)=>sp&&tp&&Active<Endwalker.Ultimate.TOP.P5Sigma>(m),
+            ("TOP",89)=>sp&&!tp&&(
+                target.OID==0x3D5C&&ReferenceEquals(target,m.PrimaryActor)&&Active<Endwalker.Ultimate.TOP.P1ProgramLoop>(m)||
+                target.OID is 0x3D5C or 0x3D6C&&ActiveBait<Endwalker.Ultimate.TOP.P5OmegaBlaster>(m,target,source)),
+            ("TOP",200 or 201 or 224 or 225)=>sp&&tp&&Active<Endwalker.Ultimate.TOP.P5Delta>(m),
+            ("TOP",84)=>!sp&&tp&&source.OID is 0x3D62 or 0x3D63&&ActiveBait<Endwalker.Ultimate.TOP.P2OptimizedBladedance>(m,source,target),
             ("FRU",110)=>sp&&tp&&(Active<Dawntrail.Ultimate.FRU.P2LightRampant>(m)||Active<Dawntrail.Ultimate.FRU.P4DarklitDragonsong>(m)),
             ("FRU",111)=>sp&&tp&&Active<Dawntrail.Ultimate.FRU.P2LightRampant>(m),
             ("DMU",45)=>!sp&&tp&&source.OID==0x4C31&&(Active<Dawntrail.Ultimate.DMU.Gravitas>(m)||Active<Dawntrail.Ultimate.DMU.TeleTrouncingTethers>(m)||Active<Dawntrail.Ultimate.DMU.PulseWave>(m)),
+            ("DMU",84)=>!sp&&tp&&source.OID==0x4C38&&ActiveBait<Dawntrail.Ultimate.DMU.BlackHole>(m,source,target),
             _=>false
         };
     }
@@ -82,6 +122,10 @@ internal sealed class DrawEventReference
             if(!Actual(m,target)||!Tether(m,key,source,target!))continue;
             var a=source.Position;var z=target!.Position;
             if(a==z)continue;
+            // Only newly supported player/clone pairs may be emitted by both
+            // endpoints. Avoid duplicate reversed lines, leave prior families untouched.
+            if((key,source.Tether.ID) is ("TEA",28 or 29) or ("TOP",200 or 201 or 224 or 225)&&
+                rows.Contains(new(1,z.X,z.Z,a.X,a.Z,0)))continue;
             if(!Add(new(1,a.X,a.Z,z.X,z.Z,0)))return null;
         }
         return rows.ToArray();

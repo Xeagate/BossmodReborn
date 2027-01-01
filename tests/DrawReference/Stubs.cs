@@ -15,7 +15,7 @@ namespace BossMod
     public class ActorState{public Dictionary<ulong,Actor> Data=[];public Dictionary<ulong,Actor> Actors=>Data;public Actor? Find(ulong id)=>Data.GetValueOrDefault(id);}
     public class WorldState{public ushort CurrentZone=733;public DateTime CurrentTime=DateTime.UtcNow;public PartyState Party=new();public ActorState Actors=new();}
     public class StateMachine{public class State{public uint ID=1;} public class Phase{} public State? ActiveState=new(); public int ActivePhaseIndex; public List<Phase> Phases=Enumerable.Range(0,6).Select(_=>new Phase()).ToList(); public Phase? ActivePhase=>ActivePhaseIndex>=0&&ActivePhaseIndex<Phases.Count?Phases[ActivePhaseIndex]:null; public void SetPhases(int count)=>Phases=Enumerable.Range(0,count).Select(_=>new Phase()).ToList();}
-    public class BossModule{public WorldState WorldState=new();public StateMachine StateMachine=new();public ArenaBounds Bounds=new ArenaBoundsCircle();public WPos Center;public HashSet<BossComponent>? HiddenComponents;public List<BossComponent> Components=[];public PartyState Raid=>WorldState.Party;}
+    public class BossModule{public Actor PrimaryActor=new();public WorldState WorldState=new();public StateMachine StateMachine=new();public ArenaBounds Bounds=new ArenaBoundsCircle();public WPos Center;public HashSet<BossComponent>? HiddenComponents;public List<BossComponent> Components=[];public PartyState Raid=>WorldState.Party;}
     public record struct WDir(float X,float Z);
     public record struct WPos(float X,float Z){public static WPos operator +(WPos p,WDir d)=>new(p.X+d.X,p.Z+d.Z);public WPos Quantized(){const float gridSize=2000f/65535f;const float inv=1f/gridSize;return new(((int)MathF.Round(X*inv)-.5f)*gridSize,((int)MathF.Round(Z*inv)-.5f)*gridSize);}}
     public class BossComponent(BossModule module){public BossModule Module=module;}
@@ -73,11 +73,11 @@ namespace BossMod.Components
     }
 }
 
-namespace BossMod.Stormblood.Ultimate.UCOB { public class P2BahamutsFavorFireball(BossModule m):BossComponent(m){} }
+namespace BossMod.Stormblood.Ultimate.UCOB { public class P2BahamutsFavorFireball(BossModule m):BossComponent(m){} public class P3TempestWing(BossModule m):BossComponent(m){} }
 namespace BossMod.Stormblood.Ultimate.UWU { public class Mesohigh(BossModule m):BossComponent(m){} }
-namespace BossMod.Shadowbringers.Ultimate.TEA { public class P1Drainage(BossModule m):BossComponent(m){} }
+namespace BossMod.Shadowbringers.Ultimate.TEA { public class P1Drainage(BossModule m):BossComponent(m){} public class P3Inception1(BossModule m):BossComponent(m){} public class P4FateCalibrationBetaDebuffs(BossModule m):BossComponent(m){} public class P4FateProjection(BossModule m):BossComponent(m){public ulong[] Projections=new ulong[PartyState.MaxPartySize];public int ProjectionOwner(ulong id)=>Array.IndexOf(Projections,id);} }
 namespace BossMod.Endwalker.Ultimate.DSW1 { public class HolyShieldBash(BossModule m):Components.GenericBaitAway(m){} public class HolyBladedance(BossModule m):Components.GenericBaitAway(m){} }
 namespace BossMod.Endwalker.Ultimate.DSW2 { public class P3SoulTether(BossModule m):BossComponent(m){} }
-namespace BossMod.Endwalker.Ultimate.TOP { public class P5Sigma(BossModule m):BossComponent(m){} public class P2OptimizedBladedance(BossModule m):Components.GenericBaitAway(m){} }
+namespace BossMod.Endwalker.Ultimate.TOP { public class P5Sigma(BossModule m):BossComponent(m){} public class P1ProgramLoop(BossModule m):BossComponent(m){} public class P5Delta(BossModule m):BossComponent(m){} public class P5OmegaBlaster(BossModule m):Components.GenericBaitAway(m){} public class P2OptimizedBladedance(BossModule m):Components.GenericBaitAway(m){} }
 namespace BossMod.Dawntrail.Ultimate.FRU { public class P2LightRampant(BossModule m):BossComponent(m){} public class P4DarklitDragonsong(BossModule m):BossComponent(m){} }
 namespace BossMod.Dawntrail.Ultimate.DMU { public class BlackHole(BossModule m):Components.GenericBaitAway(m){} public class Gravitas(BossModule m):BossComponent(m){} public class TeleTrouncingTethers(BossModule m):BossComponent(m){} public class PulseWave(BossModule m):BossComponent(m){} }
