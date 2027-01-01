@@ -115,6 +115,19 @@ internal sealed class DrawEventReference
                 if(!Add(new(0,k.Origin.X,k.Origin.Z,0,0,k.Distance)))return null;
             }
         }
+        // FRU's actual directional Blastburn cast uses a native fixed 15
+        // distance. Export only its observed caster and neutral horizontal
+        // ruler after the original _aoeDone hint gate; never derive a direction.
+        if(key=="FRU")
+            foreach(var c in m.Components)
+            {
+                if(c is not Dawntrail.Ultimate.FRU.P1Blastburn blast||!ReferenceEquals(c.Module,m)||m.HiddenComponents?.Contains(c)==true||
+                    blast.ObservedRulerCaster is not {} caster||!Actual(m,caster)||caster.OID!=0x233C||
+                    caster.CastInfo is not {} cast||cast.Action.ID is not (40162 or 40130)||cast.EventHappened||
+                    !In(cast.RemainingTime,.001f,1000))continue;
+                var origin=caster.Position;
+                if(!Add(new(0,origin.X,origin.Z,0,0,15)))return null;
+            }
         foreach(var source in m.WorldState.Actors.Actors.Values)
         {
             if(source.Tether.ID==0||!Actual(m,source)||source.Tether.Target==source.InstanceID)continue;

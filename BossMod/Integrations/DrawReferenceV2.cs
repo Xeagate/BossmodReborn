@@ -64,6 +64,27 @@ internal sealed class DrawReferenceV2
             territory,scope.Key,phase,authored?1:0,planeY,playerY);
     }
 
+    // Only the native TEA Inception3 cross may carry a custom distance.
+    // It is predicted before teleport, so export it only after exact actual
+    // source pose corroborates the original same-frame native cross.
+    private static bool ConfirmedInceptionCross(GenericAOEs component,in GenericAOEs.AOEInstance aoe)
+    {
+        if(component is not Shadowbringers.Ultimate.TEA.P3Inception3Sacrament sacrament||
+            component.Module is not Shadowbringers.Ultimate.TEA.TEA tea||sacrament.NumCasts!=0||
+            aoe.ShapeDistance==null||aoe.Shape is not AOEShapeCross {Length:100f,HalfWidth:8f,DirectionOffset.Rad:0f,InvertForbiddenZone:false}||
+            aoe.ArenaProjectionLayer.HasValue||!aoe.Risky||aoe.Activation<=tea.WorldState.CurrentTime||
+            tea.HiddenComponents?.Contains(component)==true||
+            tea.AlexPrime() is not {} boss||boss.OID!=0x2C53||boss.IsDeadOrDestroyed||
+            boss.InstanceID is 0 or 0xE0000000||!ReferenceEquals(tea.WorldState.Actors.Find(boss.InstanceID),boss)||
+            !Between(boss.PosRot.X,-10000,10000)||!Between(boss.PosRot.Y,-10000,10000)||!Between(boss.PosRot.Z,-10000,10000)||
+            boss.Position.Quantized()!=aoe.Origin||!Between(boss.Rotation.Rad,-MathF.Tau*2,MathF.Tau*2)||
+            !Between(aoe.Rotation.Rad,-MathF.Tau*2,MathF.Tau*2)||
+            MathF.Abs(MathF.IEEERemainder(boss.Rotation.Rad-aoe.Rotation.Rad,MathF.PI/2))>.01f)
+            return false;
+        foreach(var c in tea.Components)if(ReferenceEquals(c,component))return true;
+        return false;
+    }
+    private (GenericAOEs Component,GenericAOEs.AOEInstance Aoe,DrawReference.Shape Row)? _confirmedCustom;
     private readonly List<DrawReference.Shape> _rows = [];
     private Context? _collect;
     private Context? _completed;
@@ -77,6 +98,7 @@ internal sealed class DrawReferenceV2
         _completed = null;
         _frame = null;
         _rows.Clear();
+        _confirmedCustom=null;
         _overflow = false;
         if (slot == PartyState.PlayerSlot)
             _collect = Capture(module, actor);
@@ -85,9 +107,11 @@ internal sealed class DrawReferenceV2
     internal void Observe(GenericAOEs component, in GenericAOEs.AOEInstance aoe)
     {
         if (_collect is not {} current || !ReferenceEquals(component.Module,current.Module) ||
-            _overflow || !aoe.Risky || aoe.ShapeDistance != null || aoe.Shape.InvertForbiddenZone ||
+            _overflow || !aoe.Risky || aoe.Shape.InvertForbiddenZone ||
             aoe.ArenaProjectionLayer.HasValue || component.Module.HiddenComponents?.Contains(component) == true)
             return;
+        bool custom=aoe.ShapeDistance!=null;
+        if(custom&&(!ConfirmedInceptionCross(component,aoe)||_confirmedCustom.HasValue))return;
         var x=aoe.Origin.X;
         var z=aoe.Origin.Z;
         var yaw=aoe.Rotation.Rad;
@@ -100,15 +124,28 @@ internal sealed class DrawReferenceV2
             AOEShapeCross s=>new(4,x,z,yaw+s.DirectionOffset.Rad,0,0,s.Length,0,s.HalfWidth,0),
             _=>null
         };
-        if (shape == null || !Valid(shape) || _rows.Contains(shape)) return;
+        if (shape == null || !Valid(shape)) return;
+        if(_rows.Contains(shape))
+        {
+            // An independently sampled ordinary identical shape remains valid
+            // even if the special observation later expires.
+            if(!custom&&_confirmedCustom is {} same&&same.Row==shape)_confirmedCustom=null;
+            return;
+        }
         if (_rows.Count >= MaxShapes) { _overflow=true; return; }
         _rows.Add(shape);
+        if(custom)_confirmedCustom=(component,aoe,shape);
     }
 
     internal void End(BossModule module, Actor actor)
     {
         if (_collect is {} start && !_overflow && Capture(module,actor) is {} end && start.Same(end))
         {
+            if(_confirmedCustom is {} custom&&!ConfirmedInceptionCross(custom.Component,custom.Aoe))
+            {
+                _rows.Remove(custom.Row);
+                _confirmedCustom=null;
+            }
             _completed=end;
             _timestamp=Stopwatch.GetTimestamp();
             _frame=new(2,end.Territory,end.Actor.InstanceID,end.ModuleKey,end.Phase,end.StateId,
@@ -124,6 +161,14 @@ internal sealed class DrawReferenceV2
             Capture(module,module.WorldState.Party.Player()) is not {} now || !completed.Same(now) ||
             Stopwatch.GetElapsedTime(_timestamp).TotalMilliseconds > 250)
             return "";
+        // Retain already-valid original rows even if the new special source
+        // becomes stale in the same sampled context.
+        if(_confirmedCustom is {} custom&&!ConfirmedInceptionCross(custom.Component,custom.Aoe))
+        {
+            var rows=new List<DrawReference.Shape>(frame.Shapes);
+            rows.Remove(custom.Row);
+            return JsonSerializer.Serialize(frame with {Shapes=rows.ToArray()});
+        }
         return JsonSerializer.Serialize(frame);
     }
 

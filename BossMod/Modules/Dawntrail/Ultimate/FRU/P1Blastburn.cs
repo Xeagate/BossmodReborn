@@ -5,6 +5,10 @@ sealed class P1Blastburn(BossModule module) : Components.GenericKnockback(module
     private Actor? _caster;
     private bool _aoeDone;
 
+    // Read-only observed caster reference, after the prior native damage event.
+    // Do not expose a player destination or predicted movement.
+    internal Actor? ObservedRulerCaster => _aoeDone ? _caster : null;
+
     public override ReadOnlySpan<Knockback> ActiveKnockbacks(int slot, Actor actor)
     {
         if (_caster != null)

@@ -10,7 +10,7 @@ namespace BossMod
     public readonly record struct ActionID(uint ID);
     public class ActorCastInfo{public ActionID Action;public WPos LocXZ;public float RemainingTime;public bool EventHappened;}
     public readonly record struct ActorTetherInfo(uint ID,ulong Target);
-    public class Actor{public uint OID;public ActorCastInfo? CastInfo;public ActorTetherInfo Tether;public ulong InstanceID=123;public bool InCombat=true;public bool IsDeadOrDestroyed;public Vector4 PosRot;public WPos Position=>new(PosRot.X,PosRot.Z);}
+    public class Actor{public uint OID;public ActorCastInfo? CastInfo;public ActorTetherInfo Tether;public ulong InstanceID=123;public bool InCombat=true;public bool IsDeadOrDestroyed;public Vector4 PosRot;public WPos Position=>new(PosRot.X,PosRot.Z);public Angle Rotation=>new(PosRot.W);}
     public class PartyState{public const int PlayerSlot=0,MaxPartySize=8;public Actor Current=new();public Actor Player()=>Current;public List<Actor> Other=[];public Actor? this[int slot]=>slot==0?Current:slot>0&&slot<=Other.Count?Other[slot-1]:null;public int FindSlot(ulong id)=>Current.InstanceID==id?0:Other.FindIndex(a=>a.InstanceID==id) is int i&&i>=0?i+1:-1;}
     public class ActorState{public Dictionary<ulong,Actor> Data=[];public Dictionary<ulong,Actor> Actors=>Data;public Actor? Find(ulong id)=>Data.GetValueOrDefault(id);}
     public class WorldState{public ushort CurrentZone=733;public DateTime CurrentTime=DateTime.UtcNow;public PartyState Party=new();public ActorState Actors=new();}
@@ -29,7 +29,7 @@ namespace BossMod
 }
 namespace BossMod.Stormblood.Ultimate.UCOB { public class UCOB:BossModule {} }
 namespace BossMod.Stormblood.Ultimate.UWU { public class UWU:BossModule {public UWU(){StateMachine.SetPhases(5);Bounds=new ArenaBoundsCustom();}} }
-namespace BossMod.Shadowbringers.Ultimate.TEA { public class TEA:BossModule {public TEA(){StateMachine.SetPhases(4);Bounds=new ArenaBoundsCustom();}} }
+namespace BossMod.Shadowbringers.Ultimate.TEA { public class TEA:BossModule {public Actor? Alex;public Actor? AlexPrime()=>Alex;public TEA(){StateMachine.SetPhases(4);Bounds=new ArenaBoundsCustom();}} }
 namespace BossMod.Endwalker.Ultimate.DSW1 { public class DSW1:BossModule {public DSW1(){StateMachine.SetPhases(2);Bounds=new ArenaBoundsSquare();}} }
 namespace BossMod.Endwalker.Ultimate.DSW2 { public class DSW2:BossModule {public DSW2(){StateMachine.SetPhases(7);Bounds=new ArenaBoundsCustom();}} }
 namespace BossMod.Endwalker.Ultimate.TOP { public class TOP:BossModule {} }
@@ -66,18 +66,19 @@ namespace BossMod.Components
     }
     public class GenericAOEs(BossModule module):BossComponent(module)
     {
+        public int NumCasts;
         public struct AOEInstance
         {
-            public AOEShape Shape;public WPos Origin;public Angle Rotation;public bool Risky;public object? ShapeDistance;public int? ArenaProjectionLayer;
+            public AOEShape Shape;public WPos Origin;public Angle Rotation;public DateTime Activation;public bool Risky;public object? ShapeDistance;public int? ArenaProjectionLayer;
         }
     }
 }
 
 namespace BossMod.Stormblood.Ultimate.UCOB { public class P2BahamutsFavorFireball(BossModule m):BossComponent(m){} public class P3TempestWing(BossModule m):BossComponent(m){} }
 namespace BossMod.Stormblood.Ultimate.UWU { public class Mesohigh(BossModule m):BossComponent(m){} }
-namespace BossMod.Shadowbringers.Ultimate.TEA { public class P1Drainage(BossModule m):BossComponent(m){} public class P3Inception1(BossModule m):BossComponent(m){} public class P4FateCalibrationBetaDebuffs(BossModule m):BossComponent(m){} public class P4FateProjection(BossModule m):BossComponent(m){public ulong[] Projections=new ulong[PartyState.MaxPartySize];public int ProjectionOwner(ulong id)=>Array.IndexOf(Projections,id);} }
+namespace BossMod.Shadowbringers.Ultimate.TEA { public class P1Drainage(BossModule m):BossComponent(m){} public class P3Inception1(BossModule m):BossComponent(m){} public class P3Inception3Sacrament(BossModule m):Components.GenericAOEs(m){} public class P4FateCalibrationBetaDebuffs(BossModule m):BossComponent(m){} public class P4FateProjection(BossModule m):BossComponent(m){public ulong[] Projections=new ulong[PartyState.MaxPartySize];public int ProjectionOwner(ulong id)=>Array.IndexOf(Projections,id);} }
 namespace BossMod.Endwalker.Ultimate.DSW1 { public class HolyShieldBash(BossModule m):Components.GenericBaitAway(m){} public class HolyBladedance(BossModule m):Components.GenericBaitAway(m){} }
 namespace BossMod.Endwalker.Ultimate.DSW2 { public class P3SoulTether(BossModule m):BossComponent(m){} }
 namespace BossMod.Endwalker.Ultimate.TOP { public class P5Sigma(BossModule m):BossComponent(m){} public class P1ProgramLoop(BossModule m):BossComponent(m){} public class P5Delta(BossModule m):BossComponent(m){} public class P5OmegaBlaster(BossModule m):Components.GenericBaitAway(m){} public class P2OptimizedBladedance(BossModule m):Components.GenericBaitAway(m){} }
-namespace BossMod.Dawntrail.Ultimate.FRU { public class P2LightRampant(BossModule m):BossComponent(m){} public class P4DarklitDragonsong(BossModule m):BossComponent(m){} }
+namespace BossMod.Dawntrail.Ultimate.FRU { public class P1Blastburn(BossModule m):BossComponent(m){public Actor? ObservedRulerCaster;} public class P2LightRampant(BossModule m):BossComponent(m){} public class P4DarklitDragonsong(BossModule m):BossComponent(m){} }
 namespace BossMod.Dawntrail.Ultimate.DMU { public class BlackHole(BossModule m):Components.GenericBaitAway(m){} public class Gravitas(BossModule m):BossComponent(m){} public class TeleTrouncingTethers(BossModule m):BossComponent(m){} public class PulseWave(BossModule m):BossComponent(m){} }
