@@ -56,4 +56,5 @@ mod.Bounds=new UnknownBounds();Begin();End();Check(Get()=="","noncircle arena su
 ReferenceV2Tests.Run(Check);
 TargetReferenceTests.Run(Check);
 CircleReferenceTests.Run(Check);
+EventReferenceTests.Run(Check);
 Console.WriteLine($"{pass} PASS (synthetic producer contract; no game)");
