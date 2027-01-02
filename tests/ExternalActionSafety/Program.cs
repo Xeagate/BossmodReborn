@@ -302,8 +302,15 @@ warm.Observe(true,4);warm.Observe(true,5);Check(true,warm.Stable,"new atlas gene
 foreach(var scale in new[]{.75f,1f,1.25f,1.4f,2f})
 {
     var effective=scale*BossMod.RebornUI.CjkLayoutProfile.TextFactor;
-    var title=ChineseFontWarmup.PixelKey(19*effective);var detail=ChineseFontWarmup.PixelKey(13.3f*effective);
-    Check(true,detail/(float)title is >=.65f and <=.75f,"home description role about 70% of title");
+    var title=ChineseFontWarmup.PixelKey(19*effective);
+    var cardTitle=ChineseFontWarmup.PixelKey(16*effective);
+    var detail=ChineseFontWarmup.PixelKey(BossMod.RebornUI.CjkLayoutProfile.HomeDescriptionRole*effective);
+    var card=ChineseFontWarmup.PixelKey(BossMod.RebornUI.CjkLayoutProfile.CardDescriptionRole*effective);
+    Check(true,detail>ChineseFontWarmup.PixelKey(13.3f*effective),"Traditional Chinese home description larger than previous role");
+    Check(true,card>ChineseFontWarmup.PixelKey(12f*effective),"Traditional Chinese card subtitle larger than previous role");
+    Check(true,detail<title&&card<cardTitle,"explanations remain below their respective title sizes");
+    Check(true,ChineseFontWarmup.RolePx(BossMod.RebornUI.CjkLayoutProfile.HomeDescriptionRole,effective)==15f*effective,"warmup requests exact home role");
+    Check(true,ChineseFontWarmup.RolePx(BossMod.RebornUI.CjkLayoutProfile.CardDescriptionRole,effective)==14f*effective,"warmup requests exact card role");
 }
 Console.WriteLine($"Passed {count} combined checks including Chinese font readiness/timeout/size invariants.");
 

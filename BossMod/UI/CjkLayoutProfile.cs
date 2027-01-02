@@ -9,6 +9,9 @@ public static class CjkLayoutProfile
     public const float TextFactor = 12f / 11f;
     public const float ControlFactor = 1.08f;
     public const float SpacingFactor = 1.05f;
+    // Dense Traditional Chinese explanatory text needs its own readable roles.
+    public const float HomeDescriptionRole = 15f;
+    public const float CardDescriptionRole = 14f;
 
     public static float Effective(float userValue, bool traditional, float factor)
         => (float.IsFinite(userValue) ? userValue : 1f) * (traditional ? factor : 1f);

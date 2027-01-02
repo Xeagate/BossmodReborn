@@ -80,6 +80,16 @@ home=src("BossMod/UI/Settings/HomePage.cs")
 assert "12f / 11f" in profile and "ControlFactor = 1.08f" in profile and "SpacingFactor = 1.05f" in profile
 assert "ChineseTypography" in config and "CjkLayoutProfile.Effective" in config and "CjkLayoutProfile.UserValue" in config
 assert "M3ColorMath.FromRgb" not in profile and "ImGui." not in profile
+# Actual narrow explanation surfaces use the same role definitions and warmed
+# exact-size glyph cache; no user scale, other language, geometry or icon mutation.
+description=src("BossMod/UI/CjkDescriptionTypography.cs")
+assert "HomeDescriptionRole = 15f" in profile and "CardDescriptionRole = 14f" in profile
+assert description.count("M3Fonts.GetFont(CjkLayoutProfile.HomeDescriptionRole * M3.TextScale)")==2
+assert "M3Fonts.GetFont(CjkLayoutProfile.CardDescriptionRole * M3.TextScale)" in description
+assert "CjkLayoutProfile.CardDescriptionRole, CjkLayoutProfile.HomeDescriptionRole" in fonts
+assert "M3Text.Draw(text, style, true)" in description and "M3Card.Begin(id, title, icon, accent, subtitle: subtitle)" in description
+assert "Traditional ?" in description and "ImGui.GetFont(), Traditional)" in description
+assert "FontGlobalScale" not in description and "SetWindowFontScale" not in description
 assert "CalcTextSize(title)" in home and "CjkLayoutProfile.StackHero" in home and "CjkLayoutProfile.StackBadges" in home
 assert "ImRaii.TextWrapPos(0f)" in home and "M3.TextColor(s.OnSurface)" in home
 print("PASS: plugin-local CJK type scale, persisted user scale conversion, measured responsive title and theme text roles.")

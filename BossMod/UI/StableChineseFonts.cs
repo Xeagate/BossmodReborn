@@ -12,7 +12,7 @@ namespace BossMod.RebornUI;
 internal static class StableChineseFonts
 {
     private static readonly ChineseFontWarmup _warmup = new();
-    private static readonly float[] _roles = [40, 34, 28, 26, 24, 22, 19, 16, 14, CjkDescriptionTypography.HomeDescriptionRole, 12, 11];
+    private static readonly float[] _roles = [40, 34, 28, 26, 24, 22, 19, 16, CjkLayoutProfile.CardDescriptionRole, CjkLayoutProfile.HomeDescriptionRole, 12, 11];
     private static bool _warned;
     private static int _resetRequested;
 
