@@ -3,7 +3,7 @@
     "Author": "Xaiver｜Maintained by Xiaoye",
     "Name": "Xaiver B.M.R",
     "InternalName": "XaiverBossModReborn",
-    "AssemblyVersion": "7.5.8.3918",
+    "AssemblyVersion": "7.5.8.3919",
     "Description": "Xaiver B.M.R（BossMod Reborn 繁體中文獨立版），原作：The Combat Reborn Team；保留原作者及 BSD 3-Clause 授權。不可與原版同時安裝。",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Xeagate/BossmodReborn",
@@ -31,9 +31,9 @@
     "AcceptsFeedback": false,
     "IsTestingExclusive": false,
     "IsHide": false,
-    "DownloadLinkInstall": "https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3918/XaiverBossModReborn.zip",
-    "DownloadLinkUpdate": "https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3918/XaiverBossModReborn.zip",
-    "LastUpdate": 1798798615,
-    "Changelog": "7.5.8.3918：絕亞 Inception3 十字僅確認實際王的位置／旋轉吻合原生形狀後顯示；絕伊甸 P1 Blastburn 前段傷害完成且真實讀條有效才顯示固定15距離量尺。沿用預設關閉的原 V2／擊退參考，保留原機制，不推估安全位置、方向、落點或走位。1011 來源、419 成對 IPC、原功能、Windows API15 及正式封裝與 LGPL 對應來源核對；實際遊戲待驗。"
+    "DownloadLinkInstall": "https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3919/XaiverBossModReborn.zip",
+    "DownloadLinkUpdate": "https://github.com/Xeagate/BossmodReborn/releases/download/xaiver-bmr-7.5.8.3919/XaiverBossModReborn.zip",
+    "LastUpdate": 1798862289,
+    "Changelog": "7.5.8.3919：同步上游 #1450 三項精確機制源碼：絕伊甸 P1 後續旋轉錐形原生 2.1 秒更新、P4 沙漏 4.5 秒危險窗、拉爾戈 A12 讀條結束清除過期擊退與有界期限。原本 7.5.8.3918 IPC/Draw/設定保留。新增原始碼事件20/20（舊版10/20）、既有 1011 Draw/257安全及其他回歸，Windows API15 完整編譯 0警告0錯誤，正式 ZIP/授權核對通過；尚未遊戲實測。"
   }
 ]
