@@ -1,0 +1,58 @@
+namespace BossMod
+{
+    public record struct AOEShapeRect(float Length,float HalfWidth);
+    public class Actor(ulong id) { public ulong InstanceID=id; public bool IsDead,IsDestroyed; }
+    public record struct ActionID(uint ID);
+    public record struct ActorCastEvent(ActionID Action,ulong MainTargetID);
+    public class ActorCollection { public Dictionary<ulong,Actor> Items=[]; public Actor? Find(ulong id)=>Items.GetValueOrDefault(id); }
+    public class World { public ActorCollection Actors=new(); public DateTime Now=new(2027,1,2); public DateTime FutureTime(double s)=>Now.AddSeconds(s); }
+    public class BossModule { public World WorldState=new(); }
+    namespace Components
+    {
+        public class GenericBaitAway(BossModule module)
+        {
+            public record struct Bait(Actor Source,Actor Target,AOEShapeRect Shape,DateTime Activation);
+            public List<Bait> CurrentBaits=[];
+            public World WorldState=>module.WorldState;
+            public virtual void OnEventCast(Actor caster,ActorCastEvent spell) {}
+            public virtual void OnActorDeath(Actor actor) {}
+            public virtual void OnActorDestroyed(Actor actor) {}
+        }
+    }
+}
+namespace BossMod.Stormblood.Dungeon.D05CastrumAbania.D052SubjectNumberXXIV
+{
+    static class Program
+    {
+        static int count,failed;
+        static void Check(bool b,string label) { count++; if(!b) { failed++; Console.WriteLine("FAIL "+label); } }
+        static int Main()
+        {
+            var mod=new BossModule(); var w=mod.WorldState; var a=new Actor(1); var b=new Actor(2); var c=new Actor(3); var d=new Actor(4);
+            foreach(var x in new[]{a,b,c,d}) w.Actors.Items.Add(x.InstanceID,x);
+            var comp=new SparkingCurrent(mod);
+            void Mark(Actor x,ulong y)=>comp.OnEventCast(x,new(new(33467),y));
+            void Hit(Actor x)=>comp.OnEventCast(x,new(new(33466),0));
+            Mark(a,0); Check(comp.CurrentBaits.Count==0,"zero native target ignored"); Hit(a);
+            Mark(a,999); Check(comp.CurrentBaits.Count==0,"unresolved native target ignored"); Hit(a);
+            Mark(a,b.InstanceID); Check(comp.CurrentBaits.Count==1,"valid marker");
+            Check(comp.CurrentBaits[0].Shape==new AOEShapeRect(20,3),"native geometry unchanged");
+            var activation=comp.CurrentBaits[0].Activation; w.Now=w.Now.AddSeconds(1);
+            Mark(a,b.InstanceID); Check(comp.CurrentBaits.Count==1,"same actor pair duplicate ignored"); Check(comp.CurrentBaits[0].Activation==activation,"duplicate does not shift forecast deadline");
+            Mark(a,c.InstanceID); Mark(d,b.InstanceID); Check(comp.CurrentBaits.Count==3,"different target/source combinations stay separate");
+            comp.OnActorDestroyed(new Actor(99)); Check(comp.CurrentBaits.Count==3,"unrelated actor removal no effect");
+            b.IsDead=true; comp.OnActorDeath(b); Check(comp.CurrentBaits.Count==1,"participant death drops both owned rows"); Check(comp.CurrentBaits.Any(x=>x.Target==c),"other target remains");
+            Mark(a,b.InstanceID); Check(comp.CurrentBaits.Count==1,"dead target late marker ignored");
+            a.IsDestroyed=true; comp.OnActorDestroyed(a); Check(comp.CurrentBaits.Count==0,"caster destruction removes remaining row");
+            Mark(a,c.InstanceID); Check(comp.CurrentBaits.Count==0,"destroyed caster late marker ignored");
+            c.IsDestroyed=true; Mark(d,c.InstanceID); Check(comp.CurrentBaits.Count==0,"destroyed target late marker ignored");
+            c.IsDestroyed=false; d.IsDead=true; Mark(d,c.InstanceID); Check(comp.CurrentBaits.Count==0,"dead caster ignored");
+            d.IsDead=false; Mark(d,c.InstanceID); Check(comp.CurrentBaits.Count==1,"later legal marker accepted");
+            comp.OnEventCast(d,new(new(33463),c.InstanceID)); Check(comp.CurrentBaits.Count==1,"unrelated event no effect");
+            Hit(d); Check(comp.CurrentBaits.Count==0,"native resolve still clears");
+            Hit(d); Check(comp.CurrentBaits.Count==0,"duplicate resolve harmless");
+            Mark(d,c.InstanceID); comp.OnActorDestroyed(c); Check(comp.CurrentBaits.Count==0,"target destruction removes row");
+            Console.WriteLine($"{count-failed}/{count} passed"); return failed==0?0:1;
+        }
+    }
+}

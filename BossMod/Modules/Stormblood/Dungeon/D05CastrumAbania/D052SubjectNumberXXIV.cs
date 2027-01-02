@@ -66,13 +66,29 @@ sealed class SparkingCurrent(BossModule module) : Components.GenericBaitAway(mod
     {
         if (spell.Action.ID is var id && id == (uint)AID.SparkingCurrentMarker)
         {
-            CurrentBaits.Add(new(caster, WorldState.Actors.Find(spell.MainTargetID)!, rect, WorldState.FutureTime(5d)));
+            var target = WorldState.Actors.Find(spell.MainTargetID);
+            if (target == null || target.IsDead || target.IsDestroyed || caster.IsDead || caster.IsDestroyed)
+            {
+                return;
+            }
+
+            // Repeated marker delivery for the same actor pair is not a new bait.
+            if (!CurrentBaits.Any(b => b.Source.InstanceID == caster.InstanceID && b.Target.InstanceID == target.InstanceID))
+            {
+                CurrentBaits.Add(new(caster, target, rect, WorldState.FutureTime(5d)));
+            }
         }
         else if (id == (uint)AID.SparkingCurrent)
         {
             CurrentBaits.Clear();
         }
     }
+
+    public override void OnActorDeath(Actor actor) => RemoveParticipant(actor);
+    public override void OnActorDestroyed(Actor actor) => RemoveParticipant(actor);
+
+    private void RemoveParticipant(Actor actor)
+        => CurrentBaits.RemoveAll(b => b.Source.InstanceID == actor.InstanceID || b.Target.InstanceID == actor.InstanceID);
 }
 
 sealed class ThunderII(BossModule module) : Components.CastTowers(module, (uint)AID.ThunderII, 5f);
