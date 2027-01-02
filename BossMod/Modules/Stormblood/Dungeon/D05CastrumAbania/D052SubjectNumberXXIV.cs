@@ -73,10 +73,15 @@ sealed class SparkingCurrent(BossModule module) : Components.GenericBaitAway(mod
             }
 
             // Repeated marker delivery for the same actor pair is not a new bait.
-            if (!CurrentBaits.Any(b => b.Source.InstanceID == caster.InstanceID && b.Target.InstanceID == target.InstanceID))
+            for (var i = 0; i < CurrentBaits.Count; ++i)
             {
-                CurrentBaits.Add(new(caster, target, rect, WorldState.FutureTime(5d)));
+                var bait = CurrentBaits[i];
+                if (bait.Source.InstanceID == caster.InstanceID && bait.Target.InstanceID == target.InstanceID)
+                {
+                    return;
+                }
             }
+            CurrentBaits.Add(new(caster, target, rect, WorldState.FutureTime(5d)));
         }
         else if (id == (uint)AID.SparkingCurrent)
         {
