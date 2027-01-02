@@ -1,0 +1,86 @@
+global using BossMod;
+global using System.Runtime.InteropServices;
+using N=BossMod.Dawntrail.Raid.M02NHoneyBLovely;
+using S=BossMod.Dawntrail.Savage.M02SHoneyBLovely;
+namespace BossMod {
+public readonly record struct WPos(float X,float Z);
+public readonly record struct Angle(float Rad);
+public struct ActorStatus{public uint ID;}
+public sealed class Actor(ulong id,uint oid,float x=1){public ulong InstanceID=id;public uint OID=oid;public WPos Position=new(x,2);public Angle Rotation=new(3);public ActorStatus[] Statuses=[];public float HitboxRadius=5;}
+public readonly record struct ActionID(uint ID);
+public sealed record ActorCastEvent(ActionID Action);
+public sealed class WorldState{public DateTime FutureTime(double s)=>new DateTime(2027,1,2).AddSeconds(s);}
+public sealed class ArenaState{public WPos Center=new(100,100);}
+public sealed class RaidState{public (int,Actor)[] Members=[];public (int,Actor)[] WithSlot(bool a,bool b,bool c)=>Members;}
+public sealed class BossModule(Actor primary){public Actor PrimaryActor=>primary;public WorldState WorldState=new();public ArenaState Arena=new();public RaidState Raid=new();}
+public sealed class AOEShapeCapsule(float radius,float length){public float Radius=radius,Length=length;}
+public abstract class ShapeDistance;
+public sealed class SDCapsule(WPos p,Angle a,float len,float r):ShapeDistance{public WPos P=p;public Angle A=a;public float Len=len,R=r;}
+public sealed class SDCircle(WPos p,float r):ShapeDistance{public WPos P=p;public float R=r;}
+public sealed class SDUnion(ShapeDistance[] a):ShapeDistance{public ShapeDistance[] Items=a;}
+public sealed class AIHints{public List<(ShapeDistance,DateTime)> Zones=[];public void AddForbiddenZone(ShapeDistance s,DateTime at=default)=>Zones.Add((s,at));}
+public static class PartyRolesConfig{public enum Assignment{None}}
+public struct BitMask{ulong bits;public bool this[int i]{readonly get=>(bits&(1UL<<i))!=0;set{if(value)bits|=1UL<<i;else bits&=~(1UL<<i);}}}
+}
+namespace BossMod.Components{
+public abstract class GenericAOEs(BossModule module){
+ protected BossModule Module=module;protected ArenaState Arena=>Module.Arena;protected WorldState WorldState=>Module.WorldState;
+ public readonly record struct AOEInstance(AOEShapeCapsule Shape,WPos Origin,Angle Rotation);
+ public abstract ReadOnlySpan<AOEInstance> ActiveAOEs(int slot,Actor actor);
+ public virtual void OnActorPlayActionTimelineEvent(Actor actor,ushort id){}public virtual void OnActorDestroyed(Actor actor){}public virtual void OnEventCast(Actor actor,ActorCastEvent ev){}
+ public virtual void AddAIHints(int slot,Actor actor,PartyRolesConfig.Assignment a,AIHints hints){}
+}
+public abstract class CastTowers(BossModule module,uint aid,float radius){
+ protected RaidState Raid=>module.Raid;public uint WatchedAction=aid;public float Radius=radius;
+ public struct Tower{public BitMask ForbiddenSoakers;}
+ public List<Tower> Towers=[];
+ public virtual void Update(){}
+}
+}
+static class Run{
+ static int checks;static void Need(bool b,string why){checks++;if(!b)throw new Exception(why);}
+ static Actor Boss=new(1,0x422A);
+ static void Event(BossMod.Components.GenericAOEs c,Actor a,uint id)=>c.OnEventCast(a,new(new(id)));
+ static void Orb(bool savage){
+  uint oid=savage?0x422Fu:0x422Cu,aid=savage?37285u:37244u;
+  BossModule m=new(Boss);
+  BossMod.Components.GenericAOEs c=savage?new S.SweetheartsS(m):new N.SweetheartsN(m);
+  Actor a=new(2,oid),b=new(3,oid,4),fake=new(2,0x233C);
+  Need(c.ActiveAOEs(0,Boss).Length==0,"initial idle orbs hidden");
+  c.OnActorPlayActionTimelineEvent(a,4563);c.OnActorPlayActionTimelineEvent(a,4563);
+  Event(c,a,aid);
+  Need(c.ActiveAOEs(0,Boss).Length==0,"duplicate timeline leaves no phantom after exact consumption");
+  c.OnActorPlayActionTimelineEvent(a,4563);Need(c.ActiveAOEs(0,Boss).Length==0,"late duplicate activation cannot resurrect consumed orb");
+  c.OnActorPlayActionTimelineEvent(b,4563);Need(c.ActiveAOEs(0,Boss).Length==1,"independent live instance remains");
+  c.OnActorPlayActionTimelineEvent(new Actor(3,oid,7),4563);Need(c.ActiveAOEs(0,Boss).Length==1&&c.ActiveAOEs(0,Boss)[0].Origin.X==7,"same actor latest instance state, one hazard");
+  Event(c,new Actor(3,0x233C),aid);Need(c.ActiveAOEs(0,Boss).Length==1,"mistyped caster not trusted");
+  Event(c,b,aid+1);Need(c.ActiveAOEs(0,Boss).Length==1,"unrelated effect ignored");
+  var hints=new AIHints();c.AddAIHints(0,Boss,PartyRolesConfig.Assignment.None,hints);
+  Need(hints.Zones.Count==2&&((SDUnion)hints.Zones[0].Item1).Items.Length==1&&((SDUnion)hints.Zones[1].Item1).Items.Length==2,"unchanged avoidance geometry uses one observed orb");
+  Need(c.ActiveAOEs(0,Boss)[0].Shape.Radius==1&&c.ActiveAOEs(0,Boss)[0].Shape.Length==3,"original radius/forecast length unchanged");
+  Event(c,b,aid);Need(c.ActiveAOEs(0,Boss).Length==0,"consume exact matching instance regardless wrapper");
+  hints=new();c.AddAIHints(0,Boss,PartyRolesConfig.Assignment.None,hints);Need(hints.Zones.Count==0,"no stale avoidance after exact effect");
+  c.OnActorDestroyed(a);c.OnActorPlayActionTimelineEvent(a,4563);Need(c.ActiveAOEs(0,Boss).Length==1,"destroyed instance may later be legitimately reused");
+  c.OnActorDestroyed(new Actor(2,oid));Need(c.ActiveAOEs(0,Boss).Length==0,"destroy removes by exact instance");
+  var d=new Actor(4,oid);Event(c,d,aid);c.OnActorPlayActionTimelineEvent(d,4563);Need(c.ActiveAOEs(0,Boss).Length==0,"late activation after effect ignored");
+  c.OnActorPlayActionTimelineEvent(fake,4563);c.OnActorPlayActionTimelineEvent(new Actor(0,oid),4563);c.OnActorPlayActionTimelineEvent(new Actor(5,oid),4564);
+  Need(c.ActiveAOEs(0,Boss).Length==0,"unknown OID, zero identity, unrelated timeline ignored");
+ }
+ static void Tower(){
+  var m=new BossModule(Boss);var c=new N.Fracture(m);
+  var ids=new uint[]{3916,3917,3918,3919,3920,4444,0,3920};
+  m.Raid.Members=ids.Select((id,i)=>(i,new Actor((ulong)i+100,0){Statuses=[new(){ID=id}]})).ToArray();
+  c.Towers.Add(new());c.Towers.Add(new());c.Update();
+  Need(c.Towers[0].ForbiddenSoakers[4],"Fatal Attraction only status is excluded");
+  foreach(var t in c.Towers)for(int i=0;i<8;i++)Need(t.ForbiddenSoakers[i]==(i is 2 or 3 or 4 or 7),"exact native status boundaries; existing threshold unchanged");
+  m.Raid.Members[4].Item2.Statuses=[new(){ID=3917}];c.Update();
+  Need(!c.Towers[0].ForbiddenSoakers[4]&&!c.Towers[1].ForbiddenSoakers[4],"status loss clears exclusion next update");
+  Need(c.Radius==4&&c.WatchedAction==37240,"unchanged tower geometry/action");
+ }
+ public static void Main(string[] args){
+  var mode=args.FirstOrDefault()??"all";
+  if(mode is "orb" or "all"){Orb(false);Orb(true);}
+  if(mode is "tower" or "all")Tower();
+  Console.WriteLine($"PASS {checks} native Normal/Savage orb lifecycle and M02N status assertions.");
+ }
+}

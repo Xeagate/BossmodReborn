@@ -44,7 +44,7 @@ sealed class Fracture(BossModule module) : Components.CastTowers(module, (uint)A
             var lenStatuses = statuses.Length;
             for (var j = 0; j < lenStatuses; ++j)
             {
-                if (statuses[j].ID is ((uint)SID.HeadOverHeels) or ((uint)SID.HopelessDevotion))
+                if (statuses[j].ID is ((uint)SID.HeadOverHeels) or ((uint)SID.HopelessDevotion) or ((uint)SID.FatalAttraction))
                 {
                     forbidden[p.Item1] = true;
                     break;

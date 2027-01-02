@@ -5,6 +5,7 @@ abstract class Sweethearts(BossModule module, uint oid, uint aid) : Components.G
     private const float Radius = 1f, Length = 3f;
     private static readonly AOEShapeCapsule capsule = new(Radius, Length);
     private readonly List<Actor> _hearts = [with(34)];
+    private readonly HashSet<ulong> _consumed = [];
 
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
@@ -27,25 +28,30 @@ abstract class Sweethearts(BossModule module, uint oid, uint aid) : Components.G
 
     public override void OnActorPlayActionTimelineEvent(Actor actor, ushort id)
     {
-        if (actor.OID == oid && id == 0x11D3)
-        {
+        if (actor.OID != oid || id != 0x11D3 || actor.InstanceID == 0 || _consumed.Contains(actor.InstanceID))
+            return;
+        var existing = _hearts.FindIndex(h => h.InstanceID == actor.InstanceID);
+        if (existing >= 0)
+            _hearts[existing] = actor;
+        else
             _hearts.Add(actor);
-        }
     }
 
     public override void OnActorDestroyed(Actor actor)
     {
         if (actor.OID == oid)
         {
-            _hearts.Remove(actor);
+            _hearts.RemoveAll(h => h.InstanceID == actor.InstanceID);
+            _consumed.Remove(actor.InstanceID);
         }
     }
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if (spell.Action.ID == aid)
+        if (spell.Action.ID == aid && caster.OID == oid && caster.InstanceID != 0)
         {
-            _hearts.Remove(caster);
+            _hearts.RemoveAll(h => h.InstanceID == caster.InstanceID);
+            _consumed.Add(caster.InstanceID);
         }
     }
 
