@@ -1,0 +1,93 @@
+#pragma warning disable CS9113 // fixture-only inert constructor parameters
+using System.Runtime.InteropServices;
+namespace BossMod
+{
+    public readonly record struct WPos(float X,float Z)
+    {
+        public WPos Quantized()=>this;
+        public bool AlmostEqual(WPos other,float margin)=>MathF.Abs(X-other.X)<=margin && MathF.Abs(Z-other.Z)<=margin;
+        public bool InRect(WPos start,WPos end,float margin)=>false; // geometry unchanged, this fixture tests lifetime only
+    }
+    public readonly record struct Angle(float Rad)
+    {
+        public static Angle operator -(Angle a,Angle b)=>new(a.Rad-b.Rad);
+    }
+    public static class Ext
+    {
+        public static Angle Degrees(this float degrees)=>new(degrees*MathF.PI/180);
+        public static ref T Ref<T>(this List<T> list,int i)=>ref CollectionsMarshal.AsSpan(list)[i];
+        public static Span<T> AsSpan<T>(this List<T> list)=>CollectionsMarshal.AsSpan(list);
+    }
+    public readonly record struct ActionID(uint ID);
+    public class Actor { public uint OID;public WPos Position;public Angle Rotation; }
+    public class ActorCastEvent { public ActionID Action;public Angle Rotation; }
+    public class ActorCastInfo { public ActionID Action;public WPos LocXZ;public DateTime Finish; }
+    public readonly record struct ActorTetherInfo(uint ID);
+    public class WorldState
+    {
+        public DateTime CurrentTime = new(2027,1,2,0,0,0,DateTimeKind.Utc);
+        public DateTime FutureTime(double seconds)=>CurrentTime.AddSeconds(seconds);
+    }
+    public class BossModule
+    {
+        public WorldState WorldState=new();
+        public DateTime CastFinishAt(ActorCastInfo spell)=>spell.Finish;
+        public List<Actor> Enemies(uint oid)=>[];
+    }
+    public class PartyRolesConfig {public enum Assignment{None}}
+    public class ShapeDistance{}
+    public class SDInvertedRect(WPos source,WPos dest,float halfWidth):ShapeDistance{}
+    public class SDIntersection(ShapeDistance[] shapes):ShapeDistance{}
+    public abstract class AOEShape{}
+    public class AOEShapeCone(float range,Angle halfAngle):AOEShape{}
+    public class AOEShapeCircle(float radius):AOEShape{}
+    public class AIHints
+    {
+        public List<DateTime> Deadlines=[];
+        public void AddForbiddenZone(ShapeDistance shape,DateTime deadline)=>Deadlines.Add(deadline);
+    }
+    public static class SortHelpers
+    {
+        public static void SortAOEByActivation(List<Components.GenericAOEs.AOEInstance> aoes)=>aoes.Sort((a,b)=>a.Activation.CompareTo(b.Activation));
+    }
+    public class BossComponent(BossModule module,uint watched=0)
+    {
+        public BossModule Module=>module;
+        public WorldState WorldState=>module.WorldState;
+        public uint WatchedAction=>watched;
+        public int NumCasts;
+        public virtual void AddAIHints(int slot,Actor actor,PartyRolesConfig.Assignment assignment,AIHints hints){}
+        public virtual void OnEventCast(Actor caster,ActorCastEvent spell){}
+        public virtual void OnCastStarted(Actor caster,ActorCastInfo spell){}
+        public virtual void OnCastFinished(Actor caster,ActorCastInfo spell){}
+        public virtual void OnActorCreated(Actor actor){}
+        public virtual void OnTethered(Actor source,in ActorTetherInfo tether){}
+    }
+}
+namespace BossMod.Components
+{
+    public class GenericAOEs(BossModule module,uint watched=0):BossComponent(module,watched)
+    {
+        public struct AOEInstance(AOEShape shape,WPos origin,Angle rotation,DateTime activation)
+        {
+            public AOEShape Shape=shape;public WPos Origin=origin;public Angle Rotation=rotation;public DateTime Activation=activation;public bool Risky=true;
+        }
+        public virtual ReadOnlySpan<AOEInstance> ActiveAOEs(int slot,Actor actor)=>[];
+    }
+    public class GenericKnockback(BossModule module,uint watched,bool stopAfterWall=false):BossComponent(module,watched)
+    {
+        public readonly record struct SafeWall(WPos A,WPos B);
+        public struct Knockback(WPos origin,float distance,DateTime activation,SafeWall[] safeWalls,bool ignoreImmunes)
+        {
+            public WPos Origin=origin;public DateTime Activation=activation;public float Distance=distance;
+        }
+        public virtual ReadOnlySpan<Knockback> ActiveKnockbacks(int slot,Actor actor)=>[];
+    }
+}
+namespace BossMod.Dawntrail.Ultimate.FRU
+{
+    public enum AID:uint{CyclonicBreakAOEFirst=40145,CyclonicBreakAOERest=40146,CrystallizeTimeMaelstrom=40299}
+    public enum OID:uint{SorrowsHourglass=0x45AD}
+    public enum TetherID:uint{UltimateRelativitySlow=133,UltimateRelativityQuicken=134}
+}
+namespace BossMod.Endwalker.Alliance.A12Rhalgr {public enum AID:uint{RhalgrsBeaconKnockback=28856} public enum OID:uint{LightningOrb=0x38D9}}
