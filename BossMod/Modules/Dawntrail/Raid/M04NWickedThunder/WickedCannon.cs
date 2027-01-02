@@ -8,6 +8,16 @@ sealed class WickedCannon(BossModule module) : Components.GenericAOEs(module)
     private static readonly float[] delays4fold = [12, 10.9f, 10.2f, 9.5f];
     private static readonly float[] delays5fold = [14.5f, 13.4f, 12.8f, 12.2f, 11.6f];
     private float[] currentDelays = [];
+    private int _recordedShots;
+    private ActorCastInfo? _activeShell;
+
+    private void ResetSequence()
+    {
+        _aoes.Clear();
+        currentDelays = [];
+        _recordedShots = 0;
+        _activeShell = null;
+    }
 
     public override ReadOnlySpan<AOEInstance> ActiveAOEs(int slot, Actor actor)
     {
@@ -34,13 +44,40 @@ sealed class WickedCannon(BossModule module) : Components.GenericAOEs(module)
 
     public override void OnCastStarted(Actor caster, ActorCastInfo spell)
     {
-        currentDelays = spell.Action.ID switch
+        // All six cannon shell rows are boss-to-self casts. Other components also
+        // receive helper and replica casts; they cannot cancel an armed sequence.
+        if (caster != Module.PrimaryActor || ReferenceEquals(_activeShell, spell))
+            return;
+        float[] delays = spell.Action.ID switch
         {
             (uint)AID.ThreefoldBlast1 or (uint)AID.ThreefoldBlast2 => delays3fold,
             (uint)AID.FourfoldBlast1 or (uint)AID.FourfoldBlast2 => delays4fold,
             (uint)AID.FivefoldBlast1 or (uint)AID.FivefoldBlast2 => delays5fold,
             _ => []
         };
+        if (delays.Length == 0)
+            return;
+        ResetSequence();
+        currentDelays = delays;
+        _activeShell = spell;
+    }
+
+    public override void OnCastFinished(Actor caster, ActorCastInfo spell)
+    {
+        if (caster != Module.PrimaryActor || !ReferenceEquals(_activeShell, spell))
+            return;
+        _activeShell = null;
+        // CastFinished also fires on removal/cancellation. Do not treat normal
+        // near-end status/effect ordering as a cancellation (the native NPC timer
+        // already has a 0.3s offset). Only clear on a confirmed early cast stop.
+        if (!spell.EventHappened && float.IsFinite(spell.RemainingTime) && spell.RemainingTime > 1f)
+            ResetSequence();
+    }
+
+    public override void OnActorDestroyed(Actor actor)
+    {
+        if (actor == Module.PrimaryActor)
+            ResetSequence();
     }
 
     public override void OnStatusGain(Actor actor, ref ActorStatus status)
@@ -53,9 +90,10 @@ sealed class WickedCannon(BossModule module) : Components.GenericAOEs(module)
                 0x2D4 => Angle.AnglesCardinals[1],
                 _ => default
             };
-            _aoes.Add(new(rect, Module.PrimaryActor.Position, rotation, WorldState.FutureTime(currentDelays[_aoes.Count]), risky: false));
+            _aoes.Add(new(rect, Module.PrimaryActor.Position, rotation, WorldState.FutureTime(currentDelays[_recordedShots++]), risky: false));
         }
-        if (status.ID == (uint)SID.WickedCannon && currentDelays.Length > _aoes.Count)
+        if (actor == Module.PrimaryActor && status.ID == (uint)SID.WickedCannon &&
+            status.Extra is 0x2D3 or 0x2D4 && _recordedShots < currentDelays.Length)
         {
             AddAOE(status.Extra);
         }
@@ -63,18 +101,19 @@ sealed class WickedCannon(BossModule module) : Components.GenericAOEs(module)
 
     public override void OnEventCast(Actor caster, ActorCastEvent spell)
     {
-        if (_aoes.Count != 0)
+        switch (spell.Action.ID)
         {
-            switch (spell.Action.ID)
-            {
-                case (uint)AID.WickedCannon1:
-                case (uint)AID.WickedCannon2:
-                case (uint)AID.WickedCannon3:
-                case (uint)AID.WickedCannon4:
-                case (uint)AID.WickedCannon5:
+            // Independent native sources: the initial hit is a helper action;
+            // middle and final hits are emitted by the primary boss. Final
+            // 37550/37551 close the sequence even if an earlier event was lost.
+            case (uint)AID.WickedCannon2 or (uint)AID.WickedCannon3 when caster == Module.PrimaryActor:
+                ResetSequence();
+                break;
+            case (uint)AID.WickedCannon1 when caster.OID == (uint)OID.Helper:
+            case (uint)AID.WickedCannon4 or (uint)AID.WickedCannon5 when caster == Module.PrimaryActor:
+                if (_aoes.Count != 0)
                     _aoes.RemoveAt(0);
-                    break;
-            }
+                break;
         }
     }
 }

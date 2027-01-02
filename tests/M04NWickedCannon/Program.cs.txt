@@ -1,0 +1,42 @@
+global using System.Runtime.InteropServices;
+global using BossMod;
+namespace BossMod {
+public readonly record struct WPos(float X,float Z);
+public readonly record struct Angle(float Rad) {public static Angle[] AnglesCardinals=[new(MathF.PI),new(0)];}
+public static class Angles {public static Angle Degrees(this float x)=>new(x*MathF.PI/180);}
+public sealed class Actor(ulong id,WPos pos,uint oid){public ulong InstanceID=id;public WPos Position=pos;public uint OID=oid;}
+public readonly record struct ActionID(uint ID);
+public sealed class ActorCastInfo(ActionID action){public ActionID Action=action;public bool EventHappened; public float RemainingTime;}
+public sealed record ActorCastEvent(ActionID Action);
+public struct ActorStatus {public uint ID;public ushort Extra;}
+public sealed class WorldState {public DateTime CurrentTime=new(2027,1,2);public DateTime FutureTime(float s)=>CurrentTime.AddSeconds(s);}
+public sealed class BossModule(Actor primary){public Actor PrimaryActor=>primary;public WorldState WorldState=new();}
+public sealed class AOEShapeRect(float length,float width){public float Length=length,HalfWidth=width;}
+public static class Colors {public const uint Danger=0xff0000;}
+}
+namespace BossMod.Components {
+public abstract class GenericAOEs(BossModule m){protected readonly BossModule Module=m;protected WorldState WorldState=>Module.WorldState;public struct AOEInstance(AOEShapeRect shape,WPos origin,Angle rotation,DateTime activation,uint color=0,bool risky=true){public AOEShapeRect Shape=shape;public WPos Origin=origin;public Angle Rotation=rotation;public DateTime Activation=activation;public uint Color=color;public bool Risky=risky;}public abstract ReadOnlySpan<AOEInstance> ActiveAOEs(int slot,Actor actor);public virtual void OnCastStarted(Actor a,ActorCastInfo s){}public virtual void OnStatusGain(Actor a,ref ActorStatus s){}public virtual void OnEventCast(Actor a,ActorCastEvent s){}public virtual void OnCastFinished(Actor a,ActorCastInfo s){}public virtual void OnActorDestroyed(Actor a){} }
+}
+namespace BossMod.Dawntrail.Raid.M04NWickedThunder {
+static class Run {static int count;static void Check(bool ok,string label){count++;if(!ok)throw new Exception(label);}static readonly Actor Boss=new(0x100,new(85,100),(uint)OID.Boss),Helper=new(0x200,new(85,80),(uint)OID.Helper);static BossModule module=new(Boss);static WickedCannon New(){module=new(Boss);return new(module);}static ActorCastInfo Cast(WickedCannon w,Actor a,uint row){var c=new ActorCastInfo(new(row));w.OnCastStarted(a,c);return c;}static void Status(WickedCannon w,Actor a,ushort extra,uint row=2970){ActorStatus st=new(){ID=row,Extra=extra};w.OnStatusGain(a,ref st);}static void Event(WickedCannon w,Actor a,uint row)=>w.OnEventCast(a,new(new(row)));
+public static void Main(string[] args){var test=args.FirstOrDefault()??"all";
+if(test is "cast" or "all"){var w=New();Cast(w,Boss,37549);Cast(w,Helper,37574);Status(w,Boss,723);Check(w.ActiveAOEs(0,Boss).Length==1,"a helper's unrelated cast must not erase active cannon shell");}
+if(test is "caster" or "all"){var w=New();Cast(w,Boss,37549);Status(w,Helper,724);Check(w.ActiveAOEs(0,Boss).Length==0,"non-primary status cannot invent cannon danger");}
+if(test is "extra" or "all"){var w=New();Cast(w,Boss,37549);Status(w,Boss,725);Check(w.ActiveAOEs(0,Boss).Length==0,"unknown status extra cannot invent south-facing danger");}
+if(test is "shell" or "all"){var w=New();Cast(w,Helper,37549);Status(w,Boss,723);Check(w.ActiveAOEs(0,Boss).Length==0,"non-primary shell cannot arm cannon");}
+if(test is "all"){
+var w=New();var cast=Cast(w,Boss,37549);Status(w,Boss,723);w.OnCastStarted(Boss,cast);Check(w.ActiveAOEs(0,Boss).Length==1,"same native shell repeat doesn't discard status");
+w.OnCastFinished(Boss,new(new(37549)){RemainingTime=8});Check(w.ActiveAOEs(0,Boss).Length==1,"unrelated finish cannot cancel");
+cast.RemainingTime=8;w.OnCastFinished(Boss,cast);Check(w.ActiveAOEs(0,Boss).Length==0,"confirmed early cancellation clears");Status(w,Boss,724);Check(w.ActiveAOEs(0,Boss).Length==0,"late status after cancellation ignored");
+w=New();cast=Cast(w,Boss,37549);Status(w,Boss,723);cast.RemainingTime=.15f;w.OnCastFinished(Boss,cast);Check(w.ActiveAOEs(0,Boss).Length==1,"normal near-end finish without effect receipt preserved");
+w=New();cast=Cast(w,Boss,37549);Status(w,Boss,723);cast.EventHappened=true;cast.RemainingTime=5;w.OnCastFinished(Boss,cast);Check(w.ActiveAOEs(0,Boss).Length==1,"native effect confirmation overrides early sample");
+w=New();Cast(w,Boss,37549);Status(w,Boss,623,2056);Check(w.ActiveAOEs(0,Boss).Length==0,"foreign status ID");Status(w,Boss,723);w.OnActorDestroyed(Helper);Check(w.ActiveAOEs(0,Boss).Length==1,"helper destruction ignored");w.OnActorDestroyed(Boss);Check(w.ActiveAOEs(0,Boss).Length==0,"primary destruction resets");
+w=New();Cast(w,Boss,37549);Status(w,Boss,723);Event(w,Helper,37550);Check(w.ActiveAOEs(0,Boss).Length==1,"bad final caster ignored");Event(w,Boss,20032);Check(w.ActiveAOEs(0,Boss).Length==1,"bad first caster ignored");Event(w,Helper,20032);Status(w,Boss,724);Event(w,Boss,39870);Status(w,Boss,723);Status(w,Boss,724);Check(w.ActiveAOEs(0,Boss).Length==1,"bounded total status count after prior pops");Event(w,Boss,37551);Status(w,Boss,724);Check(w.ActiveAOEs(0,Boss).Length==0,"final and stale status ignored");
+w=New();Cast(w,Boss,37549);Status(w,Boss,723);Cast(w,Boss,39759);Check(w.ActiveAOEs(0,Boss).Length==0,"valid fresh shell clears stale prior sequence");
+}
+if(test is "all")foreach(var strip in new[]{85f,115f})foreach(var (row,shots) in new (uint,int)[]{(37549,3),(37552,3),(39759,4),(39765,4),(39766,5),(39767,5)}){Boss.Position=new(strip,100);var w=New();var cast=Cast(w,Boss,row);var expectedDelays=shots switch{3=>new[]{9.5f,8.3f,7.7f},4=>new[]{12f,10.9f,10.2f,9.5f},_=>new[]{14.5f,13.4f,12.8f,12.2f,11.6f}};var expected=new List<DateTime>();for(int i=0;i<shots;i++){Cast(w,Helper,37574);Cast(w,Boss,37576);module.WorldState.CurrentTime=module.WorldState.CurrentTime.AddSeconds(2.5);expected.Add(module.WorldState.CurrentTime.AddSeconds(expectedDelays[i]));Status(w,Boss,i%2==0?(ushort)723:(ushort)724);}cast.EventHappened=true;w.OnCastFinished(Boss,cast);
+for(int i=0;i<shots;i++){var hs=w.ActiveAOEs(0,Boss);Check(hs.Length==Math.Min(2,shots-i),$"{row} current and next");Check(hs[0].Shape.Length==40&&hs[0].Shape.HalfWidth==5&&hs[0].Origin==Boss.Position&&hs[0].Risky,$"{row} current hazard shape");Check(Math.Abs(hs[0].Rotation.Rad-(i%2==0?MathF.PI:0))<.001f,$"{row} current direction");Check(hs[0].Activation==expected[i],$"{row} original timing offsets");if(hs.Length==2)Check(!hs[1].Risky,$"{row} next is forecast not current");Event(w,i==0?Helper:Boss,i==0?20032u:i==shots-1?37550u:39852u);}
+Check(w.ActiveAOEs(0,Boss).Length==0,$"{row} completed");}
+Console.WriteLine($"PASS {count} source-linked M04N tests");}
+}
+}
